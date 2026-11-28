@@ -210,7 +210,7 @@ In both cases the **sentence keeps the captured text**: the highlight stays on t
    - `origin`: `shared` (Share Extension) or `typed` (Add).
    - `created_at` = the capture time.
    - A new Entry gets `needs_check = 0` and `enrichment_status = pending` (rank 0).
-2. **Senses:** add the picked or typed ones (rank 1, with provenance), skipping translation keys the Entry already has.
+2. **Senses:** add the picked or typed ones (rank 1, with provenance), skipping translation keys the Entry already has. Adding a Sense with a translation sets `enrichment_status = done` (rank 0).
 3. **Context:** add the sentence with its highlight, or a source-only Context, unless one with the same sentence key and canonical Source exists.
 4. **Source and Tags:** add or reuse them.
 5. **Resume learning**, if chosen and the Entry is excluded: `status = active`, `excluded_reason = NULL`, rank 1.
@@ -418,8 +418,9 @@ The capture sheet runs steps 1–3 and 5 only (no machine translation).
 
 | Situation | Behaviour |
 |---|---|
-| Dictionary hit, user picks | Senses saved; the Entry has a translation. |
+| Dictionary hit, user picks | Senses saved; `enrichment_status = done`. |
 | Saved without a chosen translation | `enrichment_status = pending`. **Automatic fill** when the app runs: the first dictionary suggestion, or the Apple Translation result if there is no hit, goes into an automatic Sense with ID `v5("autosense:"+entryId+":0")`, rank 0, with provenance. Then `needs_check = 1` (rank 0) and `enrichment_status = done`. With a dictionary hit, the headword's IPA is stored (rank 0) if the Entry has none. The Entry is listed under **Check translation**. |
+| A Sense with a translation is added later (Entry editor, a picked suggestion) | `enrichment_status = done` (rank 0), whatever the status was. Editing an existing Sense, including typing or clearing its translation, does not change the status. |
 | No dictionary hit, translator not ready or offline | Stays `pending`, with no translation and no cards. Listed under **Needs translation**. Retried later; it does **not** count an attempt. |
 | Apple Translation failed or returned nothing 3 times (no dictionary hit) | `enrichment_status = unavailable`: "No translation found — add your own", with **Try again**. |
 | `unavailable`, and a new source appears (newer dictionary, EN→RU language data installed) | Every `unavailable` Entry goes back to `pending` with a fresh attempt count, then the fill runs. A fill writes rank 0 only, so fields the user wrote stay as they are. Success sets `done`. |

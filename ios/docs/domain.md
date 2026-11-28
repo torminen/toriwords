@@ -277,7 +277,7 @@ Enrichment fills an Entry's empty fields from the bundled Wiktionary dictionary 
 - **Idempotent.** It may run again at any time, on any device. Automatic enrichment of the same Entry on two devices produces the same meanings, not duplicates. If an enriched value was lost in a sync conflict with a user edit of another field, a later run refills the empty, non-user-edited fields.
 - **Status:**
   - `pending`: not enriched yet; retried automatically.
-  - `done`.
+  - `done`: enrichment filled a Sense, or a Sense with a translation was added on any path; editing a Sense never changes the status.
   - `unavailable`: no source on this device produced a value: the dictionary has no hit and machine translation returned nothing three times. The user is told and can type a translation. It is retried when a new source becomes available on any device (new translation language data, a new dictionary build) or on **Try again**. While machine translation is not ready (language data missing, not supported on the device, or the app in the background below iOS 26), an Entry with no dictionary hit stays `pending`.
 - Enriched values are stored on the Entry and synced. Suggestions may differ between iOS and Android. This affects only what is offered at capture, never stored data or later behaviour.
 - Wiktionary-derived data keeps its provenance, which drives the CC BY-SA attribution.

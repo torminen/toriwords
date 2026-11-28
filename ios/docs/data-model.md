@@ -85,6 +85,8 @@ One word or phrase.
 
 `kind` (word or phrase) is derived (text contains whitespace → phrase) and never stored.
 
+**`enrichment_status` rules** (always rank 0): adding a Sense with a non-empty translation sets `done`, whatever the status was, on every path that adds a Sense: capture and the Entry editor. Editing an existing Sense, including typing or clearing its translation, does not change the status. The automatic fill always sets `done`. `pending` is set by capture when the Entry has no live Sense with a translation, and by **Try again** or a new translation source. `unavailable` is set after three machine-translation failures ([capture-and-enrichment.md](capture-and-enrichment.md#pending-entries-and-retries)).
+
 ### 3.3 `sense`
 
 One meaning.

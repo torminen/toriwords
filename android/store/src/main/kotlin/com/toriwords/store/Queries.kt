@@ -1,9 +1,9 @@
 package com.toriwords.store
 
-import com.toriwords.core.Highlight
 import com.toriwords.core.AuthorRank
 import com.toriwords.core.CardDirection
 import com.toriwords.core.CardStage
+import com.toriwords.core.Highlight
 import com.toriwords.core.SyncRecord
 import com.toriwords.core.ToriId
 import kotlinx.serialization.json.JsonArray
@@ -20,6 +20,8 @@ data class EntryDetail(
     val note: String?,
     val status: EntryStatus,
     val needsCheck: Boolean,
+    val translation: TranslationState,
+    val stage: WordStage,
     val createdAt: Long,
     val senses: List<Sense>,
     val contexts: List<Context>,
@@ -49,14 +51,16 @@ data class EntryDetail(
     data class Card(val id: ToriId, val direction: CardDirection, val stage: CardStage, val dueDay: Int?, val reps: Int)
 }
 
-private const val LIVE_ENTRY = "e.deleted = 0 AND e.merged_into IS NULL"
-private const val LIVE_SENSE = "s.deleted = 0 AND s.merged_into IS NULL"
-private const val SENSE_ORDER = "(s.entry_id <> s.canonical_entry_id), s.position, s.id"
+internal const val LIVE_ENTRY = "e.deleted = 0 AND e.merged_into IS NULL"
+internal const val LIVE_SENSE = "s.deleted = 0 AND s.merged_into IS NULL"
+internal const val SENSE_ORDER = "(s.entry_id <> s.canonical_entry_id), s.position, s.id"
 
 /** The live canonical Entry (a merged ID resolves to its survivor; null when deleted). */
 suspend fun StoreReader.entry(id: ToriId): EntryDetail? {
     val canonical = sql.id("SELECT canonical_id FROM entry WHERE id = ?", id) ?: return null
-    val row = sql.row("SELECT e.* FROM entry e WHERE e.id = ? AND $LIVE_ENTRY", canonical) ?: return null
+    val row = sql.row(
+        "SELECT e.*, $FIRST_TRANSLATION AS translation, $CARD_STAGES AS stages FROM entry e WHERE e.id = ? AND $LIVE_ENTRY", canonical,
+    ) ?: return null
     val senses = sql.rows("SELECT s.* FROM sense s WHERE s.canonical_entry_id = ? AND $LIVE_SENSE ORDER BY $SENSE_ORDER", canonical).map { r ->
         EntryDetail.Sense(
             r.id("id")!!, r.str("translation"), r.str("definition"), r.str("part_of_speech"),
@@ -86,8 +90,10 @@ suspend fun StoreReader.entry(id: ToriId): EntryDetail? {
     } else {
         EntryStatus.ACTIVE
     }
+    val translation = translationState(row)
     return EntryDetail(
-        canonical, row.str("text") ?: "", row.str("ipa"), row.str("note"), status, row.long("needs_check") == 1L, row.long("created_at") ?: 0,
+        canonical, row.str("text") ?: "", row.str("ipa"), row.str("note"), status, row.long("needs_check") == 1L, translation,
+        wordStage(row, translation), row.long("created_at") ?: 0,
         senses, contexts, tags(canonical), cards,
     )
 }

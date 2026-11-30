@@ -1,7 +1,7 @@
 package com.toriwords.store
 
-import com.toriwords.core.Highlight
 import com.toriwords.core.AuthorRank
+import com.toriwords.core.Highlight
 import com.toriwords.core.TextKey
 import com.toriwords.core.ToriId
 import kotlinx.serialization.json.JsonNull

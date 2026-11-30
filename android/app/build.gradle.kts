@@ -7,7 +7,7 @@ android {
     namespace = "com.toriwords.app"
     compileSdk = 37
     defaultConfig {
-        applicationId = "com.toriwords"
+        applicationId = "com.toriwords.app"
         minSdk = 31
         targetSdk = 37
         versionCode = 1

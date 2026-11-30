@@ -34,7 +34,7 @@ app. Each developer build needs an OAuth client registered for its signing key:
    **Google Drive API**.
 2. **OAuth consent screen:** user type External, add the scope `https://www.googleapis.com/auth/drive.appdata`, and add
    your test Google accounts as test users while the app is in testing.
-3. **Credentials → Create credentials → OAuth client ID → Android:** package name `com.toriwords`, SHA-1 of the debug
+3. **Credentials → Create credentials → OAuth client ID → Android:** package name `com.toriwords.app`, SHA-1 of the debug
    keystore:
    ```sh
    keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android

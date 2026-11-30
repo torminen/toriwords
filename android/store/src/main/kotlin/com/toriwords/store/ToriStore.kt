@@ -9,6 +9,10 @@ import androidx.room.useReaderConnection
 import androidx.room.useWriterConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
 /**
  * Owner of `user.sqlite`. All writes go through [write], which stamps clocks, fills the outbox and runs the post-write
@@ -19,6 +23,11 @@ class ToriStore private constructor(val database: ToriDatabase, private val cloc
 
     /** Called after a committed local write that queued outbox rows (not for applied cloud pages). */
     @Volatile var onLocalChange: (() -> Unit)? = null
+
+    private val _version = MutableStateFlow(0L)
+
+    /** Bumped after every committed [write] (local edits and applied cloud pages): UI re-reads on change. */
+    val version: StateFlow<Long> = _version.asStateFlow()
 
     /** One write transaction with clock stamping and post-write maintenance. */
     internal suspend fun <T> write(body: suspend (Tx) -> T): T {
@@ -32,6 +41,7 @@ class ToriStore private constructor(val database: ToriDatabase, private val cloc
                 result
             }
         }
+        _version.update { it + 1 }
         if (notify) onLocalChange?.invoke()
         return result
     }

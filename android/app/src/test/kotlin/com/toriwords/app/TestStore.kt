@@ -1,6 +1,7 @@
 package com.toriwords.app
 
 import androidx.test.core.app.ApplicationProvider
+import com.toriwords.dictionary.BundledDictionary
 import com.toriwords.store.ToriStore
 import com.toriwords.store.launch
 import kotlinx.coroutines.runBlocking
@@ -19,3 +20,6 @@ class TestStore {
         runBlocking { store.launch(File(Files.createTempDirectory("app").toFile(), "marker"), "Pixel") }
     }
 }
+
+/** The committed sample dictionary (same schema as the full build), opened once. */
+val sampleDictionary: BundledDictionary by lazy { BundledDictionary.open(File(System.getProperty("sampleDictionary")!!)) }

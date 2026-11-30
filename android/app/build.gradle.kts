@@ -24,6 +24,12 @@ android {
     testOptions { unitTests.isIncludeAndroidResources = true }
 }
 
+tasks.withType<Test>().configureEach {
+    val sample = rootProject.layout.projectDirectory.file("../ios/Resources/dictionary-sample.sqlite")
+    inputs.file(sample).withPropertyName("sample").withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("sampleDictionary", sample.asFile.absolutePath)
+}
+
 dependencies {
     implementation(project(":sync"))
     implementation(project(":dictionary"))

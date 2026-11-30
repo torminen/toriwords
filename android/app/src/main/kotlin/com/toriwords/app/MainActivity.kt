@@ -75,7 +75,7 @@ class MainActivity : ComponentActivity() {
                             HomeScreen(home.state.collectAsStateWithLifecycle().value, hidden, push)
                         }
                         entry<Route.Add> { route ->
-                            val add = viewModel { AddViewModel(app.store, route.text) }
+                            val add = viewModel { AddViewModel(app.store, app.dictionary, route.text) }
                             AddScreen(add, add.ui.collectAsStateWithLifecycle().value, back, openEntry = { push(Route.Entry(it)) })
                         }
                         entry<Route.Words> { route ->

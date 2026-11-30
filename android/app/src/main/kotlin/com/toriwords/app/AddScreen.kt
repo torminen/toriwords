@@ -12,6 +12,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -86,21 +99,76 @@ private fun Typing(vm: AddViewModel, ui: AddViewModel.Ui, onBack: () -> Unit, op
             ui.saved?.takeIf { ui.text.isEmpty() }?.let {
                 Text("✓ " + stringResource(R.string.saved), color = LocalToriColors.current.success)
             }
-            ui.matches.forEach { row ->
-                Row(
-                    Modifier.fillMaxWidth().clickable { openEntry(row.id.toString()) }.padding(vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(row.text, fontWeight = FontWeight.SemiBold)
-                        Text(translationLine(row.translation), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    ToriBadge(stringResource(R.string.in_your_vocabulary), LocalToriColors.current.infoFill, LocalToriColors.current.accent)
+            if (ui.chips.isNotEmpty()) {
+                SentencePicker(ui, vm)
+            } else {
+                if (ui.russian) {
+                    Section(if (ui.completions.isEmpty()) R.string.type_english_word else R.string.russian_to_english)
                 }
+                ui.completions.forEach { row ->
+                    CompletionRow(row) { if (row.entry != null) openEntry(row.entry.toString()) else vm.pick(row) }
+                }
+            }
+            if (ui.saved != null && ui.text.isEmpty()) {
+                val related by vm.related.state.collectAsStateWithLifecycle()
+                RelatedWordsSection(related, vm.related, stringResource(R.string.related_to, ui.saved))
             }
             if (ui.text.isEmpty() && ui.saved == null) FirstRunCard(onAdd = null)
         }
     }
+}
+
+@Composable
+private fun CompletionRow(row: Completion, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                buildAnnotatedString {
+                    withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(row.text) }
+                    row.partOfSpeech?.let { append("  "); withStyle(SpanStyle(color = MaterialTheme.colorScheme.onSurfaceVariant)) { append(it) } }
+                },
+            )
+            row.translation?.let {
+                Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        if (row.entry != null) {
+            ToriBadge(stringResource(R.string.in_your_vocabulary), LocalToriColors.current.infoFill, LocalToriColors.current.accent)
+        }
+    }
+}
+
+/** First tap picks a word; a tap next to the selection extends it; any other tap starts again. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SentencePicker(ui: AddViewModel.Ui, vm: AddViewModel) {
+    var range by remember(ui.text) { mutableStateOf<IntRange?>(null) }
+    fun tap(i: Int) {
+        val r = range
+        range = when {
+            r == null -> i..i
+            i == r.first - 1 -> i..r.last
+            i == r.last + 1 -> r.first..i
+            r == i..i -> null
+            else -> i..i
+        }
+    }
+    if (ui.phrases.isNotEmpty()) {
+        Section(R.string.phrases)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ui.phrases.forEach { phrase -> FilterChip(selected = false, onClick = { vm.pickPhrase(phrase) }, label = { Text(phrase) }) }
+        }
+    }
+    Section(R.string.tap_word_to_save)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ui.chips.forEachIndexed { i, word ->
+            FilterChip(selected = range?.contains(i) == true, onClick = { tap(i) }, label = { Text(word) })
+        }
+    }
+    range?.let { r ->
+        Button(onClick = { vm.pickChips(r.first, r.last) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.continue_)) }
+    }
+    Text(stringResource(R.string.text_kept_as_sentence), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable
@@ -117,15 +185,49 @@ private fun Preview(vm: AddViewModel, p: AddViewModel.Preview, openEntry: (Strin
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(p.term, style = MaterialTheme.typography.headlineMedium)
+            listOfNotNull(p.ipa, p.partOfSpeech).takeIf { it.isNotEmpty() }?.let {
+                Text(it.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            p.forms?.let { f ->
+                Section(R.string.save_as)
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    listOf(f.base, f.typed).forEachIndexed { i, w ->
+                        SegmentedButton(selected = p.term == w, onClick = { vm.useForm(w) }, shape = SegmentedButtonDefaults.itemShape(i, 2)) { Text(w) }
+                    }
+                }
+            }
+            if (p.phrases.isNotEmpty()) PhraseChips(p, vm)
             p.existing?.let { ExistingBanner(it, p, vm, openEntry) }
             Section(R.string.translation)
+            if (p.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+            p.choices.forEach { c ->
+                Row(
+                    Modifier.fillMaxWidth().toggleable(c.checked, enabled = !c.existing, role = Role.Checkbox) { vm.toggle(c) },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Checkbox(checked = c.checked, onCheckedChange = null, enabled = !c.existing)
+                    Text(c.sense.translation ?: "", Modifier.padding(start = 8.dp))
+                }
+            }
             Field(p.translation, R.string.type_a_translation) { vm.edit(p.copy(translation = it)) }
             Section(R.string.definition)
+            p.definitions.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
             Field(p.definition, R.string.definition) { vm.edit(p.copy(definition = it)) }
             Field(p.sentence, R.string.sentence_optional, singleLine = false) { vm.edit(p.copy(sentence = it)) }
             Field(p.source, R.string.source_optional) { vm.edit(p.copy(source = it)) }
             Section(R.string.tags)
             TagEditor(p.tags) { vm.edit(p.copy(tags = it)) }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PhraseChips(p: AddViewModel.Preview, vm: AddViewModel) {
+    Section(R.string.phrases)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        p.phrases.forEach { phrase ->
+            FilterChip(selected = p.phraseOf != null && p.term == phrase, onClick = { vm.togglePhrase(phrase) }, label = { Text(phrase) })
         }
     }
 }

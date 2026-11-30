@@ -1,12 +1,17 @@
 package com.toriwords.app
 
 import com.toriwords.core.HomeState
+import com.toriwords.core.TextKey
+import com.toriwords.dictionary.BundledDictionary
 import com.toriwords.store.CaptureInput
 import com.toriwords.store.EntryStatus
+import com.toriwords.store.NewSense
+import com.toriwords.store.SenseSource
 import com.toriwords.store.capture
 import com.toriwords.store.entry
 import com.toriwords.store.entryId
 import com.toriwords.store.setStatus
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -27,7 +32,7 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class AddViewModelTest {
     private val s = TestStore()
-    private val vm by lazy { AddViewModel(s.store, now = { s.ms }) } // after setMain
+    private val vm by lazy { AddViewModel(s.store, CompletableDeferred(sampleDictionary), now = { s.ms }) } // after setMain
 
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
     @After fun tearDown() = Dispatchers.resetMain()
@@ -35,7 +40,7 @@ class AddViewModelTest {
     private suspend fun preview(text: String): AddViewModel.Preview {
         vm.onText(text)
         vm.next()
-        return vm.ui.first { it.preview != null }.preview!!
+        return vm.ui.first { it.preview?.loading == false }.preview!!
     }
 
     private suspend fun save(p: AddViewModel.Preview) {
@@ -73,7 +78,7 @@ class AddViewModelTest {
     @Test fun duplicateShowsTheExistingWord() = runBlocking {
         val run = s.store.capture(CaptureInput("run", T0))
         vm.onText("ru")
-        assertEquals(listOf(run), vm.ui.first { it.matches.isNotEmpty() }.matches.map { it.id })
+        assertEquals(run, vm.ui.first { it.completions.isNotEmpty() }.completions.first().entry)
 
         assertNull(preview("walk").existing)
         vm.closePreview()
@@ -84,5 +89,88 @@ class AddViewModelTest {
         assertEquals(AddViewModel.Existing(run, EntryStatus.KNOWN), p.existing)
         save(p.copy(resume = true))
         assertEquals(EntryStatus.ACTIVE, s.store.read { it.entry(run) }!!.status)
+    }
+
+    @Test fun dictionaryReadyAfterTheViewModelStillSuggests() = runBlocking {
+        val late = CompletableDeferred<BundledDictionary?>()
+        val vm = AddViewModel(s.store, late, now = { s.ms })
+        vm.onText("run")
+        vm.next()
+        assertTrue(vm.ui.value.preview!!.loading)
+        assertTrue(vm.ui.value.completions.isEmpty())
+        late.complete(sampleDictionary)
+        val p = vm.ui.first { it.preview?.loading == false }.preview!!
+        assertTrue(p.choices.size > 1)
+        assertEquals(listOf(true) + List(p.choices.size - 1) { false }, p.choices.map { it.checked })
+        assertEquals("/ɹʌn/", p.ipa)
+        assertTrue(vm.ui.first { it.completions.isNotEmpty() }.completions.any { it.text == "run" })
+    }
+
+    @Test fun englishAutocompleteListsVocabularyFirst() = runBlocking {
+        val look = s.store.capture(CaptureInput("look", T0, senses = listOf(NewSense("смотреть"))))
+        vm.onText("lo")
+        val rows = vm.ui.first { it.completions.size > 1 }.completions
+        assertEquals(look, rows.first().entry)
+        assertEquals("смотреть", rows.first().translation)
+        assertEquals(AddViewModel.TOTAL, rows.size)
+        assertEquals(rows.size, rows.map { TextKey.matchKey(it.text) }.toSet().size)
+        assertTrue(rows.drop(1).all { it.entry == null && it.partOfSpeech != null })
+    }
+
+    @Test fun russianInputGivesReverseRows() = runBlocking {
+        vm.onText("жжжж")
+        val none = vm.ui.first { it.russian }
+        assertTrue(none.completions.isEmpty())
+        vm.onText("дом")
+        val rows = vm.ui.first { it.russian && it.completions.isNotEmpty() }.completions
+        assertTrue(rows.any { it.text == "house" && it.translation!!.lowercase().contains("дом") })
+    }
+
+    @Test fun sentenceChipsPickTheWordAndKeepTheSentence() = runBlocking {
+        val text = "She looked after her little brother yesterday."
+        vm.onText(text)
+        val ui = vm.ui.first { it.phrases.isNotEmpty() }
+        assertEquals(listOf("She", "looked", "after", "her", "little", "brother", "yesterday"), ui.chips)
+        assertEquals(listOf("look after"), ui.phrases)
+        assertTrue(ui.completions.isEmpty())
+        vm.pickChips(1, 2)
+        val p = vm.ui.first { it.preview?.loading == false }.preview!!
+        assertEquals("looked after", p.term)
+        assertEquals(text, p.sentence)
+        assertEquals(listOf("look after"), p.phrases)
+        vm.togglePhrase("look after")
+        val picked = vm.ui.first { it.preview?.let { q -> q.term == "look after" && !q.loading } == true }.preview!!
+        assertTrue(picked.choices.isNotEmpty())
+        vm.togglePhrase("look after")
+        assertEquals("looked after", vm.ui.first { it.preview?.let { q -> q.term == "looked after" && !q.loading } == true }.preview!!.term)
+    }
+
+    @Test fun baseFormIsPreselectedAndTypedFormAvailable() = runBlocking {
+        val p = preview("ran")
+        assertEquals(AddViewModel.Forms("run", "ran"), p.forms)
+        assertEquals("run", p.term)
+        assertTrue(p.choices.isNotEmpty())
+        vm.useForm("ran")
+        val typed = vm.ui.first { it.preview?.let { q -> q.term == "ran" && !q.loading } == true }.preview!!
+        assertTrue(typed.choices.isEmpty())
+    }
+
+    @Test fun savedVariantKeepsProvenanceIpaAndShowsRelated() = runBlocking {
+        val p = preview("look")
+        val checked = p.choices.single { it.checked }
+        vm.toggle(p.choices[1])
+        save(vm.ui.value.preview!!.copy(translation = "глядеть"))
+        val e = s.store.read { r -> r.entry(r.entryId(matching = "look")!!) }!!
+        assertEquals(listOf(checked.sense.translation, p.choices[1].sense.translation, "глядеть"), e.senses.map { it.translation })
+        assertEquals(listOf(SenseSource.WIKTIONARY, SenseSource.WIKTIONARY, SenseSource.USER), e.senses.map { it.translationSource })
+        assertEquals("/lʊk/", e.ipa)
+        val related = vm.related.state.first { it.items.isNotEmpty() }
+        assertEquals("look", related.word)
+        assertEquals(listOf("so", "see", "well"), related.items.map { it.text })
+
+        // A saved word: existing meanings checked and disabled, nothing new preselected.
+        val again = preview("look")
+        assertEquals(3, again.choices.count { it.existing && it.checked })
+        assertTrue(again.choices.none { !it.existing && it.checked })
     }
 }

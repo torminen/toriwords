@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
@@ -168,7 +169,7 @@ fun FirstRunCard(onAdd: (() -> Unit)?) {
         Text(stringResource(R.string.words_come_back), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         IconLine(Icons.Filled.Edit, stringResource(R.string.type_it_hint))
         IconLine(Icons.Filled.Share, stringResource(R.string.from_any_app_hint))
-        // The "Works offline: the dictionary is built in." line comes back with the dictionary.
+        IconLine(Icons.Filled.CheckCircle, stringResource(R.string.works_offline))
         onAdd?.let { Button(onClick = it, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.add_first_word)) } }
     }
 }

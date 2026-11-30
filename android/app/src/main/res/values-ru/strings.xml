@@ -179,4 +179,19 @@
     <string name="drive_sync_delete_confirm">Удалить</string>
     <string name="drive_sync_offline_title">Нет подключения к интернету</string>
     <string name="drive_sync_offline_body">Подключитесь к интернету, чтобы удалить данные с Google Диска. Ничего не изменилось.</string>
+    <!-- Dictionary: Add, Entry, related words -->
+    <string name="in_vocabulary">✓ В словаре</string>
+    <string name="add_meaning_named">Добавить значение %1$s</string>
+    <string name="add_to_my_words">Добавить в мои слова</string>
+    <string name="hide_word">Скрыть %1$s</string>
+    <string name="related_to">Связано с «%1$s»</string>
+    <string name="related_words">Связанные слова</string>
+    <string name="save_as">Сохранить как</string>
+    <string name="suggested_meanings">Предлагаемые значения</string>
+    <string name="tap_word_to_save">Нажмите на слово, чтобы сохранить его</string>
+    <string name="text_kept_as_sentence">Текст сохранится как предложение.</string>
+    <string name="type_english_word">Введите английское слово или фразу</string>
+    <string name="works_offline">Работает офлайн: словарь встроен.</string>
+    <string name="all_related_saved">Все связанные слова уже у вас</string>
+    <string name="continue_">Продолжить</string>
 </resources>

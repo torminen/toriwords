@@ -238,4 +238,5 @@
     <string name="translation_optional">Перевод (необязательно)</string>
     <string name="saved_as_pending">Без перевода слово сохранится с пометкой «Перевод ожидается».</string>
     <string name="source_title">Название источника</string>
+    <string name="launch_failed">ToriWords не удалось открыть данные</string>
 </resources>

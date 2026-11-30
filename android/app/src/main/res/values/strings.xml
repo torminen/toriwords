@@ -225,4 +225,5 @@
     <string name="translation_optional">Translation (optional)</string>
     <string name="saved_as_pending">Without a translation the word is saved as “Translation pending”.</string>
     <string name="source_title">Source title</string>
+    <string name="launch_failed">ToriWords could not open its data</string>
 </resources>

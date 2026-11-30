@@ -80,7 +80,7 @@ class MainActivity : ComponentActivity() {
                             AddScreen(add, add.ui.collectAsStateWithLifecycle().value, back, openEntry = { push(Route.Entry(it)) })
                         }
                         entry<Route.Words> { route ->
-                            val words = viewModel { WordsViewModel(app.store, app.deletion, route.needsTranslation) }
+                            val words = viewModel { WordsViewModel(app.store, app.deletion, route.stage) }
                             WordsScreen(
                                 words,
                                 words.query.collectAsStateWithLifecycle().value,
@@ -114,6 +114,14 @@ class MainActivity : ComponentActivity() {
                                 onEdit = { push(Route.Entry(it, edit = true)) },
                                 onAddWord = { back(); push(Route.Add()) },
                             )
+                        }
+                        entry<Route.Progress> {
+                            val progress = viewModel { ProgressViewModel(app.store) }
+                            LifecycleResumeEffect(progress) {
+                                progress.refresh()
+                                onPauseOrDispose { }
+                            }
+                            ProgressScreen(progress.state.collectAsStateWithLifecycle().value, push, onPractice = {}, onBack = back)
                         }
                         entry<Route.Settings> {
                             val words = newWordsPerDay()

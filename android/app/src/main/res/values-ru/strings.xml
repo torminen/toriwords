@@ -216,4 +216,18 @@
     <string name="no_tts_engine_body">На этом телефоне нет синтеза речи, поэтому слова не произносятся.</string>
     <string name="install_voice_data">Установить голос</string>
     <string name="not_now">Не сейчас</string>
+    <string name="progress">Прогресс</string>
+    <string name="progress_today">Сегодня</string>
+    <string name="progress_reviewed">повторено</string>
+    <string name="progress_still_due">осталось</string>
+    <string name="progress_new_words">новых слов</string>
+    <string name="practice_todays_words">Повторить сегодняшние слова</string>
+    <string name="practice_footer">Не меняет расписание повторений.</string>
+    <string name="progress_vocabulary">Словарный запас</string>
+    <string name="stage_already_known">Уже знаю</string>
+    <string name="progress_activity">Активность</string>
+    <string name="progress_activity_caption">Повторений в день за последние 30 дней</string>
+    <string name="progress_captured">Добавлено</string>
+    <string name="progress_captured_caption">Добавлено слов в неделю за последние 8 недель</string>
+    <string name="progress_top_sources">Главные источники</string>
 </resources>

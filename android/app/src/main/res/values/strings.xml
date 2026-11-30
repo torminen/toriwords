@@ -203,4 +203,18 @@
     <string name="no_tts_engine_body">This phone has no text-to-speech engine, so words can\'t be spoken.</string>
     <string name="install_voice_data">Install voice data</string>
     <string name="not_now">Not now</string>
+    <string name="progress">Progress</string>
+    <string name="progress_today">Today</string>
+    <string name="progress_reviewed">reviewed</string>
+    <string name="progress_still_due">still due</string>
+    <string name="progress_new_words">new words</string>
+    <string name="practice_todays_words">Practice today\'s words</string>
+    <string name="practice_footer">Doesn\'t change your schedule.</string>
+    <string name="progress_vocabulary">Vocabulary</string>
+    <string name="stage_already_known">Already known</string>
+    <string name="progress_activity">Activity</string>
+    <string name="progress_activity_caption">Reviews per day, last 30 days</string>
+    <string name="progress_captured">Captured</string>
+    <string name="progress_captured_caption">Words added per week, last 8 weeks</string>
+    <string name="progress_top_sources">Top sources</string>
 </resources>

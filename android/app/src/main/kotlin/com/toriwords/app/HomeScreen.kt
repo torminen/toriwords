@@ -46,6 +46,7 @@ import com.toriwords.designsystem.LogoMark
 import com.toriwords.designsystem.ToriCard
 import com.toriwords.store.TranslationState
 import com.toriwords.store.WordRow
+import com.toriwords.store.WordStage
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -125,8 +126,7 @@ private fun DueTodayBlock(ui: HomeUi, push: (Route) -> Unit) {
             Modifier
                 .fillMaxWidth()
                 .clickable(onClickLabel = stringResource(if (needsTranslation) R.string.hint_opens_needs_translation else R.string.hint_opens_progress)) {
-                    // ponytail: Progress is not built in M1, so the block opens nothing except in the needs-translation state.
-                    if (needsTranslation) push(Route.Words(needsTranslation = true))
+                    push(if (needsTranslation) Route.Words(WordStage.NEEDS_TRANSLATION) else Route.Progress)
                 }
                 .clearAndSetSemantics { contentDescription = label },
             verticalArrangement = Arrangement.spacedBy(8.dp),

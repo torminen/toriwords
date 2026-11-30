@@ -14,7 +14,7 @@ All iOS tests are Swift Testing (`@Test`) tests in the `ToriKit` Swift package (
 - **Fixtures are read in place**, never copied into the iOS tree.
 - **Time is always explicit.** Tests never read the system clock or time zone. Every `now`, `reviewedAt` and `utcOffsetMin` comes from the case. `ToriStore` and `SyncEngine` take an injectable `now`; the tests pass a `TestClock`.
 - **Comparison:** integers (days, intervals, counts, stage, offsets) exactly; `stability` and `difficulty` within a relative tolerance of `1e-9` (`SchedulerFixtureTests.swift`). Strings are compared by Unicode scalars, not by Swift `String` equality, which would treat canonically equivalent strings as equal.
-- **Validation first.** CI validates every fixture against its schema in the shared `tools.yml` job (`cd tools/fixtures && uv run python validate.py && uv run pytest`). The same job checks that the generated `scheduler/` files are not stale and that fixtures use only code points assigned in Unicode 13.0.
+- **Validation first.** CI validates every fixture against its schema in the shared `Tools / fixtures` job of `ci.yml` (`cd tools/fixtures && uv run python validate.py && uv run pytest`). The same job checks that the generated `scheduler/` files are not stale and that fixtures use only code points assigned in Unicode 13.0.
 
 **Fixture location** (`ios/ToriKit/Tests/ToriTestSupport/FixtureLocator.swift`): the environment variable `TORI_FIXTURES` wins when set and non-empty. Otherwise the root is derived from the source file's own path (`<repo>/ios/ToriKit/Tests/ToriTestSupport/` → `<repo>/fixtures`). CI sets `TORI_FIXTURES` to the checkout's `fixtures/`. The test `fixtureLocatorFindsSharedFixtures` fails if the folder cannot be found. `Fixture.swift` loads a file and turns each case into one test argument, so the test name prints the case ID.
 
@@ -34,14 +34,14 @@ All iOS tests are Swift Testing (`@Test`) tests in the `ToriKit` Swift package (
 
 | Suite | Where it runs | When | Fixture folders | Notes |
 |---|---|---|---|---|
-| **ToriKit (macOS)** | `swift test` in `ios/ToriKit` on a macOS runner (the `xcode-27` label, Xcode 27), native macOS, no simulator | Every pull request that touches `ios/`, `fixtures/` or the dictionary release files (`ios.yml`) | **all** folders | Every test target of the package. `user.sqlite` is a real GRDB database in a temporary directory. |
-| **ToriKit (Linux)** | `swift test` in `ios/ToriKit` on Ubuntu 24.04 with the toolchain pinned by `.swift-version` (`toriKit-linux.yml`) | Pushes to main and pull requests that touch `ios/ToriKit/`, `fixtures/` or `.swift-version` | **all** folders | Same tests; swift-crypto replaces CryptoKit. Code behind `#if canImport(…)` for Apple frameworks (CloudKit, Translation, UIKit) is not compiled, so `CloudKitDatabase` and the translation-bridge tests do not run here. A second Unicode and Foundation implementation catches platform-table differences. |
-| **App build** | `xcodebuild build` of the `Toriwords` scheme, Debug, generic iOS Simulator, unsigned, after `tuist install` and `tuist generate` (`ios.yml`) | Every pull request with iOS changes, and every push to main | — | A build only, no tests. On main it only refreshes the Xcode compilation cache that pull requests restore. |
+| **ToriKit (macOS)** | `swift test` in `ios/ToriKit` on a macOS runner (the `xcode-27` label, Xcode 27), native macOS, no simulator | Every pull request and merge into main that touches `ios/ToriKit/`, `fixtures/` or `.swift-version` (`ci.yml`) | **all** folders | Every test target of the package. `user.sqlite` is a real GRDB database in a temporary directory. |
+| **ToriKit (Linux)** | `swift test` in `ios/ToriKit` on Ubuntu 24.04 with the toolchain pinned by `.swift-version` (`ci.yml`) | Same as ToriKit (macOS) | **all** folders | Same tests; swift-crypto replaces CryptoKit. Code behind `#if canImport(…)` for Apple frameworks (CloudKit, Translation, UIKit) is not compiled, so `CloudKitDatabase` and the translation-bridge tests do not run here. A second Unicode and Foundation implementation catches platform-table differences. |
+| **App build** | `xcodebuild build` of the `Toriwords` scheme, Debug, generic iOS Simulator, unsigned, after `tuist install` and `tuist generate` (`ci.yml`) | Every pull request and merge into main that touches `ios/`, `fixtures/` or the dictionary release files | — | A build only, no tests. Pull requests restore the Xcode compilation cache; merges into main save it. |
 | **Simulator (local)** | `xcodebuild test -scheme ToriKit-Package` on an iOS Simulator | By hand, before a release | all folders | Runs the iOS-only branches (`#if canImport(UIKit)` in `ToriUI` and `SpeechPlayer`) that the macOS run compiles out ([README](../README.md)). |
 | **Migration** | — | — | — | Not yet implemented: no fixture databases of historical iOS schema versions exist ([data-model.md](data-model.md#7-migrations)). |
 | **Performance** | — | — | — | Not yet implemented: no performance or launch-time tests. |
 
-**Push to main runs no tests in `ios.yml`.** The merge of a pull request that already passed only builds the app. `toriKit-linux.yml` does run on pushes to main.
+**Merges into main run the same jobs as the pull request** (the same paths turn on the same jobs), so two pull requests that pass separately but break once combined show up as a red `main`.
 
 **Unicode on Apple platforms and Linux.** The quote, dash, space, whitespace and ignorable maps are explicit scalar lists in `TextKeys.swift`, so they cannot differ. Lowercasing and general-category checks use the Swift standard library's Unicode tables, which ship with the toolchain; NFC uses Foundation. The Linux run proves that the second implementation agrees on every fixture character.
 
@@ -123,4 +123,3 @@ Not yet implemented: tests for the `CloudKitDatabase` adapter against real Cloud
 
 - Should a release check (or a test) read `fixtures/known-deviations.json` on iOS, as the rule requires, so a non-empty list blocks an iOS release too?
 - `SchedulerFixtureTests` lists the queue fixture files by name. Load every `queue-*.json` from the folder instead, so a new file cannot be silently skipped?
-- `ios.yml` runs no tests on pushes to main. Is the Linux run on main (`toriKit-linux.yml`) enough as the post-merge check?

@@ -339,15 +339,11 @@ tools/dictionary/, tools/fixtures/   dev tools (Python), not app code
 
 **Build.** Gradle with the version catalog. Release: R8 full mode, resource shrinking, App Bundle, Play App Signing. All native libraries (bundled SQLite, ML Kit) must be **16 KB page-aligned**, as Play requires for current target SDKs; CI checks the alignment.
 
-**CI** (`.github/workflows/android.yml`, shaped like `ios.yml`):
-- Runs on **every pull request** and on pushes to `main`. A first job detects changed paths. The other jobs are skipped unless `android/**`, `fixtures/**`, `tools/fixtures/**` or the workflow file changed, so the required check always reports.
-- Every run (when not skipped):
-  - fixture JSON validation against `fixtures/schema/` (the shared `tools.yml` job);
-  - `core` JVM tests;
-  - `store`/`sync` Robolectric tests;
-  - lint;
-  - debug assemble.
-- Gradle build cache and configuration cache, with the Gradle wrapper and dependency caches restored between runs.
+**CI** (the `Android (unit tests)` job of `.github/workflows/ci.yml`, the one workflow for every platform):
+- Runs on every pull request and every merge into `main` that touches `android/**`, `fixtures/**` or the workflow file. `CI gate` is the only required check.
+- `./gradlew :core:test :store:test :sync:test :app:testDebugUnitTest` on JDK 21: `core` JVM tests, `store`/`sync` Robolectric tests, `app` unit tests. Fixture JSON validation is the shared `Tools / fixtures` job.
+- The Gradle caches (setup-gradle) are saved on `main` and read by pull requests.
+- **Not yet implemented:** lint (Android Lint, ktlint) and debug assemble.
 - The App Bundle release build runs only on `main`.
 - **Instrumented suites** on API 31 and API 37 emulators run before each release and on `fixtures/**` changes, not on every PR ([testing.md](testing.md)).
 - `known-deviations.json` must be `[]` for a release build.

@@ -1,0 +1,254 @@
+name: CI
+
+# One workflow, one required check: `CI gate` (the only status check in the `main branch` ruleset, see
+# .github/rulesets/README.md). Every pull request and every merge into main runs it; the `changes` job turns on the
+# jobs whose paths changed, and `CI gate` fails if any of them failed or was cancelled. A skipped job counts as passed.
+# A new job goes into `CI gate`'s `needs`, never into the ruleset.
+on:
+  pull_request:
+  # main accepts only merge commits of pull requests (ruleset), so a push to main is always a merge.
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  # Pull requests: a new push cancels the older run. main: one group per commit, so every merge is tested on its own
+  # (a shared group would cancel queued runs and hide which merge broke main).
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  # Project decision: iOS 18 deployment target, built with the iOS 27 SDK (Xcode 27, Swift 6.4 like `.swift-version`).
+  # The `macos-26` image has no Xcode 27, so jobs run on the `xcode-27` runner label (arm64, public preview);
+  # setup-xcode picks the newest installed 27.x. Bump with `.swift-version`.
+  XCODE_VERSION: "27"
+
+jobs:
+  changes:
+    name: Changes
+    runs-on: ubuntu-latest
+    outputs:
+      ios: ${{ steps.diff.outputs.ios }}
+      toriKit: ${{ steps.diff.outputs.toriKit }}
+      tools: ${{ steps.diff.outputs.tools }}
+      android: ${{ steps.diff.outputs.android }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          # A pull request checks out its merge commit and a push to main is a merge commit: either way the diff
+          # against the first parent is exactly the pull request's change. A manual run tests everything.
+          if [ "$EVENT" = workflow_dispatch ]; then changed=.github/workflows/ci.yml
+          else changed=$(git diff --name-only HEAD^1 HEAD); fi
+          echo "$changed"
+          # Shared fixtures and this workflow turn on every job.
+          flag() {
+            if grep -qE "^(\.github/workflows/ci\.yml$|fixtures/|$2)" <<< "$changed"
+            then echo "$1=true"; else echo "$1=false"; fi >> "$GITHUB_OUTPUT"
+          }
+          flag ios 'ios/|tools/dictionary/(release\.json|dictionary\.sqlite\.sha256|fetch\.sh)$'
+          flag toriKit 'ios/ToriKit/|\.swift-version$'
+          flag tools 'tools/'
+          flag android 'android/'
+
+  # ToriKit tests run natively on macOS: booting an iOS Simulator on the runner took about 7 of the job's 9-10 minutes,
+  # the tests themselves about one. No build cache: a cold `swift test` is quick, and .build is close to 1 GB. The
+  # iOS-only branches (`#if canImport(UIKit)` in ToriUI and SpeechPlayer) still compile in the app build below; run
+  # `xcodebuild test -scheme ToriKit-Package` on a simulator locally (README) to execute them.
+  toriKit-macos:
+    name: ToriKit (macOS)
+    needs: changes
+    if: needs.changes.outputs.toriKit == 'true'
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: ${{ env.XCODE_VERSION }}
+      - name: swift test
+        working-directory: ios/ToriKit
+        env:
+          TORI_FIXTURES: ${{ github.workspace }}/fixtures
+        run: swift test
+
+  # Keeps ToriCore free of Apple-only APIs and checks the fixtures on a second Foundation and libm.
+  toriKit-linux:
+    name: ToriKit (Linux)
+    needs: changes
+    if: needs.changes.outputs.toriKit == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      # The toolchain is pinned by the repo-root .swift-version (swiftly reads it).
+      - name: Install swiftly and the pinned Swift toolchain
+        run: |
+          curl -fsSL -O "https://download.swift.org/swiftly/linux/swiftly-$(uname -m).tar.gz"
+          tar -xzf "swiftly-$(uname -m).tar.gz"
+          ./swiftly init --quiet-shell-followup --assume-yes --skip-install
+          . "$HOME/.local/share/swiftly/env.sh"
+          swiftly install --use --assume-yes --post-install-file "$RUNNER_TEMP/swift-post-install.sh"
+          if [ -s "$RUNNER_TEMP/swift-post-install.sh" ]; then sudo bash "$RUNNER_TEMP/swift-post-install.sh"; fi
+          echo "$HOME/.local/share/swiftly/bin" >> "$GITHUB_PATH"
+          echo "SWIFTLY_HOME_DIR=$HOME/.local/share/swiftly" >> "$GITHUB_ENV"
+          echo "SWIFTLY_BIN_DIR=$HOME/.local/share/swiftly/bin" >> "$GITHUB_ENV"
+          swift --version
+      - name: Cache SwiftPM build
+        uses: actions/cache@v4
+        with:
+          path: ios/ToriKit/.build
+          key: toriKit-linux-${{ hashFiles('.swift-version', 'ios/ToriKit/Package.resolved') }}-${{ hashFiles('ios/ToriKit/Package.swift') }}
+          restore-keys: |
+            toriKit-linux-${{ hashFiles('.swift-version', 'ios/ToriKit/Package.resolved') }}-
+      - name: swift test
+        working-directory: ios/ToriKit
+        env:
+          TORI_FIXTURES: ${{ github.workspace }}/fixtures
+        run: swift test
+
+  # Pull requests restore the Xcode compilation cache (CAS); main builds cold and saves a fresh one. Caches saved on a
+  # pull request are visible to that pull request only, so main is the one place a cache every pull request can read
+  # gets saved. Main never grows it across runs; pull requests restore the newest one and save nothing.
+  app-build:
+    name: App build (Debug, simulator)
+    needs: changes
+    if: needs.changes.outputs.ios == 'true'
+    runs-on: xcode-27
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: ${{ env.XCODE_VERSION }}
+      - uses: jdx/mise-action@v2
+        with:
+          install: false
+          cache: true
+      - name: Install Tuist (version from ios/.tuist-version)
+        run: |
+          mise use --global "tuist@$(cat .tuist-version)"
+          tuist version
+      - uses: actions/cache@v4
+        with:
+          path: ios/Tuist/.build
+          key: tuist-deps-${{ env.XCODE_VERSION }}-${{ hashFiles('ios/Tuist/Package.swift', 'ios/Tuist/Package.resolved', 'ios/ToriKit/Package.resolved') }}
+      - name: Dictionary (full Release asset if published, else the committed sample)
+        run: |
+          URL=$(sed -n 's/.*"asset_url": *"\([^"]*\)".*/\1/p' ../tools/dictionary/release.json)
+          if [ -n "$URL" ] && curl -fsIL --retry 2 -o /dev/null "$URL"; then
+            # A broken asset must not fail the Debug build: Debug falls back to the sample.
+            ../tools/dictionary/fetch.sh || echo "::warning::fetch.sh failed; Debug build uses dictionary-sample.sqlite"
+          else
+            echo "No published dictionary asset at '$URL'; using Resources/dictionary-sample.sqlite"
+          fi
+      - name: tuist install + generate
+        run: |
+          tuist install
+          tuist generate --no-open
+      - name: Restore compilation cache
+        if: github.event_name != 'push'
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/compilation-cache
+          key: cc-app-${{ env.XCODE_VERSION }}-${{ github.sha }}
+          restore-keys: cc-app-${{ env.XCODE_VERSION }}-
+      - name: xcodebuild build (Debug, iOS Simulator, unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -workspace Toriwords.xcworkspace \
+            -scheme Toriwords \
+            -configuration Debug \
+            -destination "generic/platform=iOS Simulator" \
+            -skipMacroValidation \
+            COMPILATION_CACHE_ENABLE_CACHING=YES COMPILATION_CACHE_CAS_PATH="$HOME/compilation-cache" \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | xcbeautify --renderer github-actions
+      - name: Save compilation cache
+        if: github.event_name == 'push'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/compilation-cache
+          key: cc-app-${{ env.XCODE_VERSION }}-${{ github.sha }}
+
+  tools-fixtures:
+    name: Tools / fixtures (validate + pytest)
+    needs: changes
+    if: needs.changes.outputs.tools == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: tools/fixtures
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: tools/fixtures/uv.lock
+      - run: uv sync --locked
+      - name: Validate fixtures (schemas, case ids, Unicode ≤ 13)
+        run: uv run python validate.py
+      - name: pytest (incl. generated scheduler fixtures are not stale)
+        run: uv run pytest
+
+  tools-dictionary:
+    name: Tools / dictionary (pytest, sample data only)
+    needs: changes
+    if: needs.changes.outputs.tools == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: tools/dictionary
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: tools/dictionary/uv.lock
+      - run: uv sync --locked
+      # No full build: that downloads the pinned Wiktionary dumps (GBs). Tests use tests/data and the committed sample.
+      - run: uv run pytest
+
+  # JVM unit tests (store and sync on Robolectric). setup-gradle saves its cache on main only; pull requests read it.
+  android:
+    name: Android (unit tests)
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v6
+      - run: ./gradlew :core:test :store:test :sync:test :app:testDebugUnitTest
+
+  gate:
+    name: CI gate
+    needs: [changes, toriKit-macos, toriKit-linux, app-build, tools-fixtures, tools-dictionary, android]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: |
+          echo "::error::A job failed or was cancelled"
+          exit 1

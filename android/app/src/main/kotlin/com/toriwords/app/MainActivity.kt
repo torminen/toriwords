@@ -26,6 +26,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import com.toriwords.core.ToriId
 import com.toriwords.designsystem.ToriTheme
 
 /** Single activity: all screens in one back stack; Back on Home leaves the app. */
@@ -87,7 +88,10 @@ class MainActivity : ComponentActivity() {
                                 push,
                             )
                         }
-                        entry<Route.Entry> { Placeholder(R.string.words, back) }
+                        entry<Route.Entry> { route ->
+                            val entry = viewModel { EntryViewModel(app.store, app.deletion, ToriId.parse(route.id)!!, route.edit) }
+                            EntryScreen(entry, entry.ui.collectAsStateWithLifecycle().value, back)
+                        }
                         entry<Route.Review> { Placeholder(R.string.review, back) }
                         entry<Route.Settings> {
                             val words = newWordsPerDay()

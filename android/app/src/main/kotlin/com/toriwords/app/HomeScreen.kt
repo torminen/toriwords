@@ -191,7 +191,7 @@ fun translationLine(t: TranslationState): String = when (t) {
 }
 
 @Composable
-private fun nextReview(inDays: Int?): String? = when {
+internal fun nextReview(inDays: Int?): String? = when {
     inDays == null || inDays <= 0 -> null
     inDays == 1 -> stringResource(R.string.next_review_tomorrow)
     else -> pluralStringResource(R.plurals.next_review_in_days, inDays, inDays)

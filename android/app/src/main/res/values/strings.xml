@@ -102,6 +102,35 @@
     <string name="stage_known">Known</string>
     <string name="stage_paused">Paused</string>
 
+    <string name="edit">Edit</string>
+    <string name="more">More</string>
+    <string name="close">Close</string>
+    <string name="remove">Remove</string>
+    <string name="meanings">Meanings</string>
+    <string name="sentences">Sentences</string>
+    <string name="sentence">Sentence</string>
+    <string name="note">Note</string>
+    <string name="ipa">IPA</string>
+    <string name="word_or_phrase">Word or phrase</string>
+    <string name="part_of_speech">Part of speech</string>
+    <string name="add_meaning">Add meaning</string>
+    <string name="add_sentence">Add sentence</string>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
+    <string name="delete_word">Delete word</string>
+    <string name="translation_added_check">Translation added automatically. Check it.</string>
+    <string name="not_reviewed_until_translation">Not reviewed until it has a translation.</string>
+    <string name="english_to_russian">English → Russian</string>
+    <string name="russian_to_english">Russian → English</string>
+    <string name="fill_in_the_blank">Fill in the blank</string>
+    <string name="discard_changes">Discard changes?</string>
+    <string name="discard">Discard</string>
+    <string name="keep_editing">Keep editing</string>
+    <string name="already_in_vocabulary_named">“%1$s” is already in your vocabulary</string>
+    <string name="merge">Merge</string>
+    <string name="merge_body">Merge combines meanings, sentences, tags and review history into one word.</string>
+    <string name="deleted_on_another_device">This word was deleted on another device</string>
+
     <string name="settings">Settings</string>
     <string name="settings_learning">Learning</string>
     <string name="new_words_per_day">New words per day</string>

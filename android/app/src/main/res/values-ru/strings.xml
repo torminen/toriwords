@@ -113,6 +113,35 @@
     <string name="stage_known">Знаю</string>
     <string name="stage_paused">На паузе</string>
 
+    <string name="edit">Изменить</string>
+    <string name="more">Ещё</string>
+    <string name="close">Закрыть</string>
+    <string name="remove">Удалить</string>
+    <string name="meanings">Значения</string>
+    <string name="sentences">Предложения</string>
+    <string name="sentence">Предложение</string>
+    <string name="note">Заметка</string>
+    <string name="ipa">Транскрипция (IPA)</string>
+    <string name="word_or_phrase">Слово или фраза</string>
+    <string name="part_of_speech">Часть речи</string>
+    <string name="add_meaning">Добавить значение</string>
+    <string name="add_sentence">Добавить предложение</string>
+    <string name="move_up">Переместить выше</string>
+    <string name="move_down">Переместить ниже</string>
+    <string name="delete_word">Удалить слово</string>
+    <string name="translation_added_check">Перевод добавлен автоматически. Проверьте его.</string>
+    <string name="not_reviewed_until_translation">Не повторяется, пока нет перевода.</string>
+    <string name="english_to_russian">Английский → русский</string>
+    <string name="russian_to_english">Русский → английский</string>
+    <string name="fill_in_the_blank">Вставить пропущенное слово</string>
+    <string name="discard_changes">Отменить изменения?</string>
+    <string name="discard">Не сохранять</string>
+    <string name="keep_editing">Продолжить редактирование</string>
+    <string name="already_in_vocabulary_named">«%1$s» уже есть в вашем словаре</string>
+    <string name="merge">Объединить</string>
+    <string name="merge_body">При объединении значения, предложения, теги и история повторений соединятся в одном слове.</string>
+    <string name="deleted_on_another_device">Это слово удалено на другом устройстве</string>
+
     <string name="settings">Настройки</string>
     <string name="settings_learning">Изучение</string>
     <string name="new_words_per_day">Новых слов в день</string>

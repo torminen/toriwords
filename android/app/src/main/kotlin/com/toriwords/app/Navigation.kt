@@ -19,8 +19,8 @@ sealed interface Route : NavKey {
     @Serializable data class Add(val text: String = "") : Route
     /** `needsTranslation`: opened from Home's "N words need a translation", with that filter on. */
     @Serializable data class Words(val needsTranslation: Boolean = false) : Route
-    /** `id` is the Entry's ToriId in text form. */
-    @Serializable data class Entry(val id: String) : Route
+    /** `id` is the Entry's ToriId in text form. `edit` (Review ⋮ Edit) opens the Edit dialog, and closing it leaves. */
+    @Serializable data class Entry(val id: String, val edit: Boolean = false) : Route
     @Serializable data object Review : Route
     @Serializable data object Settings : Route
     @Serializable data object NewWordsPerDay : Route

@@ -267,7 +267,7 @@ private fun SwipeRow(
 }
 
 @Composable
-private fun StageBadge(stage: WordStage) {
+internal fun StageBadge(stage: WordStage) {
     val c = LocalToriColors.current
     val (label, fill) = when (stage) {
         WordStage.NEEDS_TRANSLATION -> R.string.stage_needs_translation to c.warningFill

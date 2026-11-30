@@ -51,20 +51,32 @@ class EnrichmentOrchestrator(
     /** Entries whose Try again is still running (the button is disabled meanwhile). */
     val retrying: StateFlow<Set<ToriId>> = _retrying
 
-    /** Fills every pending Entry. A call while a pass runs makes that pass run once more and returns at once. */
-    suspend fun runPending(): RunSummary {
+    /**
+     * Fills every pending Entry. A call while a pass runs makes that pass run once more and returns at once, unless
+     * [wait] (the background worker), which waits for the running pass and returns after the extra pass.
+     */
+    suspend fun runPending(wait: Boolean = false): RunSummary {
         rerun.set(true)
         var total = RunSummary()
-        while (rerun.get() && mutex.tryLock()) {
-            try {
-                while (rerun.getAndSet(false)) {
-                    val pass = pendingPass()
-                    total = RunSummary(total.filled + pass.filled, total.failed + pass.failed, pass.deferred)
-                }
-                _retrying.value = emptySet()
-            } finally {
-                mutex.unlock()
+        if (wait) {
+            mutex.lock()
+            total = drain(total)
+        }
+        while (rerun.get() && mutex.tryLock()) total = drain(total)
+        return total
+    }
+
+    /** Runs passes while triggered; called with [mutex] held, releases it. */
+    private suspend fun drain(start: RunSummary): RunSummary {
+        var total = start
+        try {
+            while (rerun.getAndSet(false)) {
+                val pass = pendingPass()
+                total = RunSummary(total.filled + pass.filled, total.failed + pass.failed, pass.deferred)
             }
+            _retrying.value = emptySet()
+        } finally {
+            mutex.unlock()
         }
         return total
     }

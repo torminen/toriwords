@@ -51,7 +51,14 @@ class TtsPlayer(private val context: Context) {
     private var queued: String? = null
 
     fun warmUp() {
-        if (tts != null) return
+        if (tts != null) {
+            // A voice may have been installed since ("Install voice data"): pick again.
+            if (_state.value == State.NoVoice) {
+                voices.clear()
+                applyVoice()
+            }
+            return
+        }
         _state.value = State.Starting
         tts = TextToSpeech(context.applicationContext) { status -> main.post { onInit(status) } }
     }

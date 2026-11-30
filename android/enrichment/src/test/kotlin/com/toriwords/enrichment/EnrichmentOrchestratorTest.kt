@@ -162,6 +162,25 @@ class EnrichmentOrchestratorTest {
         assertEquals("done", status(b))
     }
 
+    @Test fun waitingCallerReturnsAfterTheRunningPass() = runBlocking {
+        val a = save("thorough")
+        val mt = Mt()
+        val gate = CompletableDeferred<Unit>()
+        mt.gate = gate
+        val o = EnrichmentOrchestrator(store, null, mt) { ms }
+        val first = async { o.runPending() }
+        while (mt.calls == 0) kotlinx.coroutines.yield()
+        val b = save("meticulous")
+        val waiting = async { o.runPending(wait = true) }
+        kotlinx.coroutines.yield()
+        assertEquals(false, waiting.isCompleted)
+        gate.complete(Unit)
+        first.await()
+        waiting.await()
+        assertEquals("done", status(a))
+        assertEquals("done", status(b))
+    }
+
     @Test fun suggestionsDedupeAndAppendNewMachineVariant() {
         val hw = run.copy(senses = run.senses + DictionarySense(null, null, listOf("Бежать ", "мчаться")))
         val list = Suggestions.build(listOf(hw), "v", machine = " бегать ")

@@ -65,12 +65,12 @@ class EnrichmentTriggers(
     }
 }
 
-/** Backstop fill of pending Entries (a trigger whose process died before the in-process pass finished). */
+/** Backstop fill of pending Entries: waits for a running in-process pass, so it completes only after a full pass. */
 class EnrichmentWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val app = applicationContext as ToriApp
         app.ready.await()
-        app.enrichment.runPending()
+        app.enrichment.runPending(wait = true)
         return Result.success()
     }
 }

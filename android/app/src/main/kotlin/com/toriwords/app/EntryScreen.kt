@@ -1,5 +1,9 @@
 package com.toriwords.app
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.contentDescription
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.toriwords.store.NewSense
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -85,7 +89,7 @@ fun EntryScreen(vm: EntryViewModel, ui: EntryViewModel.Ui, onBack: () -> Unit) {
             }
         },
     ) { padding ->
-        if (e != null) ReadMode(e, ui, Modifier.padding(padding)) { vm.edit(addMeaning = true) }
+        if (e != null) ReadMode(e, ui, vm, Modifier.padding(padding)) { vm.edit(addMeaning = true) }
     }
 
     if (e != null) ui.draft?.let { EditDialog(it, ui, vm) { confirmDelete = true } }
@@ -138,7 +142,7 @@ private fun StatusMenu(status: EntryStatus, set: (EntryStatus) -> Unit, delete: 
 }
 
 @Composable
-private fun ReadMode(e: EntryDetail, ui: EntryViewModel.Ui, modifier: Modifier, addMeaning: () -> Unit) {
+private fun ReadMode(e: EntryDetail, ui: EntryViewModel.Ui, vm: EntryViewModel, modifier: Modifier, addMeaning: () -> Unit) {
     val c = LocalToriColors.current
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
@@ -164,6 +168,15 @@ private fun ReadMode(e: EntryDetail, ui: EntryViewModel.Ui, modifier: Modifier, 
                     m.partOfSpeech?.let { Text(it, color = c.textSecondary) }
                 }
                 m.definition?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = c.textSecondary) }
+            }
+        }
+        if (ui.offered.isNotEmpty()) {
+            Header(R.string.suggested_meanings)
+            ui.offered.forEach { s ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(s.translation ?: "", Modifier.weight(1f))
+                    TextButton(onClick = { vm.addSuggested(s) }) { Text(stringResource(R.string.add)) }
+                }
             }
         }
         when (e.translation) {
@@ -207,6 +220,8 @@ private fun ReadMode(e: EntryDetail, ui: EntryViewModel.Ui, modifier: Modifier, 
                 }
             }
         }
+        val related by vm.related.state.collectAsStateWithLifecycle()
+        RelatedWordsSection(related, vm.related, stringResource(R.string.related_words))
     }
 }
 
@@ -297,7 +312,7 @@ private fun EditDialog(d: EntryDraft, ui: EntryViewModel.Ui, vm: EntryViewModel,
                 }
             },
         ) { padding ->
-            EditForm(d, vm::change, onDelete, Modifier.padding(padding).imePadding())
+            EditForm(d, ui.unused, vm::change, onDelete, Modifier.padding(padding).imePadding())
         }
     }
     if (ui.confirmDiscard) {
@@ -320,7 +335,7 @@ private fun EditDialog(d: EntryDraft, ui: EntryViewModel.Ui, vm: EntryViewModel,
 }
 
 @Composable
-private fun EditForm(d: EntryDraft, change: (EntryDraft) -> Unit, onDelete: () -> Unit, modifier: Modifier) {
+private fun EditForm(d: EntryDraft, suggestions: List<NewSense>, change: (EntryDraft) -> Unit, onDelete: () -> Unit, modifier: Modifier) {
     val c = LocalToriColors.current
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
@@ -331,6 +346,17 @@ private fun EditForm(d: EntryDraft, change: (EntryDraft) -> Unit, onDelete: () -
 
         Header(R.string.meanings)
         MeaningsEditor(d.meanings) { change(d.copy(meanings = it)) }
+        suggestions.forEach { s ->
+            val label = stringResource(R.string.add_meaning_named, s.translation ?: "")
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { change(d.copy(meanings = d.meanings + EntryDraft.Meaning(s))) }
+                    .semantics(mergeDescendants = true) { contentDescription = label },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Filled.AddCircle, contentDescription = null, tint = c.success)
+                Text(s.translation ?: "", Modifier.padding(start = 12.dp))
+            }
+        }
         AddRow(R.string.add_meaning) { change(d.copy(meanings = d.meanings + EntryDraft.Meaning())) }
 
         Header(R.string.sentences)

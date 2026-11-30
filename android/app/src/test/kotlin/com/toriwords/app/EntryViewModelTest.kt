@@ -5,8 +5,11 @@ import com.toriwords.store.CaptureInput
 import com.toriwords.store.EntryDraft
 import com.toriwords.store.EntryStatus
 import com.toriwords.store.NewSense
+import com.toriwords.store.SenseSource
+import com.toriwords.store.entryId
 import com.toriwords.store.capture
 import com.toriwords.store.entry
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -19,6 +22,7 @@ import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -41,7 +45,7 @@ class EntryViewModelTest {
     }
 
     private suspend fun open(id: ToriId, editOnly: Boolean = false): EntryViewModel =
-        EntryViewModel(s.store, deletion, id, editOnly, now = { s.ms }).also { vm -> vm.ui.first { it.detail != null } }
+        EntryViewModel(s.store, deletion, id, CompletableDeferred(sampleDictionary), editOnly, now = { s.ms }).also { vm -> vm.ui.first { it.detail != null } }
 
     private suspend fun EntryViewModel.edit(f: (EntryDraft) -> EntryDraft) {
         edit()
@@ -122,5 +126,52 @@ class EntryViewModelTest {
         assertTrue(vm.ui.value.confirmDiscard)
         vm.discard()
         assertTrue(vm.ui.value.closed)
+    }
+
+    @Test fun suggestedMeaningsAreOfferedUntilTheWordHasThem() = runBlocking {
+        val look = word("look")
+        val vm = open(look)
+        val offered = vm.ui.first { it.suggestions.isNotEmpty() }.offered
+        assertEquals(vm.ui.value.suggestions, offered)
+
+        // Read mode Add: saved at once with its provenance, then no longer offered.
+        vm.addSuggested(offered[0])
+        val e = vm.ui.first { it.detail!!.senses.isNotEmpty() }
+        assertEquals(SenseSource.WIKTIONARY, e.detail!!.senses.single().translationSource)
+        assertEquals(offered.drop(1), e.offered)
+
+        // Add meaning opens edit without a blank row while suggestions remain; ⊕ / ⊖ move a variant in and out.
+        vm.edit(addMeaning = true)
+        val d = vm.ui.value.draft!!
+        assertEquals(1, d.meanings.size)
+        vm.change(d.copy(meanings = d.meanings + EntryDraft.Meaning(offered[1])))
+        assertEquals(offered.drop(2), vm.ui.value.unused)
+        vm.change(d)
+        assertEquals(offered.drop(1), vm.ui.value.unused)
+    }
+
+    @Test fun addMeaningAddsABlankRowWithoutSuggestions() = runBlocking {
+        val vm = open(word("walk"))
+        vm.edit(addMeaning = true)
+        assertEquals(listOf(EntryDraft.Meaning()), vm.ui.value.draft!!.meanings)
+    }
+
+    @Test fun relatedWordsAddAndHide() = runBlocking {
+        val vm = open(word("look"))
+        val related = vm.related
+        val items = related.state.first { it.items.isNotEmpty() }.items
+        assertEquals(listOf("so", "see", "well"), items.map { it.text })
+        related.hide(items[0])
+        assertEquals(listOf("see", "well"), related.state.value.visible.map { it.text })
+        related.add(items[1])
+        related.state.first { st -> st.items.single { it.text == "see" }.saved }
+        val see = s.store.read { r -> r.entry(r.entryId(matching = "see")!!) }!!
+        assertEquals(items[1].variant!!.translation, see.senses.single().translation)
+        assertEquals(SenseSource.WIKTIONARY, see.senses.single().translationSource)
+        assertEquals("look", see.contexts.single().sourceTitle)
+        assertNull(see.contexts.single().sentence)
+        assertFalse(related.state.value.allSaved)
+        related.add(items[2])
+        assertTrue(related.state.first { it.allSaved }.allSaved)
     }
 }

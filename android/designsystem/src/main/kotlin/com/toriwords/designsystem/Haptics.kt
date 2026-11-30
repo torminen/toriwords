@@ -1,5 +1,6 @@
 package com.toriwords.designsystem
 
+import android.Manifest
 import android.content.Context
 import android.os.Build
 import android.os.VibrationAttributes
@@ -10,6 +11,7 @@ import android.os.VibratorManager
 import android.provider.Settings
 import android.view.HapticFeedbackConstants
 import android.view.View
+import androidx.annotation.RequiresPermission
 import kotlinx.coroutines.delay
 
 /** Every haptic in the app (architecture.md §9). Haptics never carry information that is not also visible. */
@@ -27,6 +29,7 @@ object Haptics {
      * Plays the launch roll starting now, so its last tap lands [ROLL_LENGTH_MS] later. Without the primitives a single
      * predefined click plays at that moment. Follows the system touch-feedback setting. Cancelling stops a pending click.
      */
+    @RequiresPermission(Manifest.permission.VIBRATE)
     suspend fun launchRoll(context: Context) {
         val vibrator = context.getSystemService(VibratorManager::class.java)?.defaultVibrator ?: return
         if (!vibrator.hasVibrator()) return

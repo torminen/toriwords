@@ -1,6 +1,10 @@
 package com.toriwords.app
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -42,7 +46,7 @@ import androidx.compose.ui.unit.dp
 import com.toriwords.core.HomeState
 import com.toriwords.core.ToriId
 import com.toriwords.designsystem.LocalToriColors
-import com.toriwords.designsystem.LogoMark
+import com.toriwords.designsystem.BrandHeader
 import com.toriwords.designsystem.ToriCard
 import com.toriwords.store.TranslationState
 import com.toriwords.store.WordRow
@@ -55,24 +59,21 @@ fun HomeScreen(ui: HomeUi?, hidden: Set<ToriId>, push: (Route) -> Unit) {
     Scaffold(
         containerColor = colors.background,
         topBar = {
-            TopAppBar(
-                title = {
-                    val name = stringResource(R.string.app_name)
-                    Row(
-                        Modifier.clearAndSetSemantics { heading(); contentDescription = name },
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        LogoMark(32.dp)
-                        Text(name, style = MaterialTheme.typography.titleLarge)
-                    }
-                },
-                actions = {
-                    TextButton(onClick = { push(Route.Words()) }) { Text(stringResource(R.string.words)) }
-                    IconButton(onClick = { push(Route.Settings) }) { Icon(Icons.Filled.Settings, stringResource(R.string.settings)) }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.background),
-            )
+            // A plain bar, not M3 TopAppBar: its Surface clips, and the header's falling leaf must draw over the content.
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .background(colors.background)
+                    .windowInsetsPadding(TopAppBarDefaults.windowInsets)
+                    .height(64.dp)
+                    .padding(start = 16.dp, end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                BrandHeader()
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = { push(Route.Words()) }) { Text(stringResource(R.string.words)) }
+                IconButton(onClick = { push(Route.Settings) }) { Icon(Icons.Filled.Settings, stringResource(R.string.settings)) }
+            }
         },
     ) { padding ->
         Column(

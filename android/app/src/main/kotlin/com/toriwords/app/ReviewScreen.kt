@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -62,6 +63,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.toriwords.core.CardDirection
 import com.toriwords.core.Rating
+import com.toriwords.designsystem.Haptics
 import com.toriwords.designsystem.LocalToriColors
 import com.toriwords.designsystem.ToriBadge
 import com.toriwords.store.EntryStatus
@@ -189,6 +191,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.CardSession(
     val scope = rememberCoroutineScope()
     val pxPerDegree = with(LocalDensity.current) { DP_PER_DEGREE.toPx() }
     val flyOff = with(LocalDensity.current) { 1000.dp.toPx() }
+    val view = LocalView.current
     val x = remember(content.card) { Animatable(0f) }
     val grow = remember(content.card) { Animatable(0.9f) }
     var flying by remember(content.card) { mutableStateOf(false) }
@@ -223,13 +226,16 @@ private fun androidx.compose.foundation.layout.ColumnScope.CardSession(
             .pointerInput(content.card, flipped) {
                 if (!flipped) return@pointerInput
                 val tracker = VelocityTracker()
+                // Past the grade angle a grade is armed; the detent haptic plays on every change, and a release
+                // grades exactly when armed, so it always matches the last tick felt (architecture.md §9.2).
+                var armed = false
                 detectHorizontalDragGestures(
-                    onDragStart = { tracker.resetTracking() },
+                    onDragStart = { tracker.resetTracking(); armed = false },
                     onDragEnd = {
                         val degrees = x.value / pxPerDegree
                         when {
                             flying -> {}
-                            abs(degrees) >= GRADE_DEGREES -> fly(if (degrees > 0) Rating.REMEMBERED else Rating.FORGOT, tracker.calculateVelocity().x)
+                            armed -> fly(if (degrees > 0) Rating.REMEMBERED else Rating.FORGOT, tracker.calculateVelocity().x)
                             else -> scope.launch { x.animateTo(0f, spring(dampingRatio = 0.6f)) }
                         }
                     },
@@ -237,7 +243,12 @@ private fun androidx.compose.foundation.layout.ColumnScope.CardSession(
                 ) { change, dx ->
                     if (flying) return@detectHorizontalDragGestures
                     tracker.addPosition(change.uptimeMillis, change.position)
-                    scope.launch { x.snapTo(x.value + dx) }
+                    val next = x.value + dx
+                    if ((abs(next / pxPerDegree) >= GRADE_DEGREES) != armed) {
+                        armed = !armed
+                        Haptics.detent(view, armed)
+                    }
+                    scope.launch { x.snapTo(next) }
                 }
             },
     ) {

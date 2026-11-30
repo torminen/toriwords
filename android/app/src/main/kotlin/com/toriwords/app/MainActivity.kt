@@ -16,6 +16,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -92,7 +94,20 @@ class MainActivity : ComponentActivity() {
                             val entry = viewModel { EntryViewModel(app.store, app.deletion, ToriId.parse(route.id)!!, route.edit) }
                             EntryScreen(entry, entry.ui.collectAsStateWithLifecycle().value, back)
                         }
-                        entry<Route.Review> { Placeholder(R.string.review, back) }
+                        entry<Route.Review> {
+                            val review = viewModel { ReviewViewModel(app.store, app.deletion, app.appScope) }
+                            // Leaving the foreground commits the undoable answer; rotation does not (scheduler.md §Undo and commit).
+                            LifecycleEventEffect(Lifecycle.Event.ON_STOP, lifecycleOwner = this@MainActivity) {
+                                if (!isChangingConfigurations) review.commitPending()
+                            }
+                            ReviewScreen(
+                                review,
+                                review.ui.collectAsStateWithLifecycle().value,
+                                onClose = back,
+                                onEdit = { push(Route.Entry(it, edit = true)) },
+                                onAddWord = { back(); push(Route.Add()) },
+                            )
+                        }
                         entry<Route.Settings> {
                             val words = newWordsPerDay()
                             SettingsScreen(

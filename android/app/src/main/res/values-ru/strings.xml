@@ -142,6 +142,20 @@
     <string name="merge_body">При объединении значения, предложения, теги и история повторений соединятся в одном слове.</string>
     <string name="deleted_on_another_device">Это слово удалено на другом устройстве</string>
 
+    <string name="undo_last_answer">Отменить последний ответ</string>
+    <string name="card_n_of_m">Карточка %1$d из %2$d</string>
+    <string name="say_it_in_english">Скажите по-английски</string>
+    <string name="fill_in_missing_word">Вставьте пропущенное слово</string>
+    <string name="tap_to_show_answer">Нажмите, чтобы увидеть ответ</string>
+    <string name="forgot">Забыл</string>
+    <string name="remembered">Помню</string>
+    <string name="remembered_arrow">Помню →</string>
+    <string name="forgot_arrow">← Забыл</string>
+    <string name="session_summary">Повторено: %1$d · Помню: %2$d · Новых слов: %3$d</string>
+    <string name="learn_more_new_words">Учить ещё новые слова</string>
+    <string name="done">Готово</string>
+    <string name="add_words_to_start">Добавьте слова, чтобы начать повторение</string>
+
     <string name="settings">Настройки</string>
     <string name="settings_learning">Изучение</string>
     <string name="new_words_per_day">Новых слов в день</string>

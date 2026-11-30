@@ -230,4 +230,7 @@
     <string name="progress_captured">Добавлено</string>
     <string name="progress_captured_caption">Добавлено слов в неделю за последние 8 недель</string>
     <string name="progress_top_sources">Главные источники</string>
+    <string name="practice_position">Тренировка · %1$d / %2$d</string>
+    <string name="practice_done">Тренировка завершена</string>
+    <string name="practice_summary">Карточек: %1$d · Помню: %2$d</string>
 </resources>

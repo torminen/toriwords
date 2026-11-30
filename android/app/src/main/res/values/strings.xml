@@ -217,4 +217,7 @@
     <string name="progress_captured">Captured</string>
     <string name="progress_captured_caption">Words added per week, last 8 weeks</string>
     <string name="progress_top_sources">Top sources</string>
+    <string name="practice_position">Practice · %1$d / %2$d</string>
+    <string name="practice_done">Practice done</string>
+    <string name="practice_summary">%1$d cards · %2$d remembered</string>
 </resources>

@@ -138,7 +138,7 @@ private fun DueTodayBlock(ui: HomeUi, push: (Route) -> Unit) {
         if (ui.state == HomeState.DUE) {
             val hint = stringResource(R.string.hint_starts_review)
             Button(
-                onClick = { push(Route.Review) },
+                onClick = { push(Route.Review()) },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { onClick(label = hint, action = null) },
             ) { Text(stringResource(R.string.review)) }
         }

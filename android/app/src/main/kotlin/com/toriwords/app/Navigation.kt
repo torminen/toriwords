@@ -18,7 +18,8 @@ sealed interface Route : NavKey {
     @Serializable data object Progress : Route
     /** `id` is the Entry's ToriId in text form. `edit` (Review ⋮ Edit) opens the Edit dialog, and closing it leaves. */
     @Serializable data class Entry(val id: String, val edit: Boolean = false) : Route
-    @Serializable data object Review : Route
+    /** `practice`: Progress → "Practice today's words" (scheduler.md §Practice). */
+    @Serializable data class Review(val practice: Boolean = false) : Route
     @Serializable data object Settings : Route
     @Serializable data object NewWordsPerDay : Route
     @Serializable data object DriveSync : Route

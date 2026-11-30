@@ -36,7 +36,7 @@ internal fun openDictionary(context: Context): BundledDictionary? {
 }
 
 /** `MY_PACKAGE_REPLACED`: installs the new bundled dictionary before the next launch. */
-class PackageReplacedReceiver : BroadcastReceiver() {
+class SystemEventsReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
         WorkManager.getInstance(context)

@@ -1,3 +1,5 @@
+import java.security.MessageDigest
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -24,6 +26,7 @@ android {
 
 dependencies {
     implementation(project(":sync"))
+    implementation(project(":dictionary"))
     implementation(project(":designsystem"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.activity.compose)
@@ -46,4 +49,57 @@ dependencies {
     testImplementation(libs.espresso.core) // ui-test pulls 3.5, which fails on the current Robolectric SDK
     testImplementation(libs.sqlite.bundled.jvm)
     debugImplementation(libs.compose.ui.test.manifest)
+}
+
+/**
+ * Packs the dictionary as `assets/dictionary/dictionary.sqlite` + `manifest.json` ({sha256, size}) in a generated assets
+ * dir (capture-and-enrichment.md §Delivery). The full file comes from `tools/dictionary/fetch.sh`
+ * (`ios/Resources/dictionary.sqlite`); without it debug builds use the committed sample and release builds fail.
+ */
+abstract class DictionaryAssets : DefaultTask() {
+    @get:InputFile @get:PathSensitive(PathSensitivity.NONE)
+    abstract val source: RegularFileProperty
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun pack() {
+        val src = source.get().asFile
+        val dir = outputDir.get().dir("dictionary").asFile
+        dir.deleteRecursively()
+        dir.mkdirs()
+        src.copyTo(dir.resolve("dictionary.sqlite"))
+        val sha = MessageDigest.getInstance("SHA-256").let { md ->
+            src.inputStream().use { input ->
+                val buf = ByteArray(1 shl 16)
+                while (true) {
+                    val n = input.read(buf)
+                    if (n < 0) break
+                    md.update(buf, 0, n)
+                }
+            }
+            md.digest().joinToString("") { "%02x".format(it) }
+        }
+        dir.resolve("manifest.json").writeText("""{"sha256":"$sha","size":${src.length()}}""")
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        val resources = rootProject.layout.projectDirectory.dir("../ios/Resources")
+        val full = resources.file("dictionary.sqlite")
+        val name = variant.name.replaceFirstChar { it.uppercase() }
+        val task = tasks.register<DictionaryAssets>("generate${name}DictionaryAssets") {
+            if (full.asFile.exists()) {
+                source.set(full)
+            } else if (variant.buildType == "release") {
+                doFirst { throw GradleException("Release builds need the full dictionary: run tools/dictionary/fetch.sh") }
+                source.set(resources.file("dictionary-sample.sqlite"))
+            } else {
+                source.set(resources.file("dictionary-sample.sqlite"))
+            }
+        }
+        variant.sources.assets?.addGeneratedSourceDirectory(task, DictionaryAssets::outputDir)
+    }
 }

@@ -3,6 +3,7 @@ package com.toriwords.app
 import android.app.Application
 import android.os.Build
 import android.util.Log
+import com.toriwords.dictionary.BundledDictionary
 import com.toriwords.store.ToriStore
 import com.toriwords.store.launch
 import com.toriwords.sync.DriveApi
@@ -39,12 +40,16 @@ class ToriApp : Application() {
     val syncTriggers: SyncTriggers by lazy { SyncTriggers(this, syncController, appScope) }
     val deletion: PendingDeletion by lazy { PendingDeletion(store, appScope) }
 
+    /** The bundled dictionary, once installed and opened; null when there is none (lookups then answer nothing). */
+    val dictionary = CompletableDeferred<BundledDictionary?>()
+
     /** Completes once the store is launched and the engine status reflects storage; workers await it. */
     val ready = CompletableDeferred<Unit>()
 
     override fun onCreate() {
         super.onCreate()
         store.onLocalChange = { syncTriggers.onLocalChange() }
+        appScope.launch(Dispatchers.IO) { dictionary.complete(openDictionary(this@ToriApp)) }
         appScope.launch {
             store.launch(File(noBackupFilesDir, "device-marker"), Build.MODEL ?: "Android")
             syncEngine.start()

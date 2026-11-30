@@ -8,10 +8,12 @@ import com.toriwords.store.Sql.Companion.ph
 /** `sync_state` keys (doc 38 §11.4). */
 enum class SyncStateKey(val key: String) {
     DRIVE_ACCOUNT("driveAccount"),
+
     /** Setting it to null also clears `drive_file*` (every nil-token reset drops the file index). */
     PAGE_TOKEN("pageToken"),
     GENERATION("generation"),
     GENERATION_CREATED_TIME("generationCreatedTime"),
+
     /** "1" after Drive data was deleted: the outbox stops until "Back up this device again". */
     DRIVE_DELETED("driveDeleted"),
     DEVICE_SEQ("deviceSeq"),
@@ -19,6 +21,7 @@ enum class SyncStateKey(val key: String) {
     HLC("hlc"),
     LAST_SERVER_TIME("lastServerTime"),
     LAST_SYNC_AT("lastSyncAt"),
+
     /** JSON `{appVersion, ids}`: records refused, excluded from pushes until the app version changes. */
     EXCLUDED_RECORDS("excludedRecords"),
 }
@@ -50,8 +53,7 @@ suspend fun ToriStore.setSyncState(values: Map<SyncStateKey, String?>) {
 suspend fun ToriStore.isOutboxActive(): Boolean = readSql { SyncStateStore.outboxActive(it) }
 
 /** Up to `maxRecords` pending records as full envelopes, excluding `_cloudDelete` rows. */
-suspend fun ToriStore.pendingPush(maxRecords: Int = 300, excluding: Set<ToriId> = emptySet()): PushBatch =
-    readSql { Outbox.batch(it, maxRecords, excluding) }
+suspend fun ToriStore.pendingPush(maxRecords: Int = 300, excluding: Set<ToriId> = emptySet()): PushBatch = readSql { Outbox.batch(it, maxRecords, excluding) }
 
 /**
  * The batch file holding these rows was uploaded (all-or-nothing): rows whose clock still equals the sent one go (rows
@@ -66,8 +68,7 @@ suspend fun ToriStore.recordSaved(rows: List<OutboxRow>, index: List<DriveFileIn
 }
 
 /** Distinct record IDs in the outbox (unsynced changes). */
-suspend fun ToriStore.pendingRecordCount(): Int =
-    readSql { (it.long("SELECT COUNT(DISTINCT record_id) FROM pending_changes") ?: 0L).toInt() }
+suspend fun ToriStore.pendingRecordCount(): Int = readSql { (it.long("SELECT COUNT(DISTINCT record_id) FROM pending_changes") ?: 0L).toInt() }
 
 /** Every synced record pending as `*`. */
 suspend fun ToriStore.markAllPending() = write { Outbox.markAll(it) }
@@ -135,8 +136,7 @@ suspend fun ToriStore.backUpAgain() = write { tx ->
 }
 
 /** Live (not deleted, not merged) Entries. */
-suspend fun ToriStore.liveEntryCount(): Int =
-    readSql { (it.long("SELECT COUNT(*) FROM entry WHERE deleted = 0 AND merged_into IS NULL") ?: 0L).toInt() }
+suspend fun ToriStore.liveEntryCount(): Int = readSql { (it.long("SELECT COUNT(*) FROM entry WHERE deleted = 0 AND merged_into IS NULL") ?: 0L).toInt() }
 
 private suspend fun <T> ToriStore.readSql(body: suspend (Sql) -> T): T = read { body(it.sql) }
 

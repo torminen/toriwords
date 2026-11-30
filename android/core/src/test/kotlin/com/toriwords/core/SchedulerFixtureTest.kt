@@ -14,7 +14,9 @@ import kotlin.math.max
 class SchedulerFixtureTest {
     companion object {
         @JvmStatic fun dayBoundary() = Fixtures.cases("scheduler/day-boundary.json")
+
         @JvmStatic fun fsrsStep() = Fixtures.cases("scheduler/fsrs-step.json")
+
         @JvmStatic fun fsrsReplay() = Fixtures.cases("scheduler/fsrs-replay.json")
 
         fun parameters(file: JsonObject): FsrsParameters {
@@ -22,8 +24,7 @@ class SchedulerFixtureTest {
             return FsrsParameters(p["w"].array.map { it.double }, p["desiredRetention"].double, p["maximumInterval"].int)
         }
 
-        fun log(j: JsonElement, card: ToriId) =
-            ReviewLogInput(id(j["id"]), card, j["reviewedAt"].long, j["utcOffsetMin"].int, j["rating"].intOrNull?.let { Rating.of(it) })
+        fun log(j: JsonElement, card: ToriId) = ReviewLogInput(id(j["id"]), card, j["reviewedAt"].long, j["utcOffsetMin"].int, j["rating"].intOrNull?.let { Rating.of(it) })
 
         /** S and D within 1e-9 relative; everything else exact. */
         fun assertState(s: CardState?, e: JsonElement, label: String) {
@@ -48,27 +49,36 @@ class SchedulerFixtureTest {
         assertEquals(FsrsParameters.DEFAULT, parameters(Fixtures.file("scheduler/fsrs-step.json")))
     }
 
-    @ParameterizedTest(name = "{0}") @MethodSource
+    @ParameterizedTest(name = "{0}")
+    @MethodSource
     fun dayBoundary(c: FixtureCase) {
         assertEquals(c["expected"].int, DayModel.dayNumber(c["tMs"].long, c["utcOffsetMin"].int))
     }
 
-    @ParameterizedTest(name = "{0}") @MethodSource
+    @ParameterizedTest(name = "{0}")
+    @MethodSource
     fun fsrsStep(c: FixtureCase) {
         val p = c["state"]
         val prev = if (p.isNull) {
             null
         } else {
             CardState(
-                p["stability"].double, p["difficulty"].double, p["lastReviewDay"].int, p["lastReviewDay"].int,
-                p["reps"].int, p["lapses"].int, Rating.REMEMBERED, null,
+                p["stability"].double,
+                p["difficulty"].double,
+                p["lastReviewDay"].int,
+                p["lastReviewDay"].int,
+                p["reps"].int,
+                p["lapses"].int,
+                Rating.REMEMBERED,
+                null,
             )
         }
         val s = Fsrs.step(prev, id(c["cardId"]), c["reviewDay"].int, Rating.of(c["rating"].int)!!, parameters(c.file))
         assertState(s, c["expected"], c.toString())
     }
 
-    @ParameterizedTest(name = "{0}") @MethodSource
+    @ParameterizedTest(name = "{0}")
+    @MethodSource
     fun fsrsReplay(c: FixtureCase) {
         val card = id(c["cardId"])
         val p = parameters(c.file)
@@ -80,7 +90,7 @@ class SchedulerFixtureTest {
         for ((l, e) in rated.zip(steps)) {
             assertEquals(e["reviewDay"].int, l.reviewDay)
             state = Fsrs.step(state, card, l.reviewDay, l.rating!!, p)
-            assertState(state, e, "${c} step ${l.id}")
+            assertState(state, e, "$c step ${l.id}")
         }
         val final = Fsrs.replay(card, logs, p)
         if (c["expected"]["final"].isNull) assertNull(final) else assertState(final, c["expected"]["final"], "$c final")

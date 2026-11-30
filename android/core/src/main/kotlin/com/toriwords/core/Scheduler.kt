@@ -5,12 +5,15 @@ import kotlin.math.floor
 
 /** Review days with the 04:00 local boundary. All maths in 64-bit integers, floor toward −∞. */
 object DayModel {
-    fun dayNumber(unixMs: Long, utcOffsetMin: Int): Int =
-        Math.floorDiv(Math.floorDiv(unixMs, 1000L) + utcOffsetMin * 60L - 4 * 3600L, 86400L).toInt()
+    fun dayNumber(unixMs: Long, utcOffsetMin: Int): Int = Math.floorDiv(Math.floorDiv(unixMs, 1000L) + utcOffsetMin * 60L - 4 * 3600L, 86400L).toInt()
 }
 
 enum class Rating(val value: Int) {
-    FORGOT(1), HARD(2), REMEMBERED(3), EASY(4);
+    FORGOT(1),
+    HARD(2),
+    REMEMBERED(3),
+    EASY(4),
+    ;
 
     companion object {
         fun of(value: Int): Rating? = entries.firstOrNull { it.value == value }
@@ -79,8 +82,7 @@ data class ReviewLogInput(
  * bit-identical results (doc 38 §7.2, CH-21).
  */
 object Fsrs {
-    fun retrievability(elapsedDays: Int, stability: Double, p: FsrsParameters = FsrsParameters.DEFAULT): Double =
-        StrictMath.pow(1 + p.factor * elapsedDays / stability, p.decay)
+    fun retrievability(elapsedDays: Int, stability: Double, p: FsrsParameters = FsrsParameters.DEFAULT): Double = StrictMath.pow(1 + p.factor * elapsedDays / stability, p.decay)
 
     fun interval(stability: Double, p: FsrsParameters = FsrsParameters.DEFAULT): Int {
         val i = stability / p.factor * (StrictMath.pow(p.desiredRetention, 1 / p.decay) - 1)
@@ -135,8 +137,10 @@ object Fsrs {
                 s = if (rating >= Rating.HARD) {
                     val hard = if (rating == Rating.HARD) w[15] else 1.0
                     val easy = if (rating == Rating.EASY) w[16] else 1.0
-                    s0 * (StrictMath.exp(w[8]) * (11 - dPrev) * StrictMath.pow(s0, -w[9]) *
-                        (StrictMath.exp(w[10] * (1 - r)) - 1) * hard * easy + 1)
+                    s0 * (
+                        StrictMath.exp(w[8]) * (11 - dPrev) * StrictMath.pow(s0, -w[9]) *
+                            (StrictMath.exp(w[10] * (1 - r)) - 1) * hard * easy + 1
+                        )
                 } else {
                     val sf = w[11] * StrictMath.pow(dPrev, -w[12]) * (StrictMath.pow(s0 + 1, w[13]) - 1) *
                         StrictMath.exp(w[14] * (1 - r))
@@ -163,11 +167,10 @@ object Fsrs {
     }
 
     /** Card state = replay of its logs: sorted by (reviewedAt, id), unrated logs skipped. Null = New. */
-    fun replay(cardId: ToriId, logs: List<ReviewLogInput>, p: FsrsParameters = FsrsParameters.DEFAULT): CardState? =
-        logs.sortedWith(ReviewLogInput.REPLAY_ORDER).fold(null as CardState?) { state, log ->
-            val rating = log.rating ?: return@fold state
-            step(state, cardId, log.reviewDay, rating, p)
-        }
+    fun replay(cardId: ToriId, logs: List<ReviewLogInput>, p: FsrsParameters = FsrsParameters.DEFAULT): CardState? = logs.sortedWith(ReviewLogInput.REPLAY_ORDER).fold(null as CardState?) { state, log ->
+        val rating = log.rating ?: return@fold state
+        step(state, cardId, log.reviewDay, rating, p)
+    }
 }
 
 /**

@@ -33,12 +33,13 @@ class DriveAuthorizer(private val context: Context) : TokenProvider {
 
     @Volatile private var cachedToken: String? = null
 
-    fun isAvailable(): Boolean =
-        GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(context) == ConnectionResult.SUCCESS
+    fun isAvailable(): Boolean = GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(context) == ConnectionResult.SUCCESS
 
     /** Play services failures (no connection, service error) surface as [DriveError.Network]. */
     suspend fun authorize(): DriveAuthorization {
-        val result = try { client.authorize(request).await() } catch (e: Exception) {
+        val result = try {
+            client.authorize(request).await()
+        } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
             throw DriveError.Network
         }
@@ -46,8 +47,7 @@ class DriveAuthorizer(private val context: Context) : TokenProvider {
     }
 
     /** Result of the consent sheet launched from [DriveAuthorization.NeedsConsent]; null when cancelled or failed. */
-    fun resultFromIntent(data: Intent?): DriveAuthorization.Granted? =
-        runCatching { toAuthorization(client.getAuthorizationResultFromIntent(data)) }.getOrNull() as? DriveAuthorization.Granted
+    fun resultFromIntent(data: Intent?): DriveAuthorization.Granted? = runCatching { toAuthorization(client.getAuthorizationResultFromIntent(data)) }.getOrNull() as? DriveAuthorization.Granted
 
     /** Silent token; a grant that needs the consent sheet is [DriveError.NotAuthenticated] here. */
     override suspend fun token(): String = cachedToken ?: when (val auth = authorize()) {

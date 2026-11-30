@@ -46,18 +46,23 @@ class DriveSyncTest {
 
     private fun putGeneration(uuid: String) = DriveFormat.generation(uuid).let { drive.put("alice", it.name, it.appProperties, it.bytes) }
 
-    private fun putFile(json: JsonObject, generation: String = generation(), layout: String = "1", deviceId: String = "00000000000000cc") =
-        drive.put(
-            "alice", "b-$deviceId-1.json.gz",
-            mapOf("layout" to layout, "generation" to generation, "kind" to DriveFormat.BATCH, "deviceId" to deviceId, "seq" to "1", "part" to "0"),
-            DriveFormat.gzip(json),
-        )
+    private fun putFile(json: JsonObject, generation: String = generation(), layout: String = "1", deviceId: String = "00000000000000cc") = drive.put(
+        "alice",
+        "b-$deviceId-1.json.gz",
+        mapOf("layout" to layout, "generation" to generation, "kind" to DriveFormat.BATCH, "deviceId" to deviceId, "seq" to "1", "part" to "0"),
+        DriveFormat.gzip(json),
+    )
 
     private fun body(records: List<JsonObject>, generation: String = generation(), extra: Map<String, JsonPrimitive> = emptyMap()) = JsonObject(
         mapOf(
-            "layout" to JsonPrimitive(1), "generation" to JsonPrimitive(generation), "kind" to JsonPrimitive("batch"),
-            "deviceId" to JsonPrimitive("00000000000000cc"), "seq" to JsonPrimitive(1), "part" to JsonPrimitive(0),
-            "parts" to JsonPrimitive(1), "records" to JsonArray(records),
+            "layout" to JsonPrimitive(1),
+            "generation" to JsonPrimitive(generation),
+            "kind" to JsonPrimitive("batch"),
+            "deviceId" to JsonPrimitive("00000000000000cc"),
+            "seq" to JsonPrimitive(1),
+            "part" to JsonPrimitive(0),
+            "parts" to JsonPrimitive(1),
+            "records" to JsonArray(records),
         ) + extra,
     )
 
@@ -181,7 +186,8 @@ class DriveSyncTest {
         a.turnOn("alice")
         // Not even gzip: downloading it would fail the cycle.
         val future = drive.put(
-            "alice", "b-x-1.json.gz",
+            "alice",
+            "b-x-1.json.gz",
             mapOf("layout" to "2", "generation" to generation(), "kind" to DriveFormat.BATCH, "deviceId" to "00000000000000ee", "seq" to "1", "part" to "0"),
             byteArrayOf(1, 2, 3),
         )
@@ -202,7 +208,8 @@ class DriveSyncTest {
         b.turnOn("alice")
         tick()
         drive.put(
-            "alice", "b-x-1.json.gz",
+            "alice",
+            "b-x-1.json.gz",
             mapOf("layout" to "2", "generation" to generation(), "kind" to DriveFormat.BATCH, "deviceId" to "00000000000000ee", "seq" to "1", "part" to "0"),
             byteArrayOf(1, 2, 3),
         )
@@ -265,7 +272,7 @@ class DriveSyncTest {
         val a = device("A", "run")
         a.turnOn("alice")
         suspend fun after(op: DriveFake.Op, e: DriveError): SyncPhase {
-            a.store.capture(CaptureInput(term = "w${ms}", capturedAt = ms, senses = listOf(NewSense("t"))))
+            a.store.capture(CaptureInput(term = "w$ms", capturedAt = ms, senses = listOf(NewSense("t"))))
             drive.fail(op, e)
             tick()
             a.sync()

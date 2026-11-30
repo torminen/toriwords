@@ -15,9 +15,9 @@ import com.toriwords.core.ToriId
 import com.toriwords.store.Sql.Companion.idArgs
 import com.toriwords.store.Sql.Companion.ph
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.double
 
 /** Canonical-ID resolution and child re-linking. */
 internal object Canonical {
@@ -54,7 +54,8 @@ internal object Canonical {
             sql.exec(
                 """UPDATE $child SET canonical_entry_id = (SELECT canonical_id FROM entry WHERE entry.id = $child.entry_id)
                 WHERE entry_id IN ${ph(entries.size)} OR id IN ${ph(own.size)}""",
-                idArgs(entries), idArgs(own),
+                idArgs(entries),
+                idArgs(own),
             )
         }
 
@@ -64,7 +65,8 @@ internal object Canonical {
             sql.exec(
                 """UPDATE entry_tag SET canonical_tag_id = (SELECT canonical_id FROM tag WHERE tag.id = entry_tag.tag_id)
                 WHERE tag_id IN ${ph(tags.size)} OR id IN ${ph(links.size)}""",
-                idArgs(tags), idArgs(links),
+                idArgs(tags),
+                idArgs(links),
             )
         }
 
@@ -75,7 +77,8 @@ internal object Canonical {
             val rows = sql.rows(
                 """SELECT id, direction, canonical_entry_id, canonical_card_id FROM card
                 WHERE entry_id IN ${ph(entries.size)} OR id IN ${ph(touchedCards.size)}""",
-                idArgs(entries), idArgs(touchedCards),
+                idArgs(entries),
+                idArgs(touchedCards),
             )
             for (row in rows) {
                 val id = row.id("id")!!
@@ -95,7 +98,8 @@ internal object Canonical {
             sql.exec(
                 """UPDATE review_log SET canonical_card_id = (SELECT canonical_card_id FROM card WHERE card.id = review_log.card_id)
                 WHERE card_id IN ${ph(relinked.size)} OR id IN ${ph(logs.size)}""",
-                idArgs(relinked), idArgs(logs),
+                idArgs(relinked),
+                idArgs(logs),
             )
             if (logs.isNotEmpty()) {
                 tx.replay.addAll(
@@ -151,7 +155,8 @@ internal object DuplicateMerge {
             merged = mergeGroups(tx, RecordType.SENSE, senses) { row ->
                 val t = TextKey.matchKey(row.str("translation") ?: "")
                 if (t.isNotEmpty()) "t:$t" else TextKey.matchKey(row.str("definition") ?: "").takeIf { it.isNotEmpty() }?.let { "d:$it" }
-            } || merged
+            } ||
+                merged
             val contexts = sql.rows(
                 """SELECT c.id, c.sentence, c.source_id, s.canonical_id AS source FROM context c LEFT JOIN source s ON s.id = c.source_id
                 WHERE c.deleted = 0 AND c.merged_into IS NULL AND c.canonical_entry_id = ? ORDER BY c.id""",
@@ -159,7 +164,8 @@ internal object DuplicateMerge {
             )
             merged = mergeGroups(tx, RecordType.CONTEXT, contexts) { row ->
                 TextKey.sentenceKey(row.str("sentence") ?: "") + "|" + (row.id("source") ?: row.id("source_id") ?: "-")
-            } || merged
+            } ||
+                merged
         }
 
         // Tags: tag key.
@@ -178,7 +184,8 @@ internal object DuplicateMerge {
             merged = mergeGroups(tx, RecordType.SOURCE, sources) { row ->
                 val k = SourceKey.of(row.str("title"), row.str("app"), row.str("kind") == "suggested")
                 "${k.title}\u0000${k.app ?: ""}\u0000${k.suggested}"
-            } || merged
+            } ||
+                merged
         }
         return merged
     }
@@ -248,7 +255,8 @@ internal object Cards {
             val reviewable = sql.bool(
                 """SELECT EXISTS (SELECT 1 FROM entry WHERE id = ? AND ${DuplicateMerge.LIVE} AND status = 'active')
                 AND EXISTS (SELECT 1 FROM sense WHERE canonical_entry_id = ? AND ${DuplicateMerge.LIVE} AND translation <> '')""",
-                e, e,
+                e,
+                e,
             )
             if (!reviewable) continue
             val directions = mutableListOf(CardDirection.RECOGNITION, CardDirection.RECALL)
@@ -262,8 +270,10 @@ internal object Cards {
                 val id = ToriId.card(e, d)
                 if (sql.bool("SELECT EXISTS (SELECT 1 FROM card WHERE id = ?)", id)) continue
                 tx.set(
-                    RecordType.CARD, id,
-                    mapOf("entry_id" to e.wire, "direction" to JsonPrimitive(d.wire), "created_at" to tx.now.wire()), AuthorRank.AUTOMATIC,
+                    RecordType.CARD,
+                    id,
+                    mapOf("entry_id" to e.wire, "direction" to JsonPrimitive(d.wire), "created_at" to tx.now.wire()),
+                    AuthorRank.AUTOMATIC,
                 )
             }
         }

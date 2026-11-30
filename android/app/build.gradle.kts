@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.baselineprofile)
 }
 
 android {
@@ -49,6 +50,8 @@ dependencies {
     implementation(libs.work.runtime)
     implementation(libs.lifecycle.process)
     implementation(libs.okhttp)
+    implementation(libs.profileinstaller)
+    baselineProfile(project(":baselineprofile"))
 
     testImplementation(libs.junit4)
     testImplementation(libs.robolectric)

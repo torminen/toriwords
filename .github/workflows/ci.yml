@@ -223,9 +223,10 @@ jobs:
       # No full build: that downloads the pinned Wiktionary dumps (GBs). Tests use tests/data and the committed sample.
       - run: uv run pytest
 
-  # JVM unit tests (store and sync on Robolectric). setup-gradle saves its cache on main only; pull requests read it.
+  # Android Lint, ktlint, debug assemble (plus the baselineprofile test APK) and JVM unit tests (store and sync on
+  # Robolectric). setup-gradle saves its cache on main only; pull requests read it.
   android:
-    name: Android (unit tests)
+    name: Android (lint, build, unit tests)
     needs: changes
     if: needs.changes.outputs.android == 'true'
     runs-on: ubuntu-24.04
@@ -240,7 +241,12 @@ jobs:
           distribution: temurin
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v6
-      - run: ./gradlew :core:test :dictionary:test :store:test :sync:test :enrichment:testDebugUnitTest :app:testDebugUnitTest
+      - name: Lint (Android Lint, ktlint)
+        run: ./gradlew lint ktlintCheck
+      - name: Assemble debug
+        run: ./gradlew assembleDebug :baselineprofile:assemble
+      - name: Unit tests
+        run: ./gradlew :core:test :dictionary:test :store:test :sync:test :enrichment:testDebugUnitTest :app:testDebugUnitTest
 
   gate:
     name: CI gate

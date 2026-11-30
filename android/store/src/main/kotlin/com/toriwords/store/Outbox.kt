@@ -17,7 +17,8 @@ internal object Outbox {
             """SELECT record_id, MIN(type) AS type FROM pending_changes
             WHERE field != '$CLOUD_DELETE' AND record_id NOT IN ${ph(excluding.size)}
             GROUP BY record_id ORDER BY record_id LIMIT ?""",
-            idArgs(excluding), maxRecords,
+            idArgs(excluding),
+            maxRecords,
         )
         val records = ArrayList<SyncRecord>()
         val rows = ArrayList<OutboxRow>()
@@ -55,7 +56,8 @@ internal object Outbox {
         for (type in RecordType.ALL) {
             tx.sql.exec(
                 "INSERT OR REPLACE INTO pending_changes (record_id, type, field, clock) SELECT id, ?, '*', ? FROM ${type.name}",
-                type.name, clock,
+                type.name,
+                clock,
             )
         }
     }

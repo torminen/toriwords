@@ -23,7 +23,8 @@ suspend fun ToriStore.launch(deviceMarker: File, displayName: String): LaunchOut
         tx.sql.exec("INSERT INTO device (id, is_this_device) VALUES (?, 1)", device)
         tx.node = device.high
         tx.set(
-            RecordType.DEVICE, device,
+            RecordType.DEVICE,
+            device,
             mapOf("platform" to JsonPrimitive("android"), "display_name" to JsonPrimitive(displayName), "first_seen" to tx.now.wire()),
             AuthorRank.AUTOMATIC,
         )
@@ -56,15 +57,20 @@ internal object Defaults {
     /** LanguagePair and Settings defaults, rank 0, deterministic IDs. */
     suspend fun create(tx: Tx) {
         tx.set(
-            RecordType.LANGUAGE_PAIR, pair,
-            mapOf("native_lang" to JsonPrimitive("ru"), "target_lang" to JsonPrimitive("en"), "created_at" to tx.now.wire()), AuthorRank.AUTOMATIC,
+            RecordType.LANGUAGE_PAIR,
+            pair,
+            mapOf("native_lang" to JsonPrimitive("ru"), "target_lang" to JsonPrimitive("en"), "created_at" to tx.now.wire()),
+            AuthorRank.AUTOMATIC,
         )
         val p = FsrsParameters.DEFAULT
         tx.set(
-            RecordType.SETTINGS, ToriId.settings,
+            RecordType.SETTINGS,
+            ToriId.settings,
             mapOf(
-                "new_words_per_day" to 10L.wire(), "desired_retention" to FieldKind.jsonNumber(p.desiredRetention),
-                "fsrs_w" to JsonArray(p.w.map(FieldKind::jsonNumber)), "params_id" to JsonPrimitive(Replay.DEFAULT_PARAMS_ID),
+                "new_words_per_day" to 10L.wire(),
+                "desired_retention" to FieldKind.jsonNumber(p.desiredRetention),
+                "fsrs_w" to JsonArray(p.w.map(FieldKind::jsonNumber)),
+                "params_id" to JsonPrimitive(Replay.DEFAULT_PARAMS_ID),
                 "scheduler_version" to 1L.wire(),
             ),
             AuthorRank.AUTOMATIC,

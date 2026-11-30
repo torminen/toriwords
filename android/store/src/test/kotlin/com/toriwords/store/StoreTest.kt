@@ -17,7 +17,6 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -219,8 +218,13 @@ class StoreTest {
         val source = TestStore(now = T0)
         val e = source.store.capture(
             CaptureInput(
-                "take off", T0, senses = listOf(tr("взлетать")), sentence = "The plane took off late.", highlight = Highlight(10, 8),
-                source = SourceInput(SourceInput.Kind.WEB, url = "https://example.com/a?utm_source=x", title = "News"), tags = listOf("travel"),
+                "take off",
+                T0,
+                senses = listOf(tr("взлетать")),
+                sentence = "The plane took off late.",
+                highlight = Highlight(10, 8),
+                source = SourceInput(SourceInput.Kind.WEB, url = "https://example.com/a?utm_source=x", title = "News"),
+                tags = listOf("travel"),
             ),
         )
         CardDirection.entries.forEachIndexed { i, d ->
@@ -414,7 +418,13 @@ class StoreTest {
         val e = ToriId.v5("e")
         val clock = HlcTimestamp(T0, 0, 1UL)
         fun rec(id: ToriId, type: String, owner: ToriId?, deleted: Boolean) = SyncRecord(
-            id, type, 1, owner, deleted, null, if (deleted) emptyMap() else mapOf("x" to FieldVersion(JsonPrimitive(1), clock, AuthorRank.USER)),
+            id,
+            type,
+            1,
+            owner,
+            deleted,
+            null,
+            if (deleted) emptyMap() else mapOf("x" to FieldVersion(JsonPrimitive(1), clock, AuthorRank.USER)),
         )
         val tomb = DriveFileOwner.of("f", listOf(rec(e, "entry", null, true), rec(ToriId.v5("t"), "tag", null, false)))
         assertEquals(listOf(e), tomb.map { ToriId.fromBytes(it.owner) })

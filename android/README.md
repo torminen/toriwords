@@ -11,6 +11,8 @@ cd android
 ./gradlew :core:test :dictionary:test :store:test :sync:test :enrichment:testDebugUnitTest :app:testDebugUnitTest   # JVM unit tests (store on Robolectric, in-memory DB)
 ./gradlew :sync:testDebugUnitTest --tests '*OkHttpDriveApi*'           # one class (`--tests` needs the variant task)
 ./gradlew assembleDebug
+./gradlew lint ktlintCheck            # Android Lint + ktlint (style in .editorconfig); `ktlintFormat` fixes most findings
+./gradlew :app:generateBaselineProfile   # needs a connected device or emulator (API 31+); writes app/src/release/generated/baselineProfiles
 ```
 
 ## SQLite driver

@@ -152,8 +152,11 @@ private class World(c: JsonElement) {
             "capture" -> {
                 val id = store.capture(
                     CaptureInput(
-                        term = s["term"].str!!, capturedAt = at, senses = s["translations"].array.map { NewSense(it.str!!) },
-                        sentence = s["sentence"].str, source = s["url"].str?.let { SourceInput(SourceInput.Kind.WEB, it) },
+                        term = s["term"].str!!,
+                        capturedAt = at,
+                        senses = s["translations"].array.map { NewSense(it.str!!) },
+                        sentence = s["sentence"].str,
+                        source = s["url"].str?.let { SourceInput(SourceInput.Kind.WEB, it) },
                         tags = s["tags"].array.map { it.str!! },
                     ),
                 )
@@ -242,8 +245,12 @@ private class World(c: JsonElement) {
         val records = s["records"].array.map { r ->
             val idText = r["id"].str!!
             SyncRecord(
-                id = aliases[idText] ?: ToriId.parse(idText)!!, type = r["type"].str!!, schema = r["schema"].intOrNull ?: 1,
-                owner = r["owner"].str?.let { aliases[it] ?: ToriId.parse(it) }, deleted = false, mergedInto = null,
+                id = aliases[idText] ?: ToriId.parse(idText)!!,
+                type = r["type"].str!!,
+                schema = r["schema"].intOrNull ?: 1,
+                owner = r["owner"].str?.let { aliases[it] ?: ToriId.parse(it) },
+                deleted = false,
+                mergedInto = null,
                 fields = r["fields"].jsonObject.mapValues { (_, f) ->
                     val v = f["v"].let { if (it is JsonObject) JsonNull else it }
                     FieldVersion(v, clock, AuthorRank.fromWire(f["u"].intOrNull ?: 1)!!)
@@ -266,7 +273,8 @@ private class World(c: JsonElement) {
             val other = d.store.read { it.dump() }
             assertEquals(
                 "${d.name} differs from ${converged.first().name}: only ${d.name} ${(other - reference.toSet()).sorted()} only ${converged.first().name} ${(reference - other.toSet()).sorted()}",
-                reference, other,
+                reference,
+                other,
             )
         }
     }

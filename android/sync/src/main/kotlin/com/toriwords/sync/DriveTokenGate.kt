@@ -6,8 +6,7 @@ import com.toriwords.store.syncState
 import java.security.MessageDigest
 
 /** `driveAccount`: lowercase hex SHA-256 of the Drive `permissionId`, the only account identity ever persisted. */
-fun driveAccountId(permissionId: String): String =
-    MessageDigest.getInstance("SHA-256").digest(permissionId.toByteArray()).joinToString("") { "%02x".format(it) }
+fun driveAccountId(permissionId: String): String = MessageDigest.getInstance("SHA-256").digest(permissionId.toByteArray()).joinToString("") { "%02x".format(it) }
 
 /**
  * Silent authorization check before a sync cycle (outside Turn on / Back up again).

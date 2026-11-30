@@ -83,10 +83,9 @@ object UrlKey {
         return out
     }
 
-    private fun punycodeHost(host: String): String =
-        split(codePoints(host), '.'.code).joinToString(".") { label ->
-            if (label.all { it < 0x80 }) string(label) else "xn--" + Punycode.encode(label)
-        }
+    private fun punycodeHost(host: String): String = split(codePoints(host), '.'.code).joinToString(".") { label ->
+        if (label.all { it < 0x80 }) string(label) else "xn--" + Punycode.encode(label)
+    }
 }
 
 /** RFC 3492 Punycode encoder (only encoding is needed). */
@@ -118,7 +117,13 @@ internal object Punycode {
                     var q = delta
                     var k = BASE
                     while (true) {
-                        val t = if (k <= bias) T_MIN else if (k >= bias + T_MAX) T_MAX else k - bias
+                        val t = if (k <= bias) {
+                            T_MIN
+                        } else if (k >= bias + T_MAX) {
+                            T_MAX
+                        } else {
+                            k - bias
+                        }
                         if (q < t) break
                         output.append(digit(t + (q - t) % (BASE - t)))
                         q = (q - t) / (BASE - t)

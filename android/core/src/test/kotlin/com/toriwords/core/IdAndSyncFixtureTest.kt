@@ -16,12 +16,19 @@ import kotlin.random.Random
 class IdAndSyncFixtureTest {
     companion object {
         @JvmStatic fun uuidV5() = Fixtures.cases("ids/uuid-v5.json")
+
         @JvmStatic fun uuidV7() = Fixtures.cases("ids/uuid-v7.json")
+
         @JvmStatic fun byteOrder() = Fixtures.cases("ids/byte-order.json")
+
         @JvmStatic fun localWrite() = Fixtures.cases("hlc/local-write.json")
+
         @JvmStatic fun receive() = Fixtures.cases("hlc/receive.json")
+
         @JvmStatic fun clockAhead() = Fixtures.cases("hlc/clock-ahead.json")
+
         @JvmStatic fun fieldComparator() = Fixtures.cases("merge/field-comparator.json")
+
         @JvmStatic fun envelope() = Fixtures.cases("merge/envelope.json")
 
         fun state(j: JsonElement) = HlcState(j["ms"].long, j["counter"].int)
@@ -30,7 +37,8 @@ class IdAndSyncFixtureTest {
         fun envelope(j: JsonElement): Envelope<JsonElement> = WireJson.envelope(j) { it }
     }
 
-    @ParameterizedTest(name = "{0}") @MethodSource
+    @ParameterizedTest(name = "{0}")
+    @MethodSource
     fun uuidV5(c: FixtureCase) {
         assertEquals(c.file.getValue("namespace").str, ToriId.namespace.toString())
         val expected = c["uuid"].str
@@ -49,7 +57,8 @@ class IdAndSyncFixtureTest {
         if (record != "importedReviewLog") assertEquals(expected, actual?.toString())
     }
 
-    @ParameterizedTest(name = "{0}") @MethodSource
+    @ParameterizedTest(name = "{0}")
+    @MethodSource
     fun uuidV7(c: FixtureCase) {
         val id = ToriId.v7(c["unixMs"].long, c["randA"].str!!.toInt(16), c["randB"].str!!.toULong(16))
         assertEquals(c["uuid"].str, id.toString())
@@ -57,7 +66,8 @@ class IdAndSyncFixtureTest {
         assertEquals(id, ToriId.fromBytes(id.bytes))
     }
 
-    @ParameterizedTest(name = "{0}") @MethodSource
+    @ParameterizedTest(name = "{0}")
+    @MethodSource
     fun byteOrder(c: FixtureCase) {
         if (c.has("a")) {
             val a = id(c["a"])
@@ -76,7 +86,8 @@ class IdAndSyncFixtureTest {
         assertTrue((id.bytes[8].toInt() and 0xF0) shr 4 in 0x8..0xb)
     }
 
-    @ParameterizedTest(name = "{0}") @MethodSource
+    @ParameterizedTest(name = "{0}")
+    @MethodSource
     fun localWrite(c: FixtureCase) {
         val s = state(c["state"])
         val clock = s.localWrite(c["now"].long, node(c))
@@ -85,7 +96,8 @@ class IdAndSyncFixtureTest {
         assertEquals(clock, HlcTimestamp.parse(clock.toString()))
     }
 
-    @ParameterizedTest(name = "{0}") @MethodSource
+    @ParameterizedTest(name = "{0}")
+    @MethodSource
     fun receive(c: FixtureCase) {
         if (c["type"].str == "serverSkew") {
             val ok = HlcState.serverAccepts(HlcTimestamp.parse(c["clock"].str!!)!!, c["serverTime"].long)
@@ -97,7 +109,8 @@ class IdAndSyncFixtureTest {
         }
     }
 
-    @ParameterizedTest(name = "{0}") @MethodSource
+    @ParameterizedTest(name = "{0}")
+    @MethodSource
     fun clockAhead(c: FixtureCase) {
         val s = state(c["state"])
         val clocks = s.recoverIfAhead(c["lastServerTime"].long, c["now"].long, node(c), c["pendingFields"].int)
@@ -107,14 +120,16 @@ class IdAndSyncFixtureTest {
         assertEquals(e["restampedClocks"].array.map { it.str }, (clocks ?: emptyList()).map { it.toString() })
     }
 
-    @ParameterizedTest(name = "{0}") @MethodSource
+    @ParameterizedTest(name = "{0}")
+    @MethodSource
     fun fieldComparator(c: FixtureCase) {
         val local = field(c["local"])
         val remote = field(c["remote"])
         assertEquals(if (c["expected"].str == "local") local else remote, FieldVersion.merge(local, remote))
     }
 
-    @ParameterizedTest(name = "{0}") @MethodSource
+    @ParameterizedTest(name = "{0}")
+    @MethodSource
     fun envelope(c: FixtureCase) {
         val local = envelope(c["local"])
         val remote = envelope(c["remote"])

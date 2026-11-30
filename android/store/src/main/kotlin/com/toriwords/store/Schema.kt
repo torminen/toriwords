@@ -33,7 +33,10 @@ class SyncColumns(
 
 @Entity(tableName = "language_pair")
 class LanguagePairRow(
-    @PrimaryKey val id: ByteArray, val native_lang: String?, val target_lang: String?, val created_at: Long?,
+    @PrimaryKey val id: ByteArray,
+    val native_lang: String?,
+    val target_lang: String?,
+    val created_at: Long?,
     @Embedded val sync: SyncColumns,
 )
 
@@ -45,9 +48,21 @@ class LanguagePairRow(
     ],
 )
 class EntryRow(
-    @PrimaryKey val id: ByteArray, val language_pair_id: ByteArray?, val text: String?, val ipa: String?, val note: String?,
-    val status: String?, val excluded_reason: String?, val enrichment_status: String?, val needs_check: Int?, val origin: String?,
-    val created_at: Long?, val updated_at: Long?, val match_key: String?, val text_fold: String?, val canonical_id: ByteArray?,
+    @PrimaryKey val id: ByteArray,
+    val language_pair_id: ByteArray?,
+    val text: String?,
+    val ipa: String?,
+    val note: String?,
+    val status: String?,
+    val excluded_reason: String?,
+    val enrichment_status: String?,
+    val needs_check: Int?,
+    val origin: String?,
+    val created_at: Long?,
+    val updated_at: Long?,
+    val match_key: String?,
+    val text_fold: String?,
+    val canonical_id: ByteArray?,
     @ColumnInfo(defaultValue = "0") val enrich_attempts: Int,
     @Embedded val sync: SyncColumns,
 )
@@ -57,16 +72,33 @@ class EntryRow(
     indices = [Index(name = "sense_entry", value = ["canonical_entry_id"]), Index(name = "sense_owner", value = ["entry_id"])],
 )
 class SenseRow(
-    @PrimaryKey val id: ByteArray, val entry_id: ByteArray?, val translation: String?, val definition: String?,
-    val part_of_speech: String?, val position: Double?, val translation_src: String?, val definition_src: String?,
-    val pos_src: String?, val dict_version: String?, val dict_headword_key: String?, val dict_sense_ordinal: Long?,
-    val translation_fold: String?, val definition_fold: String?, val canonical_id: ByteArray?, val canonical_entry_id: ByteArray?,
+    @PrimaryKey val id: ByteArray,
+    val entry_id: ByteArray?,
+    val translation: String?,
+    val definition: String?,
+    val part_of_speech: String?,
+    val position: Double?,
+    val translation_src: String?,
+    val definition_src: String?,
+    val pos_src: String?,
+    val dict_version: String?,
+    val dict_headword_key: String?,
+    val dict_sense_ordinal: Long?,
+    val translation_fold: String?,
+    val definition_fold: String?,
+    val canonical_id: ByteArray?,
+    val canonical_entry_id: ByteArray?,
     @Embedded val sync: SyncColumns,
 )
 
 @Entity(tableName = "source")
 class SourceRow(
-    @PrimaryKey val id: ByteArray, val kind: String?, val url: String?, val title: String?, val app: String?, val url_key: String?,
+    @PrimaryKey val id: ByteArray,
+    val kind: String?,
+    val url: String?,
+    val title: String?,
+    val app: String?,
+    val url_key: String?,
     val canonical_id: ByteArray?,
     @Embedded val sync: SyncColumns,
 )
@@ -76,9 +108,17 @@ class SourceRow(
     indices = [Index(name = "context_entry", value = ["canonical_entry_id"]), Index(name = "context_owner", value = ["entry_id"])],
 )
 class ContextRow(
-    @PrimaryKey val id: ByteArray, val entry_id: ByteArray?, val sense_id: ByteArray?, val sentence: String?,
-    val highlight_offset: Long?, val highlight_length: Long?, val source_id: ByteArray?, val captured_at: Long?,
-    val sentence_fold: String?, val canonical_id: ByteArray?, val canonical_entry_id: ByteArray?,
+    @PrimaryKey val id: ByteArray,
+    val entry_id: ByteArray?,
+    val sense_id: ByteArray?,
+    val sentence: String?,
+    val highlight_offset: Long?,
+    val highlight_length: Long?,
+    val source_id: ByteArray?,
+    val captured_at: Long?,
+    val sentence_fold: String?,
+    val canonical_id: ByteArray?,
+    val canonical_entry_id: ByteArray?,
     @Embedded val sync: SyncColumns,
 )
 
@@ -90,9 +130,20 @@ class ContextRow(
     ],
 )
 class CardRow(
-    @PrimaryKey val id: ByteArray, val entry_id: ByteArray?, val direction: String?, val import_ref: String?, val created_at: Long?,
-    val stability: Double?, val difficulty: Double?, val last_review_day: Long?, val due_day: Long?, val reps: Long?,
-    val lapses: Long?, val stage: String?, val params_id: String?, val canonical_entry_id: ByteArray?,
+    @PrimaryKey val id: ByteArray,
+    val entry_id: ByteArray?,
+    val direction: String?,
+    val import_ref: String?,
+    val created_at: Long?,
+    val stability: Double?,
+    val difficulty: Double?,
+    val last_review_day: Long?,
+    val due_day: Long?,
+    val reps: Long?,
+    val lapses: Long?,
+    val stage: String?,
+    val params_id: String?,
+    val canonical_entry_id: ByteArray?,
     val canonical_card_id: ByteArray?,
     @Embedded val sync: SyncColumns,
 )
@@ -106,15 +157,28 @@ class CardRow(
     ],
 )
 class ReviewLogRow(
-    @PrimaryKey val id: ByteArray, val card_id: ByteArray?, val owner_entry_id: ByteArray?, val reviewed_at: Long?,
-    val utc_offset_min: Long?, val rating: Long?, val answer_ms: Long?, val device_id: ByteArray?, val original_rating: Long?,
-    val import_ref: String?, val review_day: Long?, val review_type: String?, val canonical_card_id: ByteArray?,
+    @PrimaryKey val id: ByteArray,
+    val card_id: ByteArray?,
+    val owner_entry_id: ByteArray?,
+    val reviewed_at: Long?,
+    val utc_offset_min: Long?,
+    val rating: Long?,
+    val answer_ms: Long?,
+    val device_id: ByteArray?,
+    val original_rating: Long?,
+    val import_ref: String?,
+    val review_day: Long?,
+    val review_type: String?,
+    val canonical_card_id: ByteArray?,
     @Embedded val sync: SyncColumns,
 )
 
 @Entity(tableName = "tag", indices = [Index(name = "tag_key", value = ["name_key"])])
 class TagRowEntity(
-    @PrimaryKey val id: ByteArray, val name: String?, val name_key: String?, val canonical_id: ByteArray?,
+    @PrimaryKey val id: ByteArray,
+    val name: String?,
+    val name_key: String?,
+    val canonical_id: ByteArray?,
     @Embedded val sync: SyncColumns,
 )
 
@@ -126,21 +190,32 @@ class TagRowEntity(
     ],
 )
 class EntryTagRow(
-    @PrimaryKey val id: ByteArray, val entry_id: ByteArray?, val tag_id: ByteArray?, val present: Int?,
-    val canonical_entry_id: ByteArray?, val canonical_tag_id: ByteArray?,
+    @PrimaryKey val id: ByteArray,
+    val entry_id: ByteArray?,
+    val tag_id: ByteArray?,
+    val present: Int?,
+    val canonical_entry_id: ByteArray?,
+    val canonical_tag_id: ByteArray?,
     @Embedded val sync: SyncColumns,
 )
 
 @Entity(tableName = "settings")
 class SettingsRow(
-    @PrimaryKey val id: ByteArray, val new_words_per_day: Long?, val desired_retention: Double?, val fsrs_w: String?,
-    val params_id: String?, val scheduler_version: Long?,
+    @PrimaryKey val id: ByteArray,
+    val new_words_per_day: Long?,
+    val desired_retention: Double?,
+    val fsrs_w: String?,
+    val params_id: String?,
+    val scheduler_version: Long?,
     @Embedded val sync: SyncColumns,
 )
 
 @Entity(tableName = "device")
 class DeviceRow(
-    @PrimaryKey val id: ByteArray, val platform: String?, val display_name: String?, val first_seen: Long?,
+    @PrimaryKey val id: ByteArray,
+    val platform: String?,
+    val display_name: String?,
+    val first_seen: Long?,
     @ColumnInfo(defaultValue = "0") val is_this_device: Int,
     @Embedded val sync: SyncColumns,
 )
@@ -201,13 +276,17 @@ data class DriveFileOwner(val file_id: String, val owner: ByteArray, val has_liv
 abstract class DriveFileDao {
     @Upsert abstract suspend fun upsert(files: List<DriveFile>)
 
-    @Query("SELECT * FROM drive_file WHERE file_id = :fileId") abstract suspend fun file(fileId: String): DriveFile?
+    @Query("SELECT * FROM drive_file WHERE file_id = :fileId")
+    abstract suspend fun file(fileId: String): DriveFile?
 
-    @Query("SELECT * FROM drive_file ORDER BY file_id") abstract suspend fun all(): List<DriveFile>
+    @Query("SELECT * FROM drive_file ORDER BY file_id")
+    abstract suspend fun all(): List<DriveFile>
 
-    @Query("SELECT * FROM drive_file WHERE pending_delete = 1 ORDER BY file_id") abstract suspend fun pendingDeletes(): List<DriveFile>
+    @Query("SELECT * FROM drive_file WHERE pending_delete = 1 ORDER BY file_id")
+    abstract suspend fun pendingDeletes(): List<DriveFile>
 
-    @Query("UPDATE drive_file SET pending_delete = 1 WHERE file_id IN (:fileIds)") abstract suspend fun markPendingDelete(fileIds: List<String>)
+    @Query("UPDATE drive_file SET pending_delete = 1 WHERE file_id IN (:fileIds)")
+    abstract suspend fun markPendingDelete(fileIds: List<String>)
 
     /** Indexed files whose owners are not known yet (skipped on a nil-token fetch); a purge downloads them first. */
     @Query(
@@ -216,7 +295,8 @@ abstract class DriveFileDao {
     )
     abstract suspend fun filesWithUnknownOwners(): List<DriveFile>
 
-    @Query("SELECT * FROM drive_file_owner WHERE file_id = :fileId ORDER BY owner") abstract suspend fun owners(fileId: String): List<DriveFileOwner>
+    @Query("SELECT * FROM drive_file_owner WHERE file_id = :fileId ORDER BY owner")
+    abstract suspend fun owners(fileId: String): List<DriveFileOwner>
 
     /** Files holding envelopes of any of these owners (purge candidates). */
     @Query("SELECT DISTINCT file_id FROM drive_file_owner WHERE owner IN (:owners) ORDER BY file_id")
@@ -236,9 +316,11 @@ abstract class DriveFileDao {
 
     @Upsert protected abstract suspend fun insertOwners(owners: List<DriveFileOwner>)
 
-    @Query("DELETE FROM drive_file_owner WHERE file_id IN (:fileIds)") protected abstract suspend fun deleteOwners(fileIds: List<String>)
+    @Query("DELETE FROM drive_file_owner WHERE file_id IN (:fileIds)")
+    protected abstract suspend fun deleteOwners(fileIds: List<String>)
 
-    @Query("DELETE FROM drive_file WHERE file_id IN (:fileIds)") protected abstract suspend fun deleteFiles(fileIds: List<String>)
+    @Query("DELETE FROM drive_file WHERE file_id IN (:fileIds)")
+    protected abstract suspend fun deleteFiles(fileIds: List<String>)
 }
 
 @Database(

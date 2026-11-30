@@ -63,8 +63,12 @@ suspend fun StoreReader.entry(id: ToriId): EntryDetail? {
     ) ?: return null
     val senses = sql.rows("SELECT s.* FROM sense s WHERE s.canonical_entry_id = ? AND $LIVE_SENSE ORDER BY $SENSE_ORDER", canonical).map { r ->
         EntryDetail.Sense(
-            r.id("id")!!, r.str("translation"), r.str("definition"), r.str("part_of_speech"),
-            JsonText.clocks(r.str("field_clocks"))["translation"]?.u == AuthorRank.USER.wire, SenseSource.fromWire(r.str("translation_src")),
+            r.id("id")!!,
+            r.str("translation"),
+            r.str("definition"),
+            r.str("part_of_speech"),
+            JsonText.clocks(r.str("field_clocks"))["translation"]?.u == AuthorRank.USER.wire,
+            SenseSource.fromWire(r.str("translation_src")),
         )
     }
     val contexts = sql.rows(
@@ -76,8 +80,13 @@ suspend fun StoreReader.entry(id: ToriId): EntryDetail? {
         val o = r.int("highlight_offset")
         val l = r.int("highlight_length")
         EntryDetail.Context(
-            r.id("id")!!, r.str("sentence"), if (o != null && l != null) Highlight(o, l) else null, r.id("source_id"), r.str("title"),
-            r.str("url"), r.long("captured_at") ?: 0,
+            r.id("id")!!,
+            r.str("sentence"),
+            if (o != null && l != null) Highlight(o, l) else null,
+            r.id("source_id"),
+            r.str("title"),
+            r.str("url"),
+            r.long("captured_at") ?: 0,
         )
     }
     val cards = sql.rows("SELECT id, direction, stage, due_day, reps FROM card WHERE canonical_entry_id = ? AND id = canonical_card_id", canonical)
@@ -107,15 +116,13 @@ suspend fun StoreReader.tags(of: ToriId): List<TagRow> = sql.rows(
 ).map { TagRow(it.id("id")!!, it.str("name") ?: "") }
 
 /** All live canonical Tags by tag key. */
-suspend fun StoreReader.allTags(): List<TagRow> =
-    sql.rows("SELECT id, name FROM tag WHERE deleted = 0 AND merged_into IS NULL ORDER BY name_key, id").map { TagRow(it.id("id")!!, it.str("name") ?: "") }
+suspend fun StoreReader.allTags(): List<TagRow> = sql.rows("SELECT id, name FROM tag WHERE deleted = 0 AND merged_into IS NULL ORDER BY name_key, id").map { TagRow(it.id("id")!!, it.str("name") ?: "") }
 
 /** One synced record as an envelope (what a push would send), or null. */
 suspend fun StoreReader.record(type: RecordType, id: ToriId): SyncRecord? = RecordIO.load(sql, type, id)
 
 /** Every synced record, parents first: what another device would pull (snapshots, backup). */
-suspend fun StoreReader.allRecords(): List<SyncRecord> =
-    RecordType.ALL.flatMap { type -> sql.rows("SELECT * FROM ${type.name} ORDER BY id").map { RecordIO.envelope(type, it) } }
+suspend fun StoreReader.allRecords(): List<SyncRecord> = RecordType.ALL.flatMap { type -> sql.rows("SELECT * FROM ${type.name} ORDER BY id").map { RecordIO.envelope(type, it) } }
 
 /**
  * Scenario word projection (`fixtures/sync`): `{text, note, ipa, status, needsCheck, translations, contexts, tags,
@@ -125,7 +132,8 @@ suspend fun StoreReader.word(id: ToriId): Map<String, JsonElement>? {
     val d = entry(id) ?: return null
     val extra = JsonText.extra(sql.text("SELECT extra FROM entry WHERE id = ?", id)).mapValues { it.value.value }
     val reviews = sql.long(
-        "SELECT COUNT(*) FROM review_log r JOIN card c ON c.id = r.canonical_card_id WHERE c.canonical_entry_id = ? AND r.deleted = 0", id,
+        "SELECT COUNT(*) FROM review_log r JOIN card c ON c.id = r.canonical_card_id WHERE c.canonical_entry_id = ? AND r.deleted = 0",
+        id,
     ) ?: 0L
     return mapOf(
         "text" to JsonPrimitive(d.text), "note" to d.note.wire(), "ipa" to d.ipa.wire(), "status" to JsonPrimitive(d.status.name.lowercase()),
@@ -159,4 +167,3 @@ private fun dumpText(v: Any?): String = when (v) {
     is ByteArray -> v.joinToString("") { "%02x".format(it) }.takeLast(6)
     else -> v.toString()
 }
-

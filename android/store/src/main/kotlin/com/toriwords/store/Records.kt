@@ -24,7 +24,13 @@ import kotlin.math.floor
 
 /** How a synced column maps to the wire. */
 enum class FieldKind {
-    TEXT, INT, REAL, BOOL, ID, JSON;
+    TEXT,
+    INT,
+    REAL,
+    BOOL,
+    ID,
+    JSON,
+    ;
 
     fun toWire(v: Any?): JsonElement {
         if (v == null) return JsonNull
@@ -96,8 +102,13 @@ class RecordType private constructor(val name: String, val fields: Map<String, F
         val CONTEXT = RecordType(
             "context",
             mapOf(
-                "entry_id" to D, "sense_id" to D, "sentence" to T, "highlight_offset" to I, "highlight_length" to I,
-                "source_id" to D, "captured_at" to I,
+                "entry_id" to D,
+                "sense_id" to D,
+                "sentence" to T,
+                "highlight_offset" to I,
+                "highlight_length" to I,
+                "source_id" to D,
+                "captured_at" to I,
             ),
             "entry_id",
         )
@@ -115,7 +126,10 @@ class RecordType private constructor(val name: String, val fields: Map<String, F
         val SETTINGS = RecordType(
             "settings",
             mapOf(
-                "new_words_per_day" to I, "desired_retention" to R, "fsrs_w" to FieldKind.JSON, "params_id" to T,
+                "new_words_per_day" to I,
+                "desired_retention" to R,
+                "fsrs_w" to FieldKind.JSON,
+                "params_id" to T,
                 "scheduler_version" to I,
             ),
             null,
@@ -154,15 +168,13 @@ internal object JsonText {
     }
 
     /** Unknown values stay raw JSON elements: they are written back exactly as received. */
-    fun encodeExtra(extra: Map<String, FieldVersion<JsonElement>>): String =
-        json.encodeToString(JsonObject.serializer(), JsonObject(extra.toSortedMap().mapValues { WireJson.field(it.value) { v -> v } }))
+    fun encodeExtra(extra: Map<String, FieldVersion<JsonElement>>): String = json.encodeToString(JsonObject.serializer(), JsonObject(extra.toSortedMap().mapValues { WireJson.field(it.value) { v -> v } }))
 }
 
 /** Envelope ↔ row. */
 internal object RecordIO {
     /** The local record as an envelope (all fields with clocks plus `extra`); null if absent. */
-    suspend fun load(sql: Sql, type: RecordType, id: ToriId): SyncRecord? =
-        sql.row("SELECT * FROM ${type.name} WHERE id = ?", id)?.let { envelope(type, it) }
+    suspend fun load(sql: Sql, type: RecordType, id: ToriId): SyncRecord? = sql.row("SELECT * FROM ${type.name} WHERE id = ?", id)?.let { envelope(type, it) }
 
     fun envelope(type: RecordType, row: Row): SyncRecord {
         val fields = LinkedHashMap(JsonText.extra(row.str("extra")))
@@ -172,8 +184,13 @@ internal object RecordIO {
             fields[name] = FieldVersion(kind.toWire(row[name]), c, AuthorRank.fromWire(clock.u) ?: AuthorRank.AUTOMATIC)
         }
         return SyncRecord(
-            id = row.id("id")!!, type = type.name, schema = row.int("schema") ?: 1, owner = type.ownerColumn?.let(row::id),
-            deleted = (row.long("deleted") ?: 0L) != 0L, mergedInto = row.id("merged_into"), fields = fields,
+            id = row.id("id")!!,
+            type = type.name,
+            schema = row.int("schema") ?: 1,
+            owner = type.ownerColumn?.let(row::id),
+            deleted = (row.long("deleted") ?: 0L) != 0L,
+            mergedInto = row.id("merged_into"),
+            fields = fields,
         )
     }
 
@@ -187,14 +204,20 @@ internal object RecordIO {
         }
         val columns = mutableListOf("field_clocks", "deleted", "merged_into", "extra", "schema")
         val values = mutableListOf<Any?>(
-            JsonText.encodeClocks(clocks), record.deleted, record.mergedInto, if (extra.isEmpty()) null else JsonText.encodeExtra(extra),
+            JsonText.encodeClocks(clocks),
+            record.deleted,
+            record.mergedInto,
+            if (extra.isEmpty()) null else JsonText.encodeExtra(extra),
             record.schema,
         )
         for (name in type.fieldNames) {
             columns.add(name)
             values.add(
-                if (name == type.ownerColumn && name !in record.fields) record.owner
-                else record.fields[name]?.let { type.fields.getValue(name).toDatabase(it.value) },
+                if (name == type.ownerColumn && name !in record.fields) {
+                    record.owner
+                } else {
+                    record.fields[name]?.let { type.fields.getValue(name).toDatabase(it.value) }
+                },
             )
         }
         sql.exec("UPDATE ${type.name} SET ${columns.joinToString(", ") { "$it = ?" }} WHERE id = ?", *values.toTypedArray(), record.id)
@@ -210,7 +233,9 @@ internal object Derived {
             "entry" -> text("text").let { sql.exec("UPDATE entry SET match_key = ?, text_fold = ? WHERE id = ?", it?.let(TextKey::matchKey), it?.let(TextKey::searchFold), id) }
             "sense" -> sql.exec(
                 "UPDATE sense SET translation_fold = ?, definition_fold = ? WHERE id = ?",
-                text("translation")?.let(TextKey::searchFold), text("definition")?.let(TextKey::searchFold), id,
+                text("translation")?.let(TextKey::searchFold),
+                text("definition")?.let(TextKey::searchFold),
+                id,
             )
             "context" -> sql.exec("UPDATE context SET sentence_fold = ? WHERE id = ?", text("sentence")?.let(TextKey::searchFold), id)
             "source" -> sql.exec("UPDATE source SET url_key = ? WHERE id = ?", text("url")?.let(UrlKey::of), id)

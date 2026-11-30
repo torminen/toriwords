@@ -14,9 +14,29 @@ data class EntryDraft(
     val sentences: List<Sentence>,
     val tags: List<String>,
 ) {
-    /** `sense` is null for a row added in the editor. */
-    data class Meaning(val sense: ToriId? = null, val translation: String = "", val definition: String = "", val partOfSpeech: String = "") {
+    /**
+     * `sense` is null for a row added in the editor. `origin`: the suggested meaning the row was picked from; it is saved
+     * with its provenance while translation, definition and part of speech are unchanged, else as a user Sense.
+     */
+    data class Meaning(
+        val sense: ToriId? = null,
+        val translation: String = "",
+        val definition: String = "",
+        val partOfSpeech: String = "",
+        val origin: NewSense? = null,
+    ) {
+        constructor(suggested: NewSense) : this(
+            translation = suggested.translation ?: "", definition = suggested.definition ?: "",
+            partOfSpeech = suggested.partOfSpeech ?: "", origin = suggested,
+        )
+
         internal val isBlank: Boolean get() = translation.isBlank() && definition.isBlank()
+
+        /** The row as saved: the untouched suggestion, or a user Sense of the edited values. */
+        internal val newSense: NewSense
+            get() = origin?.takeIf {
+                Triple(it.translation ?: "", it.definition ?: "", it.partOfSpeech ?: "") == Triple(translation, definition, partOfSpeech)
+            } ?: NewSense(nonEmpty(translation), nonEmpty(definition), nonEmpty(partOfSpeech))
     }
 
     /** Existing sentences can only be removed (no Context edit); new ones get a typed highlight. `source` is a title. */
@@ -66,7 +86,7 @@ suspend fun ToriStore.save(d: EntryDraft, original: EntryDetail, mergeIfDuplicat
             }
             order.add(m.sense)
         } else if (!m.isBlank) {
-            order.add(addSense(tx, e.id, NewSense(nonEmpty(m.translation), nonEmpty(m.definition), nonEmpty(m.partOfSpeech)), tx.newId(), AuthorRank.USER))
+            order.add(addSense(tx, e.id, m.newSense, tx.newId(), AuthorRank.USER))
         }
     }
     // New Senses are appended; renumber only when the edited order differs from "kept in old order, then new".

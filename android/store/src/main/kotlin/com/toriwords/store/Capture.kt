@@ -21,6 +21,8 @@ data class CaptureInput(
     val source: SourceInput? = null,
     val tags: List<String> = emptyList(),
     val resume: Boolean = false,
+    /** Dictionary IPA, stored (rank 0) only when the capture creates the Entry. */
+    val ipa: String? = null,
 )
 
 /** Runs a capture; returns the (possibly existing) Entry ID. */
@@ -50,6 +52,7 @@ internal suspend fun capture(tx: Tx, input: CaptureInput): ToriId {
             AuthorRank.USER,
         )
         tx.set(RecordType.ENTRY, entry, mapOf("needs_check" to JsonPrimitive(false), "enrichment_status" to JsonPrimitive("pending")), AuthorRank.AUTOMATIC)
+        if (input.ipa != null) setEntryIpa(tx, entry, input.ipa, AuthorRank.AUTOMATIC)
     }
 
     val seen = sql.rows(

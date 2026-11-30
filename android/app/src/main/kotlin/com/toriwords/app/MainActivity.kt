@@ -16,8 +16,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -95,10 +93,12 @@ class MainActivity : ComponentActivity() {
                             EntryScreen(entry, entry.ui.collectAsStateWithLifecycle().value, back)
                         }
                         entry<Route.Review> {
-                            val review = viewModel { ReviewViewModel(app.store, app.deletion, app.appScope) }
-                            // Leaving the foreground commits the undoable answer; rotation does not (scheduler.md §Undo and commit).
-                            LifecycleEventEffect(Lifecycle.Event.ON_STOP, lifecycleOwner = this@MainActivity) {
-                                if (!isChangingConfigurations) review.commitPending()
+                            val review = viewModel {
+                                ReviewViewModel(app.store, app.deletion, app.appScope).also { vm ->
+                                    // Lives while Review is on the back stack, also under ⋮ Edit; cleared when popped.
+                                    activeReview = vm
+                                    vm.addCloseable { if (activeReview === vm) activeReview = null }
+                                }
                             }
                             ReviewScreen(
                                 review,
@@ -138,10 +138,18 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** Leaving the foreground applies a pending delete (product.md §5.7); rotation does not. */
+    /** Review session on the back stack, if any; its undoable answer is committed in [onStop]. */
+    private var activeReview: ReviewViewModel? = null
+
+    /**
+     * Leaving the foreground applies a pending delete (product.md §5.7) and commits the undoable review answer, even
+     * with ⋮ Edit open over Review (scheduler.md §Undo and commit); rotation does neither.
+     */
     override fun onStop() {
         super.onStop()
-        if (!isChangingConfigurations) app.deletion.commit()
+        if (isChangingConfigurations) return
+        app.deletion.commit()
+        activeReview?.commitPending()
     }
 
     @Composable

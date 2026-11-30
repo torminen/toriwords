@@ -2,10 +2,24 @@
     <string name="app_name">ToriWords</string>
     <string name="ok">OK</string>
     <string name="cancel">Cancel</string>
+    <string name="back">Back</string>
+    <string name="off">Off</string>
+    <string name="add_a_word">Add a word</string>
+    <string name="words">Words</string>
+    <string name="review">Review</string>
+
+    <string name="settings">Settings</string>
+    <string name="settings_learning">Learning</string>
+    <string name="new_words_per_day">New words per day</string>
+    <plurals name="new_words_a_day">
+        <item quantity="one">%d new word a day</item>
+        <item quantity="other">%d new words a day</item>
+    </plurals>
+    <string name="new_words_per_day_footer">Counts words, not cards: each new word brings its cards. Applies on all your devices.</string>
 
     <string name="drive_sync_title">Google Drive sync</string>
     <string name="drive_sync_off_explainer">Your words are stored on this device. Turn on Google Drive sync to back them up and sync between your Android devices. Optional.</string>
-    <string name="drive_sync_not_available">Google Drive sync is not available on this device</string>
+    <string name="drive_sync_not_available">Not available on this device</string>
     <string name="drive_sync_turn_on">Turn on Google Drive sync</string>
     <string name="drive_sync_account">Google account</string>
     <string name="drive_sync_status">Status</string>

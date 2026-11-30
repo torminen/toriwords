@@ -1,6 +1,7 @@
 package com.toriwords.app
 
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import org.junit.Rule
@@ -13,8 +14,9 @@ class MainActivityTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
     @Test fun launchesOnHomeAndOpensSettings() {
-        compose.onNodeWithText("ToriWords").assertExists()
-        compose.onNodeWithText("Settings").performClick()
+        compose.onNodeWithContentDescription("ToriWords").assertExists()
+        compose.onNodeWithText("Build your vocabulary").assertExists() // empty vocabulary: the first-run card
+        compose.onNodeWithContentDescription("Settings").performClick()
         compose.onNodeWithText("New words per day").assertExists()
         compose.onNodeWithText("Google Drive sync").performClick()
         compose.onNodeWithText("Status").assertDoesNotExist() // sync is off: the explainer, no status row

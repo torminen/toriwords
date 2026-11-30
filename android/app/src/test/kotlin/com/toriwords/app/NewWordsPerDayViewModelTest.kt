@@ -1,8 +1,5 @@
 package com.toriwords.app
 
-import androidx.test.core.app.ApplicationProvider
-import com.toriwords.store.ToriStore
-import com.toriwords.store.launch
 import com.toriwords.store.setNewWordsPerDay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -17,13 +14,11 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import java.io.File
-import java.nio.file.Files
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class NewWordsPerDayViewModelTest {
-    private val store = ToriStore.inMemory(ApplicationProvider.getApplicationContext())
+    private val store = TestStore().store
 
     // viewModelScope runs on Main; Robolectric's paused main looper would never run it under runBlocking.
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -32,7 +27,6 @@ class NewWordsPerDayViewModelTest {
     private suspend fun NewWordsPerDayViewModel.awaitValue(n: Int) = value.first { it == n }
 
     @Test fun readsSetsClampsAndFollowsOtherWrites() = runBlocking {
-        store.launch(File(Files.createTempDirectory("vm").toFile(), "marker"), "Pixel")
         val vm = NewWordsPerDayViewModel(store)
         vm.awaitValue(10) // the default
 

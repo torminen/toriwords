@@ -6,6 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
@@ -50,8 +51,18 @@ class MainActivity : ComponentActivity() {
                     onBack = back,
                     entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
                     entryProvider = entryProvider {
-                        entry<Route.Home> { HomePlaceholder(push) }
-                        entry<Route.Add> { Placeholder(R.string.add_a_word, back) }
+                        entry<Route.Home> {
+                            val home = viewModel { HomeViewModel(app.store) }
+                            LifecycleResumeEffect(home) {
+                                home.refresh()
+                                onPauseOrDispose { }
+                            }
+                            HomeScreen(home.state.collectAsStateWithLifecycle().value, push)
+                        }
+                        entry<Route.Add> {
+                            val add = viewModel { AddViewModel(app.store) }
+                            AddScreen(add, add.ui.collectAsStateWithLifecycle().value, back, openEntry = { push(Route.Entry(it)) })
+                        }
                         entry<Route.Words> { Placeholder(R.string.words, back) }
                         entry<Route.Entry> { Placeholder(R.string.words, back) }
                         entry<Route.Review> { Placeholder(R.string.review, back) }

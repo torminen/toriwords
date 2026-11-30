@@ -3,9 +3,72 @@
     <string name="cancel">Отменить</string>
     <string name="back">Назад</string>
     <string name="off">Выкл.</string>
-    <string name="add_a_word">Добавить слово</string>
     <string name="words">Слова</string>
     <string name="review">Повторить</string>
+
+    <string name="add">Добавить</string>
+    <string name="add_a_word_field">Добавить слово…</string>
+    <string name="save">Сохранить</string>
+    <string name="saved">Сохранено</string>
+    <string name="something_went_wrong">Что-то пошло не так</string>
+
+    <string name="due_today">На сегодня ›</string>
+    <string name="due_today_a11y">На сегодня: %1$s</string>
+    <string name="due_to_review">Повторить: %1$d</string>
+    <string name="due_new">Новых: %1$d</string>
+    <string name="due_to_review_and_new">Повторить: %1$d · Новых: %2$d</string>
+    <plurals name="welcome_back">
+        <item quantity="one">С возвращением! Вас ждёт %d карточка. Мы распределим их примерно на неделю.</item>
+        <item quantity="few">С возвращением! Вас ждут %d карточки. Мы распределим их примерно на неделю.</item>
+        <item quantity="many">С возвращением! Вас ждут %d карточек. Мы распределим их примерно на неделю.</item>
+        <item quantity="other">С возвращением! Вас ждут %d карточек. Мы распределим их примерно на неделю.</item>
+    </plurals>
+    <string name="all_done_today">На сегодня всё</string>
+    <string name="all_done_today_a11y">На сегодня всё, %1$s</string>
+    <string name="next_review_tomorrow">Следующее повторение: завтра</string>
+    <plurals name="next_review_in_days">
+        <item quantity="one">Следующее повторение: через %d день</item>
+        <item quantity="few">Следующее повторение: через %d дня</item>
+        <item quantity="many">Следующее повторение: через %d дней</item>
+        <item quantity="other">Следующее повторение: через %d дней</item>
+    </plurals>
+    <string name="nothing_to_review_today">Сегодня нечего повторять</string>
+    <plurals name="words_need_translation">
+        <item quantity="one">%d слову нужен перевод</item>
+        <item quantity="few">%d словам нужен перевод</item>
+        <item quantity="many">%d словам нужен перевод</item>
+        <item quantity="other">%d словам нужен перевод</item>
+    </plurals>
+    <string name="hint_opens_progress">Открывает ваш прогресс.</string>
+    <string name="hint_opens_needs_translation">Открывает слова, которым нужен перевод.</string>
+    <string name="hint_starts_review">Начинает сегодняшнее повторение.</string>
+    <string name="recently_added">Недавно добавленные</string>
+    <string name="all_words">Все слова ›</string>
+    <string name="translation_pending">Перевод ожидается</string>
+    <string name="no_translation_found_add_own">Перевод не найден — добавьте свой</string>
+    <string name="no_translation_yet">Перевода пока нет</string>
+    <string name="build_vocabulary">Пополняйте словарный запас</string>
+    <string name="words_come_back">Добавленные слова возвращаются на повторение как раз перед тем, как вы их забудете.</string>
+    <string name="type_it_hint">Введите его — нажмите «Добавить слово…» вверху</string>
+    <string name="from_any_app_hint">Из любого приложения — выделите текст → ToriWords</string>
+    <string name="add_first_word">Добавить первое слово</string>
+
+    <string name="in_your_vocabulary">В вашем словаре</string>
+    <string name="already_in_vocabulary">Уже в вашем словаре</string>
+    <string name="marked_as_known">Вы отметили это слово как известное</string>
+    <string name="paused_this_word">Вы поставили это слово на паузу</string>
+    <string name="save_adds_new_meanings">При сохранении добавятся отмеченные новые значения и предложение.</string>
+    <string name="save_adds_sentence_and_meanings">При сохранении добавятся предложение и значения.</string>
+    <string name="resume_learning">Продолжить изучение</string>
+    <string name="open_word">Открыть слово</string>
+    <string name="translation">Перевод</string>
+    <string name="type_a_translation">Введите перевод (необязательно)</string>
+    <string name="definition">Определение</string>
+    <string name="sentence_optional">Предложение (необязательно)</string>
+    <string name="source_optional">Источник (необязательно)</string>
+    <string name="tags">Теги</string>
+    <string name="add_tag">Добавить тег</string>
+    <string name="remove_tag">Убрать тег %1$s</string>
 
     <string name="settings">Настройки</string>
     <string name="settings_learning">Изучение</string>

@@ -30,7 +30,7 @@ class EnrichmentTriggers(
     private val translator: MlKitTranslator?,
     private val scope: CoroutineScope,
 ) {
-    private val work = WorkManager.getInstance(context)
+    private val work by lazy { WorkManager.getInstance(context) }
 
     /** Call once from `Application.onCreate` after the store is ready (main thread). */
     fun start() {

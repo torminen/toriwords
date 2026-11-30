@@ -129,6 +129,21 @@ class StoreTest {
         assertEquals("", s.text("SELECT translation FROM sense WHERE id = ?", auto))
     }
 
+    @Test fun enrichmentFailuresThenRetry() = runBlocking {
+        val s = TestStore()
+        val e = s.store.capture(CaptureInput("run", T0))
+        assertEquals(listOf(e), s.store.read { it.pendingEnrichment() })
+        repeat(2) { s.store.recordEnrichmentFailure(e) }
+        assertEquals("pending", s.text("SELECT enrichment_status FROM entry WHERE id = ?", e))
+        s.store.recordEnrichmentFailure(e)
+        assertEquals("unavailable", s.text("SELECT enrichment_status FROM entry WHERE id = ?", e))
+        assertEquals(emptyList<ToriId>(), s.store.read { it.pendingEnrichment() })
+        assertEquals(listOf(e), s.store.read { it.unavailableEnrichment() })
+        s.store.retryEnrichment(e)
+        assertEquals(0L, s.long("SELECT enrich_attempts FROM entry WHERE id = ?", e))
+        assertEquals(listOf(e), s.store.read { it.pendingEnrichment() })
+    }
+
     @Test fun clockAheadRecoveryRestampsPendingFields() = runBlocking {
         val s = TestStore()
         s.activate()

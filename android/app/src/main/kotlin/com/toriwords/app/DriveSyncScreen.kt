@@ -11,14 +11,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -27,6 +25,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.toriwords.designsystem.ToriTopBar
 import com.toriwords.sync.DriveAuthorization
 import com.toriwords.sync.DriveAuthorizer
 import com.toriwords.sync.DriveError
@@ -56,10 +55,9 @@ fun rememberDriveTurnOn(authorizer: DriveAuthorizer, onAuthorized: () -> Unit): 
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DriveSyncScreen(state: DriveSyncUiState, vm: DriveSyncViewModel, onTurnOn: () -> Unit) {
-    Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.drive_sync_title)) }) }) { padding ->
+fun DriveSyncScreen(state: DriveSyncUiState, vm: DriveSyncViewModel, onTurnOn: () -> Unit, onBack: () -> Unit) {
+    Scaffold(topBar = { ToriTopBar(stringResource(R.string.drive_sync_title), onBack, stringResource(R.string.back)) }) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -103,17 +101,20 @@ private fun OnContent(state: DriveSyncUiState, vm: DriveSyncViewModel) {
 
 @Composable
 private fun StatusRow(state: DriveSyncUiState) {
-    val text = when (state.status) {
-        null -> ""
-        DriveSyncStatusLine.Synced -> stringResource(R.string.drive_sync_status_synced, state.syncedMinutesAgo)
-        DriveSyncStatusLine.Syncing -> stringResource(R.string.drive_sync_status_syncing)
-        DriveSyncStatusLine.WaitingForNetwork -> stringResource(R.string.drive_sync_status_waiting)
-        DriveSyncStatusLine.StorageFull -> stringResource(R.string.drive_sync_status_storage_full)
-        DriveSyncStatusLine.CheckDeviceTime -> stringResource(R.string.drive_sync_status_check_time)
-        DriveSyncStatusLine.DriveDeleted -> stringResource(R.string.drive_sync_status_drive_deleted)
-        DriveSyncStatusLine.AccessRemoved -> stringResource(R.string.drive_sync_status_access_removed)
-    }
-    ListItem(headlineContent = { Text(stringResource(R.string.drive_sync_status)) }, supportingContent = { Text(text) })
+    ListItem(headlineContent = { Text(stringResource(R.string.drive_sync_status)) }, supportingContent = { Text(statusText(state)) })
+}
+
+/** The status line; also the Settings row value while sync is on. */
+@Composable
+fun statusText(state: DriveSyncUiState): String = when (state.status) {
+    null -> ""
+    DriveSyncStatusLine.Synced -> stringResource(R.string.drive_sync_status_synced, state.syncedMinutesAgo)
+    DriveSyncStatusLine.Syncing -> stringResource(R.string.drive_sync_status_syncing)
+    DriveSyncStatusLine.WaitingForNetwork -> stringResource(R.string.drive_sync_status_waiting)
+    DriveSyncStatusLine.StorageFull -> stringResource(R.string.drive_sync_status_storage_full)
+    DriveSyncStatusLine.CheckDeviceTime -> stringResource(R.string.drive_sync_status_check_time)
+    DriveSyncStatusLine.DriveDeleted -> stringResource(R.string.drive_sync_status_drive_deleted)
+    DriveSyncStatusLine.AccessRemoved -> stringResource(R.string.drive_sync_status_access_removed)
 }
 
 @Composable

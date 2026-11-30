@@ -5,6 +5,7 @@ import com.toriwords.core.CardDirection
 import com.toriwords.core.FieldVersion
 import com.toriwords.core.Fsrs
 import com.toriwords.core.FsrsParameters
+import com.toriwords.core.Highlight
 import com.toriwords.core.HlcState
 import com.toriwords.core.HlcTimestamp
 import com.toriwords.core.Rating

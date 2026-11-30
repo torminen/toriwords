@@ -3,16 +3,37 @@ package com.toriwords.app
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.ui.NavDisplay
+import com.toriwords.core.ToriId
+import com.toriwords.designsystem.ToriTheme
 
-/** Single activity; until the rest of the UI lands its start screen is Settings → Google Drive sync. */
+/** Single activity: all screens in one back stack; Back on Home leaves the app. */
 class MainActivity : ComponentActivity() {
     private val app get() = application as ToriApp
 
+    // Activity-scoped: Settings shows its status and the Drive sync screen drives it.
     private val driveSync: DriveSyncViewModel by viewModels {
         viewModelFactory {
             initializer {
@@ -29,12 +50,106 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme {
-                val state = driveSync.state.collectAsStateWithLifecycle().value
-                DriveSyncScreen(state, driveSync, onTurnOn = rememberDriveTurnOn(app.authorizer, driveSync::onAuthorized))
+            ToriTheme {
+                val stack = rememberNavBackStack(Route.Home)
+                val back: () -> Unit = { stack.removeLastOrNull() }
+                val push: (Route) -> Unit = { stack.add(it) }
+                val snackbars = remember { SnackbarHostState() }
+                UndoSnackbar(app.deletion, snackbars)
+                Box(Modifier.fillMaxSize()) {
+                NavDisplay(
+                    backStack = stack,
+                    onBack = back,
+                    entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
+                    entryProvider = entryProvider {
+                        entry<Route.Home> {
+                            val home = viewModel { HomeViewModel(app.store) }
+                            LifecycleResumeEffect(home) {
+                                home.refresh()
+                                onPauseOrDispose { }
+                            }
+                            val hidden by app.deletion.hidden.collectAsStateWithLifecycle()
+                            HomeScreen(home.state.collectAsStateWithLifecycle().value, hidden, push)
+                        }
+                        entry<Route.Add> { route ->
+                            val add = viewModel { AddViewModel(app.store, route.text) }
+                            AddScreen(add, add.ui.collectAsStateWithLifecycle().value, back, openEntry = { push(Route.Entry(it)) })
+                        }
+                        entry<Route.Words> { route ->
+                            val words = viewModel { WordsViewModel(app.store, app.deletion, route.needsTranslation) }
+                            WordsScreen(
+                                words,
+                                words.query.collectAsStateWithLifecycle().value,
+                                words.rows.collectAsStateWithLifecycle().value,
+                                back,
+                                push,
+                            )
+                        }
+                        entry<Route.Entry> { route ->
+                            val entry = viewModel { EntryViewModel(app.store, app.deletion, ToriId.parse(route.id)!!, route.edit) }
+                            EntryScreen(entry, entry.ui.collectAsStateWithLifecycle().value, back)
+                        }
+                        entry<Route.Review> {
+                            val review = viewModel {
+                                val tori = app // not the activity: the closeable outlives it
+                                ReviewViewModel(tori.store, tori.deletion, tori.appScope).also { vm ->
+                                    // Outlives the activity like the ViewModel (rotation, ⋮ Edit on top); cleared when popped.
+                                    tori.activeReview = vm
+                                    vm.addCloseable { if (tori.activeReview === vm) tori.activeReview = null }
+                                }
+                            }
+                            ReviewScreen(
+                                review,
+                                review.ui.collectAsStateWithLifecycle().value,
+                                onClose = back,
+                                onEdit = { push(Route.Entry(it, edit = true)) },
+                                onAddWord = { back(); push(Route.Add()) },
+                            )
+                        }
+                        entry<Route.Settings> {
+                            val words = newWordsPerDay()
+                            SettingsScreen(
+                                newWordsPerDay = words.value.collectAsStateWithLifecycle().value,
+                                drive = driveSync.state.collectAsStateWithLifecycle().value,
+                                onNewWordsPerDay = { push(Route.NewWordsPerDay) },
+                                onDriveSync = { push(Route.DriveSync) },
+                                onBack = back,
+                            )
+                        }
+                        entry<Route.NewWordsPerDay> {
+                            val words = newWordsPerDay()
+                            NewWordsPerDayScreen(words.value.collectAsStateWithLifecycle().value, words::set, back)
+                        }
+                        entry<Route.DriveSync> {
+                            DriveSyncScreen(
+                                driveSync.state.collectAsStateWithLifecycle().value,
+                                driveSync,
+                                onTurnOn = rememberDriveTurnOn(app.authorizer, driveSync::onAuthorized),
+                                onBack = back,
+                            )
+                        }
+                    },
+                )
+                SnackbarHost(snackbars, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding())
+                }
             }
         }
     }
+
+    /**
+     * Leaving the foreground applies a pending delete (product.md §5.7) and commits the undoable review answer, even
+     * with ⋮ Edit open over Review (scheduler.md §Undo and commit); rotation does neither.
+     */
+    override fun onStop() {
+        super.onStop()
+        if (isChangingConfigurations) return
+        app.deletion.commit()
+        app.activeReview?.commitPending()
+    }
+
+    @Composable
+    private fun newWordsPerDay(): NewWordsPerDayViewModel = viewModel { NewWordsPerDayViewModel(app.store) }
 }

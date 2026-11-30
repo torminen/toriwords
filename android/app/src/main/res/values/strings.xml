@@ -2,10 +2,161 @@
     <string name="app_name">ToriWords</string>
     <string name="ok">OK</string>
     <string name="cancel">Cancel</string>
+    <string name="back">Back</string>
+    <string name="off">Off</string>
+    <string name="words">Words</string>
+    <string name="review">Review</string>
+
+    <string name="add">Add</string>
+    <string name="add_a_word_field">Add a word…</string>
+    <string name="save">Save</string>
+    <string name="saved">Saved</string>
+    <string name="something_went_wrong">Something went wrong</string>
+
+    <string name="due_today">Due today ›</string>
+    <string name="due_today_a11y">Due today, %1$s</string>
+    <string name="due_to_review">%1$d to review</string>
+    <string name="due_new">%1$d new</string>
+    <string name="due_to_review_and_new">%1$d to review · %2$d new</string>
+    <plurals name="welcome_back">
+        <item quantity="one">Welcome back — %d card is waiting. We\'ll spread them over about a week.</item>
+        <item quantity="other">Welcome back — %d cards are waiting. We\'ll spread them over about a week.</item>
+    </plurals>
+    <string name="all_done_today">All done for today</string>
+    <string name="all_done_today_a11y">All done for today, %1$s</string>
+    <string name="next_review_tomorrow">Next review: tomorrow</string>
+    <plurals name="next_review_in_days">
+        <item quantity="one">Next review: in %d day</item>
+        <item quantity="other">Next review: in %d days</item>
+    </plurals>
+    <string name="nothing_to_review_today">Nothing to review today</string>
+    <plurals name="words_need_translation">
+        <item quantity="one">%d word needs a translation</item>
+        <item quantity="other">%d words need a translation</item>
+    </plurals>
+    <string name="hint_opens_progress">Opens your progress.</string>
+    <string name="hint_opens_needs_translation">Opens words that need a translation.</string>
+    <string name="hint_starts_review">Starts today\'s review.</string>
+    <string name="recently_added">Recently added</string>
+    <string name="all_words">All words ›</string>
+    <string name="translation_pending">Translation pending</string>
+    <string name="no_translation_found_add_own">No translation found — add your own</string>
+    <string name="no_translation_yet">No translation yet</string>
+    <string name="build_vocabulary">Build your vocabulary</string>
+    <string name="words_come_back">Words you add come back for review just before you forget them.</string>
+    <string name="type_it_hint">Type it — tap “Add a word…” above</string>
+    <string name="from_any_app_hint">From any app — select text → ToriWords</string>
+    <string name="add_first_word">Add your first word</string>
+
+    <string name="in_your_vocabulary">In your vocabulary</string>
+    <string name="already_in_vocabulary">Already in your vocabulary</string>
+    <string name="marked_as_known">You marked this as known</string>
+    <string name="paused_this_word">You paused this word</string>
+    <string name="save_adds_new_meanings">Save adds newly checked meanings and the sentence.</string>
+    <string name="save_adds_sentence_and_meanings">Save adds the sentence and meanings.</string>
+    <string name="resume_learning">Resume learning</string>
+    <string name="open_word">Open word</string>
+    <string name="translation">Translation</string>
+    <string name="type_a_translation">Type a translation (optional)</string>
+    <string name="definition">Definition</string>
+    <string name="sentence_optional">Sentence (optional)</string>
+    <string name="source_optional">Source (optional)</string>
+    <string name="tags">Tags</string>
+    <string name="add_tag">Add tag</string>
+    <string name="remove_tag">Remove tag %1$s</string>
+
+    <string name="add_a_word">Add a word</string>
+    <string name="delete">Delete</string>
+    <string name="undo">Undo</string>
+    <string name="word_deleted">“%1$s” deleted</string>
+    <string name="delete_word_title">Delete “%1$s”?</string>
+    <string name="delete_word_body">It is removed with its review history on all your devices.</string>
+    <string name="i_already_know_this">I already know this</string>
+    <string name="pause">Pause</string>
+    <string name="search_words">Search words, translations, sentences</string>
+    <string name="sort">Sort</string>
+    <string name="sort_newest">Newest</string>
+    <string name="sort_az">A–Z</string>
+    <string name="sort_next_due">Next due</string>
+    <plurals name="words_count_newest">
+        <item quantity="one">%d word · newest first</item>
+        <item quantity="other">%d words · newest first</item>
+    </plurals>
+    <plurals name="words_count_az">
+        <item quantity="one">%d word · A–Z</item>
+        <item quantity="other">%d words · A–Z</item>
+    </plurals>
+    <plurals name="words_count_next_due">
+        <item quantity="one">%d word · next due first</item>
+        <item quantity="other">%d words · next due first</item>
+    </plurals>
+    <string name="no_words_match">No words match “%1$s”</string>
+    <string name="add_text">Add “%1$s”</string>
+    <string name="filter_all">All</string>
+    <string name="check_translation">Check translation</string>
+    <string name="phrases">Phrases</string>
+    <string name="stage_needs_translation">Needs translation</string>
+    <string name="stage_new">New</string>
+    <string name="stage_learning">Learning</string>
+    <string name="stage_known_well">Known well</string>
+    <string name="stage_known">Known</string>
+    <string name="stage_paused">Paused</string>
+
+    <string name="edit">Edit</string>
+    <string name="more">More</string>
+    <string name="close">Close</string>
+    <string name="remove">Remove</string>
+    <string name="meanings">Meanings</string>
+    <string name="sentences">Sentences</string>
+    <string name="sentence">Sentence</string>
+    <string name="note">Note</string>
+    <string name="ipa">IPA</string>
+    <string name="word_or_phrase">Word or phrase</string>
+    <string name="part_of_speech">Part of speech</string>
+    <string name="add_meaning">Add meaning</string>
+    <string name="add_sentence">Add sentence</string>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
+    <string name="delete_word">Delete word</string>
+    <string name="translation_added_check">Translation added automatically. Check it.</string>
+    <string name="not_reviewed_until_translation">Not reviewed until it has a translation.</string>
+    <string name="english_to_russian">English → Russian</string>
+    <string name="russian_to_english">Russian → English</string>
+    <string name="fill_in_the_blank">Fill in the blank</string>
+    <string name="discard_changes">Discard changes?</string>
+    <string name="discard">Discard</string>
+    <string name="keep_editing">Keep editing</string>
+    <string name="already_in_vocabulary_named">“%1$s” is already in your vocabulary</string>
+    <string name="merge">Merge</string>
+    <string name="merge_body">Merge combines meanings, sentences, tags and review history into one word.</string>
+    <string name="deleted_on_another_device">This word was deleted on another device</string>
+
+    <string name="undo_last_answer">Undo last answer</string>
+    <string name="card_n_of_m">Card %1$d of %2$d</string>
+    <string name="say_it_in_english">Say it in English</string>
+    <string name="fill_in_missing_word">Fill in the missing word</string>
+    <string name="tap_to_show_answer">Tap to show answer</string>
+    <string name="forgot">Forgot</string>
+    <string name="remembered">Remembered</string>
+    <string name="remembered_arrow">Remembered →</string>
+    <string name="forgot_arrow">← Forgot</string>
+    <string name="session_summary">%1$d cards reviewed · %2$d remembered · %3$d new words</string>
+    <string name="learn_more_new_words">Learn more new words</string>
+    <string name="done">Done</string>
+    <string name="add_words_to_start">Add words to start reviewing</string>
+
+    <string name="settings">Settings</string>
+    <string name="settings_learning">Learning</string>
+    <string name="new_words_per_day">New words per day</string>
+    <plurals name="new_words_a_day">
+        <item quantity="one">%d new word a day</item>
+        <item quantity="other">%d new words a day</item>
+    </plurals>
+    <string name="new_words_per_day_footer">Counts words, not cards: each new word brings its cards. Applies on all your devices.</string>
 
     <string name="drive_sync_title">Google Drive sync</string>
     <string name="drive_sync_off_explainer">Your words are stored on this device. Turn on Google Drive sync to back them up and sync between your Android devices. Optional.</string>
-    <string name="drive_sync_not_available">Google Drive sync is not available on this device</string>
+    <string name="drive_sync_not_available">Not available on this device</string>
     <string name="drive_sync_turn_on">Turn on Google Drive sync</string>
     <string name="drive_sync_account">Google account</string>
     <string name="drive_sync_status">Status</string>

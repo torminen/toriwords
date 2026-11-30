@@ -5,6 +5,7 @@ import com.toriwords.core.CardState
 import com.toriwords.core.DayModel
 import com.toriwords.core.Fsrs
 import com.toriwords.core.FsrsParameters
+import com.toriwords.core.Highlight
 import com.toriwords.core.Rating
 import com.toriwords.core.SourceKey
 import com.toriwords.core.TextKey
@@ -54,9 +55,6 @@ sealed interface KeyEditResult {
     data class Duplicate(val of: ToriId) : KeyEditResult
 }
 
-/** UTF-16 code units in the sentence. */
-data class Highlight(val offset: Int, val length: Int)
-
 /** Where a capture came from. */
 data class SourceInput(val kind: Kind, val url: String? = null, val title: String? = null, val app: String? = null) {
     enum class Kind(val wire: String) { WEB("web"), APP("app"), OTHER("other"), SUGGESTED("suggested") }
@@ -69,23 +67,34 @@ sealed class StoreError(message: String) : Exception(message) {
 // Entry
 
 /** Edits the text. A match-key collision is a user-initiated merge: returns [KeyEditResult.Duplicate] unless confirmed. */
-suspend fun ToriStore.setEntryText(id: ToriId, text: String, mergeIfDuplicate: Boolean = false): KeyEditResult = write { tx ->
+suspend fun ToriStore.setEntryText(id: ToriId, text: String, mergeIfDuplicate: Boolean = false): KeyEditResult =
+    write { tx -> setEntryText(tx, id, text, mergeIfDuplicate) }
+
+internal suspend fun setEntryText(tx: Tx, id: ToriId, text: String, mergeIfDuplicate: Boolean): KeyEditResult {
     val pair = tx.sql.id("SELECT language_pair_id FROM entry WHERE id = ?", id)
     val other = tx.sql.id(
         "SELECT id FROM entry WHERE ${DuplicateMerge.LIVE} AND language_pair_id IS ? AND match_key = ? AND id <> ? ORDER BY id LIMIT 1",
         pair, TextKey.matchKey(text), id,
     )
-    if (other != null && !mergeIfDuplicate) return@write KeyEditResult.Duplicate(other)
+    if (other != null && !mergeIfDuplicate) return KeyEditResult.Duplicate(other)
     tx.set(RecordType.ENTRY, id, mapOf("text" to JsonPrimitive(text), "updated_at" to tx.now.wire()), AuthorRank.USER)
-    KeyEditResult.Saved
+    return KeyEditResult.Saved
 }
 
 suspend fun ToriStore.setEntryNote(id: ToriId, note: String?) {
-    write { tx -> tx.set(RecordType.ENTRY, id, mapOf("note" to note.wire(), "updated_at" to tx.now.wire()), AuthorRank.USER) }
+    write { tx -> setEntryNote(tx, id, note) }
+}
+
+internal suspend fun setEntryNote(tx: Tx, id: ToriId, note: String?) {
+    tx.set(RecordType.ENTRY, id, mapOf("note" to note.wire(), "updated_at" to tx.now.wire()), AuthorRank.USER)
 }
 
 suspend fun ToriStore.setEntryIpa(id: ToriId, ipa: String?, rank: AuthorRank = AuthorRank.USER) {
-    write { tx -> tx.set(RecordType.ENTRY, id, mapOf("ipa" to ipa.wire()), rank) }
+    write { tx -> setEntryIpa(tx, id, ipa, rank) }
+}
+
+internal suspend fun setEntryIpa(tx: Tx, id: ToriId, ipa: String?, rank: AuthorRank) {
+    tx.set(RecordType.ENTRY, id, mapOf("ipa" to ipa.wire()), rank)
 }
 
 /** Exclude (Known / Pause) or resume; bulk in one transaction. */
@@ -136,20 +145,43 @@ internal suspend fun addSense(tx: Tx, entry: ToriId, sense: NewSense, id: ToriId
 
 /** User edit of a meaning; the edited fields become provenance `user`. */
 suspend fun ToriStore.editSense(id: ToriId, translation: String?, definition: String?, partOfSpeech: String?) {
-    write { tx ->
-        val user = JsonPrimitive("user")
-        tx.set(
-            RecordType.SENSE, id,
-            mapOf(
-                "translation" to translation.wire(), "definition" to definition.wire(), "part_of_speech" to partOfSpeech.wire(),
-                "translation_src" to user, "definition_src" to user, "pos_src" to user,
-            ),
-            AuthorRank.USER,
-        )
-    }
+    write { tx -> editSense(tx, id, translation, definition, partOfSpeech) }
+}
+
+internal suspend fun editSense(tx: Tx, id: ToriId, translation: String?, definition: String?, partOfSpeech: String?) {
+    val user = JsonPrimitive("user")
+    tx.set(
+        RecordType.SENSE, id,
+        mapOf(
+            "translation" to translation.wire(), "definition" to definition.wire(), "part_of_speech" to partOfSpeech.wire(),
+            "translation_src" to user, "definition_src" to user, "pos_src" to user,
+        ),
+        AuthorRank.USER,
+    )
+}
+
+/** Reorder: a new fractional `position` (rank 1). */
+suspend fun ToriStore.moveSense(id: ToriId, position: Double) {
+    write { tx -> moveSense(tx, id, position) }
+}
+
+internal suspend fun moveSense(tx: Tx, id: ToriId, position: Double) {
+    tx.set(RecordType.SENSE, id, mapOf("position" to FieldKind.jsonNumber(position)), AuthorRank.USER)
+}
+
+suspend fun ToriStore.deleteSense(id: ToriId) {
+    write { tx -> tx.delete(RecordType.SENSE, id) }
 }
 
 // Context and Source
+
+/** Adds a sentence to an Entry; returns the new (or the existing equal) Context ID, or null when both are empty. */
+suspend fun ToriStore.addContext(entry: ToriId, sentence: String?, highlight: Highlight?, source: SourceInput?, capturedAt: Long): ToriId? =
+    write { tx -> addContext(tx, entry, sentence, highlight, source?.let { source(tx, it) }, capturedAt) }
+
+suspend fun ToriStore.deleteContext(id: ToriId) {
+    write { tx -> tx.delete(RecordType.CONTEXT, id) }
+}
 
 /** Adds a Context unless one with the same sentence key and canonical Source exists on the Entry. */
 internal suspend fun addContext(tx: Tx, entry: ToriId, sentence: String?, highlight: Highlight?, sourceId: ToriId?, capturedAt: Long): ToriId? {

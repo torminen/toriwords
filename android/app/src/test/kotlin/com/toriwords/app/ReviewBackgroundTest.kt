@@ -59,4 +59,18 @@ class ReviewBackgroundTest {
         compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
         runBlocking { withTimeout(5_000) { while (logs() != 1L) delay(10) } }
     }
+
+    /** Validation 127/1: after a rotation the new activity still commits on onStop. */
+    @Test fun backgroundingAfterRotationCommitsTheAnswer() {
+        compose.onNodeWithText("Review").performClick()
+        flipCard()
+        compose.onNodeWithText("Remembered").performClick()
+        compose.waitForIdle()
+        compose.activityRule.scenario.recreate()
+        compose.waitForIdle()
+        assertEquals(0L, logs()) // rotation does not commit
+
+        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        runBlocking { withTimeout(5_000) { while (logs() != 1L) delay(10) } }
+    }
 }

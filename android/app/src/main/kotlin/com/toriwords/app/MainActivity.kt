@@ -94,10 +94,11 @@ class MainActivity : ComponentActivity() {
                         }
                         entry<Route.Review> {
                             val review = viewModel {
-                                ReviewViewModel(app.store, app.deletion, app.appScope).also { vm ->
-                                    // Lives while Review is on the back stack, also under ⋮ Edit; cleared when popped.
-                                    activeReview = vm
-                                    vm.addCloseable { if (activeReview === vm) activeReview = null }
+                                val tori = app // not the activity: the closeable outlives it
+                                ReviewViewModel(tori.store, tori.deletion, tori.appScope).also { vm ->
+                                    // Outlives the activity like the ViewModel (rotation, ⋮ Edit on top); cleared when popped.
+                                    tori.activeReview = vm
+                                    vm.addCloseable { if (tori.activeReview === vm) tori.activeReview = null }
                                 }
                             }
                             ReviewScreen(
@@ -138,9 +139,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** Review session on the back stack, if any; its undoable answer is committed in [onStop]. */
-    private var activeReview: ReviewViewModel? = null
-
     /**
      * Leaving the foreground applies a pending delete (product.md §5.7) and commits the undoable review answer, even
      * with ⋮ Edit open over Review (scheduler.md §Undo and commit); rotation does neither.
@@ -149,7 +147,7 @@ class MainActivity : ComponentActivity() {
         super.onStop()
         if (isChangingConfigurations) return
         app.deletion.commit()
-        activeReview?.commitPending()
+        app.activeReview?.commitPending()
     }
 
     @Composable

@@ -295,6 +295,11 @@ suspend fun ToriStore.recordEnrichmentFailure(entry: ToriId) {
     }
 }
 
+/** No dictionary hit and no machine translation on this device (no Google Play services): `unavailable` at once. */
+suspend fun ToriStore.markEnrichmentUnavailable(entry: ToriId) {
+    write { tx -> tx.set(RecordType.ENTRY, entry, mapOf("enrichment_status" to JsonPrimitive("unavailable")), AuthorRank.AUTOMATIC) }
+}
+
 /** "Try again" / a new enrichment source: back to `pending` with a fresh attempt count. */
 suspend fun ToriStore.retryEnrichment(entry: ToriId) {
     write { tx ->

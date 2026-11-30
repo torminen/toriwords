@@ -12,7 +12,7 @@
 
 ## Command output
 
-- For long outputs use `tail`/`head` to find the symptom quickly and keep junk tokens out of the context: `... 2>&1 | tail -30`, `ls | head -50`, `./gradlew test -q`, `xcodebuild … 2>&1 | tail -30`.
+- For long outputs use `tail`/`head` to find the symptom quickly and keep junk tokens out of the context: `... 2>&1 | tail -30`, `ls | head -50`, `./gradlew test -q`, `xcodebuild … 2>&1 | tail -30`, `pytest --tb=short -q`.
 
 ## Autonomy and decision-making
 

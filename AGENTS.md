@@ -3,6 +3,7 @@
 ## Communication
 
 - Reply in the user's language (a mix of Russian and English).
+- Project artifacts (code, comments, docs, commits) are in English.
 - Swearing is fine when it fits.
 - Be extremely brief, almost caveman: no fluff or filler. Lead with the point, use short sentences, don't explain the obvious, and don't write walls of text unless asked. The user will ask for more detail when needed.
 - Use Mermaid when it is clearer than text.
@@ -11,7 +12,7 @@
 
 ## Command output
 
-- For long outputs use `tail`/`head` to find the symptom quickly and keep junk tokens out of the context: `... 2>&1 | tail -30`, `ls | head -50`, `pytest --tb=short -q`.
+- For long outputs use `tail`/`head` to find the symptom quickly and keep junk tokens out of the context: `... 2>&1 | tail -30`, `ls | head -50`, `./gradlew test -q`, `xcodebuild … 2>&1 | tail -30`.
 
 ## Autonomy and decision-making
 

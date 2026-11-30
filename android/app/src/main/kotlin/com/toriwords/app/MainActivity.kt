@@ -6,6 +6,16 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -46,6 +56,9 @@ class MainActivity : ComponentActivity() {
                 val stack = rememberNavBackStack(Route.Home)
                 val back: () -> Unit = { stack.removeLastOrNull() }
                 val push: (Route) -> Unit = { stack.add(it) }
+                val snackbars = remember { SnackbarHostState() }
+                UndoSnackbar(app.deletion, snackbars)
+                Box(Modifier.fillMaxSize()) {
                 NavDisplay(
                     backStack = stack,
                     onBack = back,
@@ -57,13 +70,23 @@ class MainActivity : ComponentActivity() {
                                 home.refresh()
                                 onPauseOrDispose { }
                             }
-                            HomeScreen(home.state.collectAsStateWithLifecycle().value, push)
+                            val hidden by app.deletion.hidden.collectAsStateWithLifecycle()
+                            HomeScreen(home.state.collectAsStateWithLifecycle().value, hidden, push)
                         }
-                        entry<Route.Add> {
-                            val add = viewModel { AddViewModel(app.store) }
+                        entry<Route.Add> { route ->
+                            val add = viewModel { AddViewModel(app.store, route.text) }
                             AddScreen(add, add.ui.collectAsStateWithLifecycle().value, back, openEntry = { push(Route.Entry(it)) })
                         }
-                        entry<Route.Words> { Placeholder(R.string.words, back) }
+                        entry<Route.Words> { route ->
+                            val words = viewModel { WordsViewModel(app.store, app.deletion, route.needsTranslation) }
+                            WordsScreen(
+                                words,
+                                words.query.collectAsStateWithLifecycle().value,
+                                words.rows.collectAsStateWithLifecycle().value,
+                                back,
+                                push,
+                            )
+                        }
                         entry<Route.Entry> { Placeholder(R.string.words, back) }
                         entry<Route.Review> { Placeholder(R.string.review, back) }
                         entry<Route.Settings> {
@@ -90,8 +113,16 @@ class MainActivity : ComponentActivity() {
                         }
                     },
                 )
+                SnackbarHost(snackbars, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding())
+                }
             }
         }
+    }
+
+    /** Leaving the foreground applies a pending delete (product.md §5.7); rotation does not. */
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) app.deletion.commit()
     }
 
     @Composable

@@ -46,6 +46,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.toriwords.core.TextKey
 import com.toriwords.designsystem.LocalToriColors
+import com.toriwords.designsystem.ToriBadge
 import com.toriwords.designsystem.ToriTopBar
 import com.toriwords.store.EntryStatus
 
@@ -94,19 +95,11 @@ private fun Typing(vm: AddViewModel, ui: AddViewModel.Ui, onBack: () -> Unit, op
                         Text(row.text, fontWeight = FontWeight.SemiBold)
                         Text(translationLine(row.translation), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    InVocabularyBadge()
+                    ToriBadge(stringResource(R.string.in_your_vocabulary), LocalToriColors.current.infoFill, LocalToriColors.current.accent)
                 }
             }
             if (ui.text.isEmpty() && ui.saved == null) FirstRunCard(onAdd = null)
         }
-    }
-}
-
-@Composable
-private fun InVocabularyBadge() {
-    val c = LocalToriColors.current
-    Surface(shape = MaterialTheme.shapes.extraSmall, color = c.infoFill, contentColor = c.accent) {
-        Text(stringResource(R.string.in_your_vocabulary), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
     }
 }
 

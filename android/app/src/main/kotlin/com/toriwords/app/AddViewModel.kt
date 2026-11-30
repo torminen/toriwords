@@ -22,7 +22,11 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** Add (ui.md §4.2): typing with vocabulary matches, then the preview, then Save and clear for the next word. */
-class AddViewModel(private val store: ToriStore, private val now: () -> Long = System::currentTimeMillis) : ViewModel() {
+class AddViewModel(
+    private val store: ToriStore,
+    initialText: String = "",
+    private val now: () -> Long = System::currentTimeMillis,
+) : ViewModel() {
     /** The saved Entry with the same key (it may be known or paused). */
     data class Existing(val id: ToriId, val status: EntryStatus)
 
@@ -53,6 +57,10 @@ class AddViewModel(private val store: ToriStore, private val now: () -> Long = S
     private val _ui = MutableStateFlow(Ui())
     val ui: StateFlow<Ui> = _ui
     private var matching: Job? = null
+
+    init {
+        if (initialText.isNotEmpty()) onText(initialText)
+    }
 
     fun onText(text: String) {
         _ui.update { it.copy(text = text) }

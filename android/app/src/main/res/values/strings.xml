@@ -65,6 +65,43 @@
     <string name="add_tag">Add tag</string>
     <string name="remove_tag">Remove tag %1$s</string>
 
+    <string name="add_a_word">Add a word</string>
+    <string name="delete">Delete</string>
+    <string name="undo">Undo</string>
+    <string name="word_deleted">“%1$s” deleted</string>
+    <string name="delete_word_title">Delete “%1$s”?</string>
+    <string name="delete_word_body">It is removed with its review history on all your devices.</string>
+    <string name="i_already_know_this">I already know this</string>
+    <string name="pause">Pause</string>
+    <string name="search_words">Search words, translations, sentences</string>
+    <string name="sort">Sort</string>
+    <string name="sort_newest">Newest</string>
+    <string name="sort_az">A–Z</string>
+    <string name="sort_next_due">Next due</string>
+    <plurals name="words_count_newest">
+        <item quantity="one">%d word · newest first</item>
+        <item quantity="other">%d words · newest first</item>
+    </plurals>
+    <plurals name="words_count_az">
+        <item quantity="one">%d word · A–Z</item>
+        <item quantity="other">%d words · A–Z</item>
+    </plurals>
+    <plurals name="words_count_next_due">
+        <item quantity="one">%d word · next due first</item>
+        <item quantity="other">%d words · next due first</item>
+    </plurals>
+    <string name="no_words_match">No words match “%1$s”</string>
+    <string name="add_text">Add “%1$s”</string>
+    <string name="filter_all">All</string>
+    <string name="check_translation">Check translation</string>
+    <string name="phrases">Phrases</string>
+    <string name="stage_needs_translation">Needs translation</string>
+    <string name="stage_new">New</string>
+    <string name="stage_learning">Learning</string>
+    <string name="stage_known_well">Known well</string>
+    <string name="stage_known">Known</string>
+    <string name="stage_paused">Paused</string>
+
     <string name="settings">Settings</string>
     <string name="settings_learning">Learning</string>
     <string name="new_words_per_day">New words per day</string>

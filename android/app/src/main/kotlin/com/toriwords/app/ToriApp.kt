@@ -37,6 +37,7 @@ class ToriApp : Application() {
     }
     val syncController: SyncController get() = syncEngine
     val syncTriggers: SyncTriggers by lazy { SyncTriggers(this, syncController, appScope) }
+    val deletion: PendingDeletion by lazy { PendingDeletion(store, appScope) }
 
     /** Completes once the store is launched and the engine status reflects storage; workers await it. */
     val ready = CompletableDeferred<Unit>()

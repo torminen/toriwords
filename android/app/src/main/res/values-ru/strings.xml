@@ -70,6 +70,49 @@
     <string name="add_tag">Добавить тег</string>
     <string name="remove_tag">Убрать тег %1$s</string>
 
+    <string name="add_a_word">Добавить слово</string>
+    <string name="delete">Удалить</string>
+    <string name="undo">Отменить</string>
+    <string name="word_deleted">«%1$s» удалено</string>
+    <string name="delete_word_title">Удалить «%1$s»?</string>
+    <string name="delete_word_body">Слово и история его повторений будут удалены на всех ваших устройствах.</string>
+    <string name="i_already_know_this">Я это уже знаю</string>
+    <string name="pause">Пауза</string>
+    <string name="search_words">Поиск по словам, переводам, предложениям</string>
+    <string name="sort">Сортировка</string>
+    <string name="sort_newest">Сначала новые</string>
+    <string name="sort_az">А–Я</string>
+    <string name="sort_next_due">По дате повторения</string>
+    <plurals name="words_count_newest">
+        <item quantity="one">%d слово · сначала новые</item>
+        <item quantity="few">%d слова · сначала новые</item>
+        <item quantity="many">%d слов · сначала новые</item>
+        <item quantity="other">%d слов · сначала новые</item>
+    </plurals>
+    <plurals name="words_count_az">
+        <item quantity="one">%d слово · А–Я</item>
+        <item quantity="few">%d слова · А–Я</item>
+        <item quantity="many">%d слов · А–Я</item>
+        <item quantity="other">%d слов · А–Я</item>
+    </plurals>
+    <plurals name="words_count_next_due">
+        <item quantity="one">%d слово · по дате повторения</item>
+        <item quantity="few">%d слова · по дате повторения</item>
+        <item quantity="many">%d слов · по дате повторения</item>
+        <item quantity="other">%d слов · по дате повторения</item>
+    </plurals>
+    <string name="no_words_match">Нет слов по запросу «%1$s»</string>
+    <string name="add_text">Добавить «%1$s»</string>
+    <string name="filter_all">Все</string>
+    <string name="check_translation">Проверьте перевод</string>
+    <string name="phrases">Фразы</string>
+    <string name="stage_needs_translation">Нужен перевод</string>
+    <string name="stage_new">Новое</string>
+    <string name="stage_learning">Изучается</string>
+    <string name="stage_known_well">Хорошо знаю</string>
+    <string name="stage_known">Знаю</string>
+    <string name="stage_paused">На паузе</string>
+
     <string name="settings">Настройки</string>
     <string name="settings_learning">Изучение</string>
     <string name="new_words_per_day">Новых слов в день</string>

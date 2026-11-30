@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.toriwords.core.HomeState
+import com.toriwords.core.ToriId
 import com.toriwords.designsystem.LocalToriColors
 import com.toriwords.designsystem.LogoMark
 import com.toriwords.designsystem.ToriCard
@@ -47,7 +48,7 @@ import com.toriwords.store.WordRow
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(ui: HomeUi?, push: (Route) -> Unit) {
+fun HomeScreen(ui: HomeUi?, hidden: Set<ToriId>, push: (Route) -> Unit) {
     val colors = LocalToriColors.current
     Scaffold(
         containerColor = colors.background,
@@ -76,13 +77,13 @@ fun HomeScreen(ui: HomeUi?, push: (Route) -> Unit) {
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            AddField { push(Route.Add) }
+            AddField { push(Route.Add()) }
             if (ui == null) return@Column
             if (ui.state == HomeState.EMPTY) {
-                FirstRunCard(onAdd = { push(Route.Add) })
+                FirstRunCard(onAdd = { push(Route.Add()) })
             } else {
                 DueTodayBlock(ui, push)
-                RecentlyAdded(ui.recent, push)
+                RecentlyAdded(ui.recent.filterNot { it.id in hidden }, push)
             }
         }
     }

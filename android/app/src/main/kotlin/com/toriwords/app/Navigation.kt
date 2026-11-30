@@ -15,7 +15,8 @@ import kotlinx.serialization.Serializable
 @Serializable
 sealed interface Route : NavKey {
     @Serializable data object Home : Route
-    @Serializable data object Add : Route
+    /** `text`: prefilled typing text (Words "Add “…”"). */
+    @Serializable data class Add(val text: String = "") : Route
     /** `needsTranslation`: opened from Home's "N words need a translation", with that filter on. */
     @Serializable data class Words(val needsTranslation: Boolean = false) : Route
     /** `id` is the Entry's ToriId in text form. */

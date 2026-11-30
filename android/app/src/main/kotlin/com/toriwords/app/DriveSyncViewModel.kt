@@ -26,9 +26,10 @@ data class DriveSyncUiState(
     val account: String? = null,
     /** Null = blank row (on, never synced yet). */
     val status: DriveSyncStatusLine? = null,
-    val syncedMinutesAgo: Long = 0,
-    /** Applied / total files of the first download. */
-    val firstDownload: Pair<Int, Int>? = null,
+    /** Time of the last completed sync, epoch millis; the screen formats it as "Synced {time ago}". */
+    val lastSyncAt: Long? = null,
+    /** The first download after turning sync on is running. */
+    val firstDownload: Boolean = false,
     val syncNowEnabled: Boolean = false,
     val dialog: DriveSyncDialog? = null,
 )
@@ -47,7 +48,6 @@ class DriveSyncViewModel(
     private val revokeAccess: suspend (email: String?) -> Unit = {},
     /** Email of the granted account, memory only; read before Turn off clears it. */
     private val accountEmail: () -> String? = { null },
-    private val now: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
     private val dialog = MutableStateFlow<DriveSyncDialog?>(null)
 
@@ -55,13 +55,21 @@ class DriveSyncViewModel(
         .stateIn(viewModelScope, SharingStarted.Eagerly, uiState(controller.status.value, null))
 
     /** Turn on / Turn on again after access was removed: a grant exists now. */
-    fun onAuthorized() { actions.launch { controller.turnOn(api) } }
+    fun onAuthorized() {
+        actions.launch { controller.turnOn(api) }
+    }
 
-    fun onSyncNow() { actions.launch { controller.sync(SyncTrigger.SyncNow, foreground = true) } }
+    fun onSyncNow() {
+        actions.launch { controller.sync(SyncTrigger.SyncNow, foreground = true) }
+    }
 
-    fun onBackUpAgain() { actions.launch { controller.backUpAgain() } }
+    fun onBackUpAgain() {
+        actions.launch { controller.backUpAgain() }
+    }
 
-    fun onTurnOffClicked() { dialog.value = DriveSyncDialog.TurnOff }
+    fun onTurnOffClicked() {
+        dialog.value = DriveSyncDialog.TurnOff
+    }
 
     fun onTurnOffConfirmed() {
         dialog.value = null
@@ -72,21 +80,25 @@ class DriveSyncViewModel(
         }
     }
 
-    fun onDeleteClicked() { dialog.value = DriveSyncDialog.DeleteDriveData }
+    fun onDeleteClicked() {
+        dialog.value = DriveSyncDialog.DeleteDriveData
+    }
 
     fun onDeleteConfirmed() {
         dialog.value = null
         actions.launch { if (!controller.deleteDriveData()) dialog.value = DriveSyncDialog.Offline }
     }
 
-    fun onDialogDismissed() { dialog.value = null }
+    fun onDialogDismissed() {
+        dialog.value = null
+    }
 
     private fun uiState(status: SyncStatus, dialog: DriveSyncDialog?): DriveSyncUiState {
         if (!driveAvailable) return DriveSyncUiState(DriveSyncMode.NotAvailable)
         val on = DriveSyncUiState(
             mode = DriveSyncMode.On,
             account = status.accountLabel,
-            firstDownload = status.firstDownload,
+            firstDownload = status.firstDownload != null,
             syncNowEnabled = status.phase != SyncPhase.Syncing,
             dialog = dialog,
         )
@@ -95,7 +107,7 @@ class DriveSyncViewModel(
             SyncPhase.Off -> DriveSyncUiState(DriveSyncMode.Off)
             SyncPhase.Idle -> on.copy(
                 status = status.lastSyncAt?.let { DriveSyncStatusLine.Synced },
-                syncedMinutesAgo = status.lastSyncAt?.let { ((now() - it) / 60_000).coerceAtLeast(0) } ?: 0,
+                lastSyncAt = status.lastSyncAt,
             )
             SyncPhase.Syncing -> on.copy(status = DriveSyncStatusLine.Syncing)
             SyncPhase.WaitingForNetwork -> on.copy(status = DriveSyncStatusLine.WaitingForNetwork)

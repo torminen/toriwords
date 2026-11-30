@@ -33,10 +33,16 @@ class DriveSyncViewModelTest {
     private val revoked = mutableListOf<String?>()
 
     @Before fun setUp() = Dispatchers.setMain(dispatcher)
+
     @After fun tearDown() = Dispatchers.resetMain()
 
     private fun vm(driveAvailable: Boolean = true) = DriveSyncViewModel(
-        controller, FakeApi, driveAvailable, actions, revokeAccess = { revoked += it }, accountEmail = { "ann@example.com" }, now = { NOW },
+        controller,
+        FakeApi,
+        driveAvailable,
+        actions,
+        revokeAccess = { revoked += it },
+        accountEmail = { "ann@example.com" },
     )
 
     private fun DriveSyncViewModel.ui() = state.value
@@ -55,13 +61,13 @@ class DriveSyncViewModelTest {
         assertEquals(DriveSyncMode.NotAvailable, vm().ui().mode)
     }
 
-    @Test fun onIdleShowsAccountMinutesAgoAndEnabledSyncNow() {
+    @Test fun onIdleShowsAccountLastSyncAndEnabledSyncNow() {
         controller.status.value = SyncStatus(SyncPhase.Idle, NOW - 3 * 60_000 - 5_000, "ann@example.com", null, 0)
         val ui = vm().ui()
         assertEquals(DriveSyncMode.On, ui.mode)
         assertEquals("ann@example.com", ui.account)
         assertEquals(DriveSyncStatusLine.Synced, ui.status)
-        assertEquals(3L, ui.syncedMinutesAgo)
+        assertEquals(NOW - 3 * 60_000 - 5_000, ui.lastSyncAt)
         assertTrue(ui.syncNowEnabled)
     }
 
@@ -76,7 +82,7 @@ class DriveSyncViewModelTest {
         controller.status.value = SyncStatus(SyncPhase.Syncing, null, "a", 3 to 10, 0)
         val ui = vm().ui()
         assertEquals(DriveSyncStatusLine.Syncing, ui.status)
-        assertEquals(3 to 10, ui.firstDownload)
+        assertTrue(ui.firstDownload)
         assertFalse(ui.syncNowEnabled)
     }
 
@@ -194,17 +200,28 @@ class DriveSyncViewModelTest {
         var backUps = 0
         var online = true
 
-        fun phase(phase: SyncPhase) { status.value = status.value.copy(phase = phase) }
+        fun phase(phase: SyncPhase) {
+            status.value = status.value.copy(phase = phase)
+        }
 
-        override suspend fun sync(trigger: SyncTrigger, foreground: Boolean) { syncs += trigger to foreground }
-        override suspend fun turnOn(api: DriveApi) { turnedOnWith = api }
-        override suspend fun turnOff() { turnOffs++; status.value = SyncStatus(SyncPhase.Off, null, null, null, 0) }
+        override suspend fun sync(trigger: SyncTrigger, foreground: Boolean) {
+            syncs += trigger to foreground
+        }
+        override suspend fun turnOn(api: DriveApi) {
+            turnedOnWith = api
+        }
+        override suspend fun turnOff() {
+            turnOffs++
+            status.value = SyncStatus(SyncPhase.Off, null, null, null, 0)
+        }
         override suspend fun deleteDriveData(): Boolean {
             deletes++
             if (online) phase(SyncPhase.DriveDeleted)
             return online
         }
-        override suspend fun backUpAgain() { backUps++ }
+        override suspend fun backUpAgain() {
+            backUps++
+        }
     }
 
     private object FakeApi : DriveApi {

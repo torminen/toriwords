@@ -55,6 +55,8 @@ object TextKey {
 
     internal fun isWhitespace(c: Int): Boolean = c in whitespace
 
+    internal fun isSpaceSeparator(c: Int): Boolean = c in spaceSeparators
+
     internal fun isPunctuation(c: Int): Boolean = Character.getType(c) in punctuationTypes
 
     // Steps
@@ -90,7 +92,7 @@ object TextKey {
     /** Runs of whitespace → one U+0020; leading and trailing whitespace removed. */
     private fun collapse(s: String): String = string(collapse(codePoints(s)))
 
-    private fun collapse(s: List<Int>): List<Int> {
+    internal fun collapse(s: List<Int>): List<Int> {
         val out = ArrayList<Int>(s.size)
         var pending = false
         for (c in s) {

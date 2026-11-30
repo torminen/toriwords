@@ -1,5 +1,6 @@
 package com.toriwords.store
 
+import com.toriwords.core.Highlight
 import com.toriwords.core.AuthorRank
 import com.toriwords.core.CardState
 import com.toriwords.core.DayModel
@@ -53,9 +54,6 @@ sealed interface KeyEditResult {
     /** The new text collides with this live record; nothing was written (call again with `mergeIfDuplicate`). */
     data class Duplicate(val of: ToriId) : KeyEditResult
 }
-
-/** UTF-16 code units in the sentence. */
-data class Highlight(val offset: Int, val length: Int)
 
 /** Where a capture came from. */
 data class SourceInput(val kind: Kind, val url: String? = null, val title: String? = null, val app: String? = null) {

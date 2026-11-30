@@ -15,6 +15,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -88,6 +89,21 @@ class EntryViewModelTest {
         val e = vm.ui.first { it.draft == null && it.detail?.senses?.size == 2 }.detail!!
         assertEquals(setOf("бежать", "ходить"), e.senses.map { it.translation }.toSet())
         assertNull(vm.ui.value.mergeTarget)
+    }
+
+    @Test fun tryAgainRunsOnceAndFollowsRetrying() = runBlocking {
+        val walk = word("walk")
+        val retrying = MutableStateFlow(emptySet<ToriId>())
+        val calls = mutableListOf<ToriId>()
+        val vm = EntryViewModel(s.store, deletion, walk, CompletableDeferred(null), retrying = retrying = retrying, tryAgain = { calls += it; retrying.value = setOf(it) }, now = { s.ms })
+        vm.ui.first { it.detail != null }
+        vm.tryAgain()
+        vm.ui.first { it.retrying }
+        vm.tryAgain() // disabled while running
+        assertEquals(listOf(walk), calls)
+        retrying.value = emptySet()
+        vm.ui.first { !it.retrying }
+        Unit
     }
 
     @Test fun statusChanges() = runBlocking {

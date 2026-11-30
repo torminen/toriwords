@@ -32,7 +32,8 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class AddViewModelTest {
     private val s = TestStore()
-    private val vm by lazy { AddViewModel(s.store, CompletableDeferred(sampleDictionary), now = { s.ms }) } // after setMain
+    private var fills = 0
+    private val vm by lazy { AddViewModel(s.store, CompletableDeferred(sampleDictionary), fillPending = { fills++ }, now = { s.ms }) } // after setMain
 
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
     @After fun tearDown() = Dispatchers.resetMain()
@@ -64,10 +65,12 @@ class AddViewModelTest {
         assertEquals("News", e.contexts.single().sourceTitle)
         assertEquals(listOf("Travel"), e.tags.map { it.name })
         assertTrue(cards("take off") > 0)
+        assertEquals(0, fills)
     }
 
     @Test fun saveWithoutTranslationNeedsOne() = runBlocking {
-        save(preview("walk"))
+        save(preview("walk").copy(definition = "move on foot"))
+        assertEquals(1, fills)
         assertEquals(0L, cards("walk"))
         val home = HomeViewModel(s.store, now = { s.ms }, utcOffsetMin = { 0 })
         val ui = home.state.first { it != null }!!

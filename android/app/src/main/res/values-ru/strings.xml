@@ -208,4 +208,12 @@
     <string name="works_offline">Работает офлайн: словарь встроен.</string>
     <string name="all_related_saved">Все связанные слова уже у вас</string>
     <string name="continue_">Продолжить</string>
+    <string name="try_again">Повторить</string>
+    <string name="play_pronunciation">Произнести</string>
+    <string name="play_sentence">Произнести предложение</string>
+    <string name="no_english_voice">Нет английского голоса</string>
+    <string name="no_english_voice_body">Чтобы слышать слова, установите английский голос для синтеза речи на этом телефоне.</string>
+    <string name="no_tts_engine_body">На этом телефоне нет синтеза речи, поэтому слова не произносятся.</string>
+    <string name="install_voice_data">Установить голос</string>
+    <string name="not_now">Не сейчас</string>
 </resources>

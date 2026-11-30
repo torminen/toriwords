@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,7 +54,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContent {
-            ToriTheme {
+            ToriTheme { CompositionLocalProvider(LocalTts provides app.tts) {
                 val stack = rememberNavBackStack(Route.Home)
                 val back: () -> Unit = { stack.removeLastOrNull() }
                 val push: (Route) -> Unit = { stack.add(it) }
@@ -75,7 +76,7 @@ class MainActivity : ComponentActivity() {
                             HomeScreen(home.state.collectAsStateWithLifecycle().value, hidden, push)
                         }
                         entry<Route.Add> { route ->
-                            val add = viewModel { AddViewModel(app.store, app.dictionary, route.text) }
+                            val add = viewModel { AddViewModel(app.store, app.dictionary, route.text, app.enrichmentTriggers::fillPending) }
                             AddScreen(add, add.ui.collectAsStateWithLifecycle().value, back, openEntry = { push(Route.Entry(it)) })
                         }
                         entry<Route.Words> { route ->
@@ -89,7 +90,12 @@ class MainActivity : ComponentActivity() {
                             )
                         }
                         entry<Route.Entry> { route ->
-                            val entry = viewModel { EntryViewModel(app.store, app.deletion, ToriId.parse(route.id)!!, app.dictionary, route.edit) }
+                            val entry = viewModel {
+                                EntryViewModel(
+                                    app.store, app.deletion, ToriId.parse(route.id)!!, app.dictionary, route.edit,
+                                    app.enrichment.retrying, app.enrichmentTriggers::tryAgain,
+                                )
+                            }
                             EntryScreen(entry, entry.ui.collectAsStateWithLifecycle().value, back)
                         }
                         entry<Route.Review> {
@@ -135,7 +141,7 @@ class MainActivity : ComponentActivity() {
                 )
                 SnackbarHost(snackbars, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding())
                 }
-            }
+            } }
         }
     }
 

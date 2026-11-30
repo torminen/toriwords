@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -78,6 +79,7 @@ fun EntryScreen(vm: EntryViewModel, ui: EntryViewModel.Ui, onBack: () -> Unit) {
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(ui.closed) { if (ui.closed) onBack() }
     val e = ui.detail
+    SpeechLifecycle()
 
     Scaffold(
         topBar = {
@@ -149,7 +151,9 @@ private fun ReadMode(e: EntryDetail, ui: EntryViewModel.Ui, vm: EntryViewModel, 
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(e.text, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
+            Text(e.text, style = MaterialTheme.typography.headlineMedium)
+            SpeakerButton(e.text, e.contexts.firstNotNullOfOrNull { it.sentence })
+            Spacer(Modifier.weight(1f))
             StageBadge(e.stage)
         }
         e.ipa?.let { Text(it, color = c.textSecondary) }
@@ -183,7 +187,10 @@ private fun ReadMode(e: EntryDetail, ui: EntryViewModel.Ui, vm: EntryViewModel, 
             TranslationState.NotFound -> Banner(c.warningFill) {
                 Text(stringResource(R.string.no_translation_found_add_own), fontWeight = FontWeight.SemiBold)
                 Text(stringResource(R.string.not_reviewed_until_translation), style = MaterialTheme.typography.bodyMedium)
-                TextButton(onClick = addMeaning) { Text(stringResource(R.string.add_meaning)) }
+                Row {
+                    TextButton(onClick = addMeaning) { Text(stringResource(R.string.add_meaning)) }
+                    TextButton(onClick = vm::tryAgain, enabled = !ui.retrying) { Text(stringResource(R.string.try_again)) }
+                }
             }
             TranslationState.Pending -> {
                 Text(stringResource(R.string.translation_pending), color = c.textSecondary)
@@ -230,7 +237,12 @@ private fun SentenceRow(ctx: EntryDetail.Context) {
     val c = LocalToriColors.current
     val uri = LocalUriHandler.current
     Column {
-        ctx.sentence?.let { Text(highlighted(it, ctx.highlight, c.accent)) }
+        ctx.sentence?.let {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(highlighted(it, ctx.highlight, c.accent), Modifier.weight(1f))
+                SpeakerButton(it, label = R.string.play_sentence)
+            }
+        }
         val web = ctx.sourceUrl?.takeIf { it.startsWith("http") }
         val label = ctx.sourceTitle ?: web?.let { runCatching { URI(it).host }.getOrNull() } ?: ctx.sourceUrl
         label?.let {

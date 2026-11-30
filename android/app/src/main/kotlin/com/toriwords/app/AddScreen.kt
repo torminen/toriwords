@@ -61,6 +61,7 @@ import com.toriwords.core.TextKey
 import com.toriwords.designsystem.LocalToriColors
 import com.toriwords.designsystem.ToriBadge
 import com.toriwords.designsystem.ToriTopBar
+import com.toriwords.core.Capture
 import com.toriwords.store.EntryStatus
 
 /** Typing and the preview on top of it; Back from the preview returns to typing with the text kept. */
@@ -173,6 +174,7 @@ private fun SentencePicker(ui: AddViewModel.Ui, vm: AddViewModel) {
 
 @Composable
 private fun Preview(vm: AddViewModel, p: AddViewModel.Preview, openEntry: (String) -> Unit) {
+    SpeechLifecycle()
     Scaffold(
         topBar = {
             ToriTopBar(stringResource(R.string.add), vm::closePreview, stringResource(R.string.back)) {
@@ -184,7 +186,10 @@ private fun Preview(vm: AddViewModel, p: AddViewModel.Preview, openEntry: (Strin
             Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(p.term, style = MaterialTheme.typography.headlineMedium)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(p.term, style = MaterialTheme.typography.headlineMedium)
+                SpeakerButton(p.term, Capture.clean(p.sentence).text.ifEmpty { null })
+            }
             listOfNotNull(p.ipa, p.partOfSpeech).takeIf { it.isNotEmpty() }?.let {
                 Text(it.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

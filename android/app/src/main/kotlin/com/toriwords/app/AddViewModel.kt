@@ -33,6 +33,8 @@ class AddViewModel(
     private val store: ToriStore,
     private val dictionary: Deferred<BundledDictionary?>,
     initialText: String = "",
+    /** A word saved without a translation: the background fill picks it up. */
+    private val fillPending: () -> Unit = {},
     private val now: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
     /** The saved Entry with the same key (it may be known or paused). */
@@ -220,7 +222,9 @@ class AddViewModel(
         val p = _ui.value.preview ?: return
         viewModelScope.launch {
             try {
-                store.capture(p.captureInput(now()))
+                val input = p.captureInput(now())
+                store.capture(input)
+                if (input.senses.none { it.translation != null }) fillPending()
                 _ui.value = Ui(saved = p.term)
                 related.load(p.term)
             } catch (e: CancellationException) {

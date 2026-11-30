@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">ToriWords</string>
+    <string name="app_name" translatable="false">ToriWords</string>
     <string name="ok">OK</string>
     <string name="cancel">Cancel</string>
     <string name="back">Back</string>
@@ -195,4 +195,12 @@
     <string name="works_offline">Works offline: the dictionary is built in.</string>
     <string name="all_related_saved">You have all related words</string>
     <string name="continue_">Continue</string>
+    <string name="try_again">Try again</string>
+    <string name="play_pronunciation">Play pronunciation</string>
+    <string name="play_sentence">Play sentence</string>
+    <string name="no_english_voice">No English voice</string>
+    <string name="no_english_voice_body">To hear words, install an English voice for this phone\'s text-to-speech.</string>
+    <string name="no_tts_engine_body">This phone has no text-to-speech engine, so words can\'t be spoken.</string>
+    <string name="install_voice_data">Install voice data</string>
+    <string name="not_now">Not now</string>
 </resources>

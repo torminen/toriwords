@@ -121,7 +121,7 @@ Arrows are the only allowed dependencies. Modules are Gradle projects under `and
 | `enrichment` | Android library | Enrichment orchestrator (pending fills, retries), ML Kit adapter and model manager, TTS player. | `core`, `dictionary`, `store` |
 | `designsystem` | Android library | Compose M3 theme and tokens (fixed palette), shared components, `LogoMark` (drawable part by part: W, stem, branch, leaf; poseable for the header sway), `BrandHeader` with its spring model, `Haptics` helper ([Haptics](#9-haptics)). | — |
 | `app` | Android application | Activities, navigation, screens, ViewModels, Glance widget, receivers, workers, app graph, manifest. | all of the above |
-| `baselineprofile` | Test (Macrobenchmark) | Generates the Baseline Profile for cold start, Home, Review and the capture sheet. Currently covers cold start to the first screen only; Home, Review and the capture sheet are added when those screens land. | `app` |
+| `baselineprofile` | Test (Macrobenchmark) | Generates the Baseline Profile for cold start, Home, Review and the capture sheet. Currently covers cold start to Home only; Review (needs seeded words) and the capture sheet are not profiled yet. | `app` |
 
 ## 5. Concurrency
 

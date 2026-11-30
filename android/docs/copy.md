@@ -10,7 +10,7 @@ This file lists every user-visible string in the Android app, in English and Rus
 - **Quotes:** English uses “ ”, Russian uses « ».
 - **Language.** The interface language follows the per-app language: English, Russian, or System (any other system language falls back to English). Words, sentences and translations are never translated by the interface language.
 - **Product name:** "ToriWords" in both languages, never translated or declined.
-- **Dates and times** (the widget date, "Synced 2 min ago", the reminder time) are formatted by the system in the app language.
+- **Dates and times** (the widget date, "Synced 2 minutes ago", the reminder time) are formatted by the system in the app language.
 - **The same English string with two Russian texts** (for example Learning, Known) appears twice, with a note on where each is used.
 
 ## 2. App strings

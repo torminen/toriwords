@@ -469,7 +469,7 @@ Identical on Android and iOS. The full rules are in [domain.md](domain.md#normal
 - **When it syncs:** automatically after changes, when the app opens, and periodically in the background (Android decides the exact background timing). **Sync now** is in Settings → Google Drive sync. There is no push.
 - **Shown:** the Google account name (as the system reports it; not stored).
 - **Status:**
-  - **"Synced N min ago"**;
+  - **"Synced {time ago}"** (system relative time in the app language: "now", "2 minutes ago", "yesterday", "last week");
   - **"Syncing…"**;
   - **"Waiting for network"**;
   - **"Google Drive storage is full"**;

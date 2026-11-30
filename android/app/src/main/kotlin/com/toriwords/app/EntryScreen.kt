@@ -21,10 +21,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -101,7 +101,10 @@ fun EntryScreen(vm: EntryViewModel, ui: EntryViewModel.Ui, onBack: () -> Unit) {
             title = { Text(stringResource(R.string.delete_word_title, e.text)) },
             text = { Text(stringResource(R.string.delete_word_body)) },
             confirmButton = {
-                TextButton(onClick = { confirmDelete = false; vm.delete() }) {
+                TextButton(onClick = {
+                    confirmDelete = false
+                    vm.delete()
+                }) {
                     Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
                 }
             },
@@ -131,8 +134,10 @@ private fun StatusMenu(status: EntryStatus, set: (EntryStatus) -> Unit, delete: 
     IconButton(onClick = { expanded = true }) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more)) }
     DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
         @Composable
-        fun item(@StringRes label: Int, action: () -> Unit) =
-            DropdownMenuItem(text = { Text(stringResource(label)) }, onClick = { expanded = false; action() })
+        fun item(@StringRes label: Int, action: () -> Unit) = DropdownMenuItem(text = { Text(stringResource(label)) }, onClick = {
+            expanded = false
+            action()
+        })
         if (status == EntryStatus.ACTIVE) {
             item(R.string.i_already_know_this) { set(EntryStatus.KNOWN) }
             item(R.string.pause) { set(EntryStatus.PAUSED) }
@@ -424,8 +429,22 @@ private fun MeaningsEditor(meanings: List<EntryDraft.Meaning>, change: (List<Ent
                 .graphicsLayer { translationY = if (dragging == i) offset else 0f }
                 .semantics {
                     customActions = buildList {
-                        if (i > 0) add(CustomAccessibilityAction(up) { move(i, i - 1); true })
-                        if (i < meanings.lastIndex) add(CustomAccessibilityAction(down) { move(i, i + 1); true })
+                        if (i > 0) {
+                            add(
+                                CustomAccessibilityAction(up) {
+                                    move(i, i - 1)
+                                    true
+                                },
+                            )
+                        }
+                        if (i < meanings.lastIndex) {
+                            add(
+                                CustomAccessibilityAction(down) {
+                                    move(i, i + 1)
+                                    true
+                                },
+                            )
+                        }
                     }
                 },
             verticalAlignment = Alignment.CenterVertically,
@@ -443,13 +462,22 @@ private fun MeaningsEditor(meanings: List<EntryDraft.Meaning>, change: (List<Ent
                 tint = LocalToriColors.current.textSecondary,
                 modifier = Modifier.padding(12.dp).pointerInput(Unit) {
                     detectVerticalDragGestures(
-                        onDragStart = { dragging = i; offset = 0f },
+                        onDragStart = {
+                            dragging = i
+                            offset = 0f
+                        },
                         onDragEnd = { dragging = null },
                         onDragCancel = { dragging = null },
                     ) { _, dy ->
                         val from = dragging ?: return@detectVerticalDragGestures
                         offset += dy
-                        val to = if (offset > step / 2) from + 1 else if (offset < -step / 2) from - 1 else return@detectVerticalDragGestures
+                        val to = if (offset > step / 2) {
+                            from + 1
+                        } else if (offset < -step / 2) {
+                            from - 1
+                        } else {
+                            return@detectVerticalDragGestures
+                        }
                         if (to !in current.indices) return@detectVerticalDragGestures
                         move(from, to)
                         dragging = to

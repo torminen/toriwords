@@ -59,7 +59,8 @@ internal const val SENSE_ORDER = "(s.entry_id <> s.canonical_entry_id), s.positi
 suspend fun StoreReader.entry(id: ToriId): EntryDetail? {
     val canonical = sql.id("SELECT canonical_id FROM entry WHERE id = ?", id) ?: return null
     val row = sql.row(
-        "SELECT e.*, $FIRST_TRANSLATION AS translation, $CARD_STAGES AS stages FROM entry e WHERE e.id = ? AND $LIVE_ENTRY", canonical,
+        "SELECT e.*, $FIRST_TRANSLATION AS translation, $CARD_STAGES AS stages FROM entry e WHERE e.id = ? AND $LIVE_ENTRY",
+        canonical,
     ) ?: return null
     val senses = sql.rows("SELECT s.* FROM sense s WHERE s.canonical_entry_id = ? AND $LIVE_SENSE ORDER BY $SENSE_ORDER", canonical).map { r ->
         EntryDetail.Sense(

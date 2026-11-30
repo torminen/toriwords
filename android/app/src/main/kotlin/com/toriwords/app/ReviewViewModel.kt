@@ -110,8 +110,11 @@ class ReviewViewModel(
             return showCurrent()
         }
         if (queue.sessionOrder.isEmpty()) {
-            val screen = if (queue.homeState == HomeState.EMPTY) Screen.NothingAdded
-            else Screen.NothingDue(queue.nextDueDay?.let { it - DayModel.dayNumber(t, utcOffsetMin(t)) }, queue.canLearnMore)
+            val screen = if (queue.homeState == HomeState.EMPTY) {
+                Screen.NothingAdded
+            } else {
+                Screen.NothingDue(queue.nextDueDay?.let { it - DayModel.dayNumber(t, utcOffsetMin(t)) }, queue.canLearnMore)
+            }
             _ui.update { it.copy(screen = screen) }
             return
         }
@@ -237,8 +240,7 @@ class ReviewViewModel(
         }
     }
 
-    private suspend fun cards(ids: List<ToriId>): List<ReviewSession.Card> =
-        store.read { r -> ids.mapNotNull { id -> r.cardEntry(id)?.let { ReviewSession.Card(id, it) } } }
+    private suspend fun cards(ids: List<ToriId>): List<ReviewSession.Card> = store.read { r -> ids.mapNotNull { id -> r.cardEntry(id)?.let { ReviewSession.Card(id, it) } } }
 
     private suspend fun load(card: ReviewSession.Card): CardContent? {
         if (card.entry in deletion.hidden.value) return null

@@ -7,11 +7,13 @@ import org.junit.jupiter.params.provider.MethodSource
 class CaptureFixtureTest {
     companion object {
         @JvmStatic fun clean() = Fixtures.cases("capture/clean.json")
+
         @JvmStatic fun typedHighlight() = Fixtures.cases("capture/typed-highlight.json")
         @JvmStatic fun extract() = Fixtures.cases("capture/extract.json")
     }
 
-    @ParameterizedTest(name = "{0}") @MethodSource
+    @ParameterizedTest(name = "{0}")
+    @MethodSource
     fun clean(c: FixtureCase) {
         val r = Capture.clean(c["input"].str!!)
         val e = c["expected"]
@@ -20,7 +22,8 @@ class CaptureFixtureTest {
         assertEquals(e["saveable"].bool, r.isSaveable)
     }
 
-    @ParameterizedTest(name = "{0}") @MethodSource
+    @ParameterizedTest(name = "{0}")
+    @MethodSource
     fun typedHighlight(c: FixtureCase) {
         val e = c["expected"]
         val expected = if (e.isNull) null else Highlight(e["offset"].int, e["length"].int)

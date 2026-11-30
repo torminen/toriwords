@@ -97,13 +97,17 @@ suspend fun StoreReader.newWordsPerDay(): Int = sql.long("SELECT new_words_per_d
 suspend fun StoreReader.dailyQueue(now: Long, utcOffsetMin: Int, extraNewBatches: Int = 0): DailyQueue {
     val (entries, logs) = queueInput()
     return DailyQueue.build(
-        entries, logs, DayModel.dayNumber(now, utcOffsetMin), newWordsPerDay(), extraNewBatches, Replay.parameters(sql).first,
+        entries,
+        logs,
+        DayModel.dayNumber(now, utcOffsetMin),
+        newWordsPerDay(),
+        extraNewBatches,
+        Replay.parameters(sql).first,
     )
 }
 
 /** The live canonical Entry a canonical Card belongs to; null when the Card or its Entry is gone (Review). */
-suspend fun StoreReader.cardEntry(card: ToriId): ToriId? =
-    sql.id("SELECT e.id FROM card c JOIN entry e ON e.id = c.canonical_entry_id WHERE c.id = ? AND $LIVE_ENTRY", card)
+suspend fun StoreReader.cardEntry(card: ToriId): ToriId? = sql.id("SELECT e.id FROM card c JOIN entry e ON e.id = c.canonical_entry_id WHERE c.id = ? AND $LIVE_ENTRY", card)
 
 // Words list and search
 
@@ -152,13 +156,14 @@ suspend fun StoreReader.vocabularyMatches(prefix: String, limit: Int = 3): List<
     if (key.isEmpty()) return emptyList()
     return sql.rows(
         "SELECT * FROM ($WORD_COLUMNS) e WHERE $LIVE_ENTRY AND substr(e.match_key, 1, length(?)) = ? ORDER BY e.match_key, e.id LIMIT ?",
-        key, key, limit,
+        key,
+        key,
+        limit,
     ).map(::wordRow)
 }
 
 /** The live Entry with exactly this match key ("Already in your vocabulary"). */
-suspend fun StoreReader.entryId(matching: String): ToriId? =
-    sql.id("SELECT id FROM entry e WHERE $LIVE_ENTRY AND e.match_key = ? ORDER BY e.id LIMIT 1", TextKey.matchKey(matching))
+suspend fun StoreReader.entryId(matching: String): ToriId? = sql.id("SELECT id FROM entry e WHERE $LIVE_ENTRY AND e.match_key = ? ORDER BY e.id LIMIT 1", TextKey.matchKey(matching))
 
 private fun likePattern(fold: String) = "%" + fold.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
 
@@ -180,7 +185,13 @@ private fun wordRow(row: Row): WordRow {
     val t = translationState(row)
     val text = row.str("text") ?: ""
     return WordRow(
-        row.id("id")!!, text, t, wordStage(row, t), TextKey.isPhrase(text), row.long("needs_check") == 1L, row.long("created_at") ?: 0,
+        row.id("id")!!,
+        text,
+        t,
+        wordStage(row, t),
+        TextKey.isPhrase(text),
+        row.long("needs_check") == 1L,
+        row.long("created_at") ?: 0,
         row.int("next_due"),
     )
 }

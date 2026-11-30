@@ -258,10 +258,11 @@ object Capture {
         else -> false
     }
 
-    private fun isLetterOrNumber(c: Int): Boolean = Character.isLetter(c) || when (Character.getType(c).toByte()) {
-        Character.DECIMAL_DIGIT_NUMBER, Character.LETTER_NUMBER, Character.OTHER_NUMBER -> true
-        else -> false
-    }
+    private fun isLetterOrNumber(c: Int): Boolean = Character.isLetter(c) ||
+        when (Character.getType(c).toByte()) {
+            Character.DECIMAL_DIGIT_NUMBER, Character.LETTER_NUMBER, Character.OTHER_NUMBER -> true
+            else -> false
+        }
 }
 
 /** A highlighted range of a sentence in UTF-16 code units. */

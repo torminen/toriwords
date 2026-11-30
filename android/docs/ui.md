@@ -294,7 +294,7 @@ The mark and the name in the Home top app bar are one decorative tap target. A t
 **Google Drive sync:**
 - **Off:** the line "Your words are stored on this device. Turn on Google Drive sync to back them up and sync between your Android devices. Optional." and a filled **Turn on Google Drive sync**. The button opens the system Google account picker and consent; the app draws nothing of its own. Cancelling changes nothing and shows no message.
 - **On:**
-  - rows **Google account** (the account name the system shows) and **Status** ("Synced 2 min ago", "Syncing…", "Waiting for network", "Google Drive storage is full", "Check your device time");
+  - rows **Google account** (the account name the system shows) and **Status** ("Synced 2 minutes ago", "Syncing…", "Waiting for network", "Google Drive storage is full", "Check your device time");
   - a first-download progress line while the vocabulary downloads;
   - **Sync now**;
   - **Turn off Google Drive sync**, which asks "Turn off sync?" / "Your words stay on this phone and in Google Drive." (Turn off / Cancel);

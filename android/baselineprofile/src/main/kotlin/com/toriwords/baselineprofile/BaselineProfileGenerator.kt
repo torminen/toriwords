@@ -8,7 +8,7 @@ import org.junit.runner.RunWith
 
 /**
  * Generates the app's Baseline Profile: `./gradlew :app:generateBaselineProfile` with a device connected.
- * Covers cold start to the first screen; Home, Review and the capture sheet are added when those screens land.
+ * Covers cold start to Home; Review (needs seeded words) and the capture sheet are not profiled yet.
  */
 @RunWith(AndroidJUnit4::class)
 class BaselineProfileGenerator {
@@ -16,7 +16,7 @@ class BaselineProfileGenerator {
     val rule = BaselineProfileRule()
 
     @Test
-    fun generate() = rule.collect(packageName = "com.toriwords") {
+    fun generate() = rule.collect(packageName = "com.toriwords.app") {
         pressHome()
         startActivityAndWait()
     }

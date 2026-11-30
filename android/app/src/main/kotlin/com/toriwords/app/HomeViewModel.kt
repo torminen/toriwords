@@ -56,7 +56,10 @@ class HomeViewModel(
 
     /** Re-read on every committed write and on [refresh], so the day rolls over when Home comes back. */
     val state: StateFlow<HomeUi?> = combine(store.version, resumes) { _, _ -> }
-        .mapLatest { val t = now(); store.read { HomeUi.read(it, t, utcOffsetMin(t)) } }
+        .mapLatest {
+            val t = now()
+            store.read { HomeUi.read(it, t, utcOffsetMin(t)) }
+        }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     fun refresh() {

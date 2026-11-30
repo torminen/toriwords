@@ -36,6 +36,7 @@ class AddViewModelTest {
     private val vm by lazy { AddViewModel(s.store, CompletableDeferred(sampleDictionary), fillPending = { fills++ }, now = { s.ms }) } // after setMain
 
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
     @After fun tearDown() = Dispatchers.resetMain()
 
     private suspend fun preview(text: String): AddViewModel.Preview {

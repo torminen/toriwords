@@ -422,7 +422,7 @@ stateDiagram-v2
 | State | Status line in Settings → Google Drive sync | Sync now |
 |---|---|---|
 | Off | off: words stay on this device | hidden |
-| Syncing (the first sync shows progress; the app stays usable) | "Syncing…" | disabled |
+| Syncing (the first sync also shows "Downloading your words…"; the app stays usable) | "Syncing…" | disabled |
 | Synced | "Synced {time ago}", e.g. "Synced 2 minutes ago" | enabled |
 | WaitingForNetwork | "Waiting for network" | enabled |
 | StorageFull | "Google Drive storage is full" | enabled |

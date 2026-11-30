@@ -39,6 +39,11 @@ class PendingDeletionTest {
         } ?: throw AssertionError("words never became $texts")
     }
 
+    private fun awaitHidden(ids: Set<ToriId>, d: PendingDeletion = deletion) = runBlocking {
+        withTimeoutOrNull(5_000) { while (d.hidden.value != ids) kotlinx.coroutines.delay(10) }
+            ?: throw AssertionError("hidden never became $ids")
+    }
+
     private fun showSnackbars() = compose.setContent {
         val host = remember { SnackbarHostState() }
         UndoSnackbar(deletion, host)
@@ -71,8 +76,9 @@ class PendingDeletionTest {
         val walk = capture(s.store, "walk")
         deletion.schedule(listOf(run), "run")
         deletion.schedule(listOf(walk), "walk")
-        assertEquals(setOf(walk), deletion.hidden.value)
+        assertEquals(walk, deletion.current.value?.ids?.single())
         awaitWords(s.store, setOf("walk"))
+        awaitHidden(setOf(walk))
         deletion.undo()
         awaitWords(s.store, setOf("walk"))
     }
@@ -86,8 +92,27 @@ class PendingDeletionTest {
             scenario.recreate()
             assertEquals(setOf(run), app.deletion.hidden.value)
             scenario.moveToState(Lifecycle.State.CREATED)
-            assertEquals(emptySet<ToriId>(), app.deletion.hidden.value)
             awaitWords(app.store, emptySet())
+            awaitHidden(emptySet(), app.deletion)
         }
+    }
+
+    /** Validation 127/2: the row must not reappear between commit and the delete being written. */
+    @Test fun committedWordStaysHiddenUntilDeleted() = runBlocking {
+        val run = capture(s.store, "run")
+        deletion.schedule(listOf(run), "run")
+        deletion.commit()
+        withTimeoutOrNull(5_000) {
+            while (true) {
+                val hidden = run in deletion.hidden.value
+                val present = s.store.read { r -> r.words(WordsQuery()).any { it.id == run } }
+                if (!hidden) {
+                    // Once un-hidden, the store must already have it deleted.
+                    assertEquals(false, present)
+                    break
+                }
+                kotlinx.coroutines.delay(1)
+            }
+        } ?: throw AssertionError("never un-hidden")
     }
 }

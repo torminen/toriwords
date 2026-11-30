@@ -131,6 +131,20 @@
     <string name="merge_body">Merge combines meanings, sentences, tags and review history into one word.</string>
     <string name="deleted_on_another_device">This word was deleted on another device</string>
 
+    <string name="undo_last_answer">Undo last answer</string>
+    <string name="card_n_of_m">Card %1$d of %2$d</string>
+    <string name="say_it_in_english">Say it in English</string>
+    <string name="fill_in_missing_word">Fill in the missing word</string>
+    <string name="tap_to_show_answer">Tap to show answer</string>
+    <string name="forgot">Forgot</string>
+    <string name="remembered">Remembered</string>
+    <string name="remembered_arrow">Remembered →</string>
+    <string name="forgot_arrow">← Forgot</string>
+    <string name="session_summary">%1$d cards reviewed · %2$d remembered · %3$d new words</string>
+    <string name="learn_more_new_words">Learn more new words</string>
+    <string name="done">Done</string>
+    <string name="add_words_to_start">Add words to start reviewing</string>
+
     <string name="settings">Settings</string>
     <string name="settings_learning">Learning</string>
     <string name="new_words_per_day">New words per day</string>

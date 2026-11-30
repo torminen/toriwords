@@ -92,7 +92,23 @@ class MainActivity : ComponentActivity() {
                             val entry = viewModel { EntryViewModel(app.store, app.deletion, ToriId.parse(route.id)!!, app.dictionary, route.edit) }
                             EntryScreen(entry, entry.ui.collectAsStateWithLifecycle().value, back)
                         }
-                        entry<Route.Review> { Placeholder(R.string.review, back) }
+                        entry<Route.Review> {
+                            val review = viewModel {
+                                val tori = app // not the activity: the closeable outlives it
+                                ReviewViewModel(tori.store, tori.deletion, tori.appScope).also { vm ->
+                                    // Outlives the activity like the ViewModel (rotation, ⋮ Edit on top); cleared when popped.
+                                    tori.activeReview = vm
+                                    vm.addCloseable { if (tori.activeReview === vm) tori.activeReview = null }
+                                }
+                            }
+                            ReviewScreen(
+                                review,
+                                review.ui.collectAsStateWithLifecycle().value,
+                                onClose = back,
+                                onEdit = { push(Route.Entry(it, edit = true)) },
+                                onAddWord = { back(); push(Route.Add()) },
+                            )
+                        }
                         entry<Route.Settings> {
                             val words = newWordsPerDay()
                             SettingsScreen(
@@ -123,10 +139,15 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** Leaving the foreground applies a pending delete (product.md §5.7); rotation does not. */
+    /**
+     * Leaving the foreground applies a pending delete (product.md §5.7) and commits the undoable review answer, even
+     * with ⋮ Edit open over Review (scheduler.md §Undo and commit); rotation does neither.
+     */
     override fun onStop() {
         super.onStop()
-        if (!isChangingConfigurations) app.deletion.commit()
+        if (isChangingConfigurations) return
+        app.deletion.commit()
+        app.activeReview?.commitPending()
     }
 
     @Composable

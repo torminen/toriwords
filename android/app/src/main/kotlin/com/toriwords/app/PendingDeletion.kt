@@ -14,6 +14,7 @@ import com.toriwords.store.deleteEntries
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
@@ -32,20 +33,27 @@ class PendingDeletion(private val store: ToriStore, private val scope: Coroutine
 
     fun schedule(ids: List<ToriId>, word: String) {
         commit()
-        set(Item(ids, word, ++seq))
+        _current.value = Item(ids, word, ++seq)
+        _hidden.update { it + ids }
     }
 
-    fun undo() = set(null)
+    fun undo() {
+        val item = _current.value ?: return
+        _current.value = null
+        _hidden.update { it - item.ids.toSet() }
+    }
 
+    /** The ids stay hidden until the delete is written, so the rows don't flash back before the lists re-read. */
     fun commit() {
         val item = _current.value ?: return
-        set(null)
-        scope.launch { store.deleteEntries(item.ids) }
-    }
-
-    private fun set(item: Item?) {
-        _current.value = item
-        _hidden.value = item?.ids?.toSet().orEmpty()
+        _current.value = null
+        scope.launch {
+            try {
+                store.deleteEntries(item.ids)
+            } finally {
+                _hidden.update { it - item.ids.toSet() }
+            }
+        }
     }
 }
 

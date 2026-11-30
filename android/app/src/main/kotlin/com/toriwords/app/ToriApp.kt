@@ -43,6 +43,9 @@ class ToriApp : Application() {
     /** The bundled dictionary, once installed and opened; null when there is none (lookups then answer nothing). */
     val dictionary = CompletableDeferred<BundledDictionary?>()
 
+    /** Review session on the back stack, if any; MainActivity.onStop commits its undoable answer. */
+    var activeReview: ReviewViewModel? = null
+
     /** Completes once the store is launched and the engine status reflects storage; workers await it. */
     val ready = CompletableDeferred<Unit>()
 

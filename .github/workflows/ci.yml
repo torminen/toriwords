@@ -56,7 +56,7 @@ jobs:
           flag ios 'ios/|tools/dictionary/(release\.json|dictionary\.sqlite\.sha256|fetch\.sh)$'
           flag toriKit 'ios/ToriKit/|\.swift-version$'
           flag tools 'tools/'
-          flag android 'android/|ios/Resources/dictionary-sample\.sqlite$|tools/dictionary/(release\.json|dictionary\.sqlite\.sha256|fetch\.sh)$'
+          flag android 'android/|ios/Resources/dictionary-sample\.sqlite$'
 
   # ToriKit tests run natively on macOS: booting an iOS Simulator on the runner took about 7 of the job's 9-10 minutes,
   # the tests themselves about one. No build cache: a cold `swift test` is quick, and .build is close to 1 GB. The

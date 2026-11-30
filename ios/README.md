@@ -7,7 +7,7 @@ The native iOS app (SwiftUI, iOS 18+) and its Swift package **ToriKit**. The spe
 
 | Tool | Version | Pinned in |
 |---|---|---|
-| Xcode | 27.x (iOS 27 SDK; deployment target iOS 18) | `.github/workflows/ios.yml` (`XCODE_VERSION`) |
+| Xcode | 27.x (iOS 27 SDK; deployment target iOS 18) | `.github/workflows/ci.yml` (`XCODE_VERSION`) |
 | Tuist | see file | `ios/.tuist-version` |
 | Swift on Linux (ToriKit tests only) | see file | repo-root `.swift-version` |
 | uv + Python 3.12 (fixtures, dictionary tools) | — | `tools/*/pyproject.toml` |
@@ -124,7 +124,7 @@ cd ios/ToriKit && swift test
 The parity fixtures are found from the test sources' location. Set `TORI_FIXTURES=/path/to/fixtures` to use
 another checkout. On the simulator, pass it as `TEST_RUNNER_TORI_FIXTURES`.
 
-Fixture and dictionary tools have their own tests (CI: `tools.yml`):
+Fixture and dictionary tools have their own tests (CI: the `Tools / …` jobs in `ci.yml`):
 
 ```sh
 cd tools/fixtures && uv run python validate.py && uv run pytest
@@ -217,4 +217,4 @@ dictionary work. It installs next to the full app under its own bundle ID, and X
 - iOS specification: [docs/README.md](docs/README.md).
 - Parity fixtures shared with Android: `fixtures/`. See `fixtures/README.md`. That covers normalization, IDs,
   HLC, merge, capture, the scheduler and the multi-device `sync/` scenarios. `known-deviations.json` must be `[]`.
-- CI workflows: `.github/workflows/toriKit-linux.yml`, `tools.yml` and `ios.yml`.
+- CI: `.github/workflows/ci.yml` (one workflow for every platform; `CI gate` is the required check).

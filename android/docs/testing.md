@@ -10,7 +10,7 @@ Android and iOS are separate native implementations that share no code. They mus
 - **Fixtures are read in place**, never copied into the Android tree.
 - **Time is always explicit.** Tests never read the system clock or time zone. Every `now`, `reviewedAt` and `utcOffsetMin` comes from the case through `core`'s `Clock` interface.
 - **Comparison:** integers (days, intervals, counts, stage, offsets) exactly; `stability` and `difficulty` within a relative tolerance of `1e-9`.
-- **Validation first.** CI validates every fixture against its schema before the platform suites run (`cd tools/fixtures && uv run python validate.py && uv run pytest`, the shared `tools.yml` job). The same job checks that the generated `scheduler/` files are not stale and that fixtures use only code points assigned in Unicode 13.0, the ICU floor of Android 12.
+- **Validation first.** CI validates every fixture against its schema (`cd tools/fixtures && uv run python validate.py && uv run pytest`, the shared `Tools / fixtures` job of `ci.yml`). The same job checks that the generated `scheduler/` files are not stale and that fixtures use only code points assigned in Unicode 13.0, the ICU floor of Android 12.
 
 ## 2. Fixture folders and what Android runs them against
 

@@ -1,11 +1,13 @@
 package com.toriwords.app
 
+import android.util.Log
 import com.toriwords.core.TextKey
 import com.toriwords.core.ToriId
 import com.toriwords.dictionary.BundledDictionary
 import com.toriwords.dictionary.Variant
 import com.toriwords.store.NewSense
 import com.toriwords.store.SenseSource
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -18,10 +20,17 @@ fun Variant.newSense(dictVersion: String) = NewSense(
     translation, gloss, partOfSpeech, SenseSource.WIKTIONARY, dictVersion, headwordKey, senseOrdinal,
 )
 
-/** Runs a dictionary query off the main thread once the dictionary is ready; no dictionary = no hits. */
+/** Runs a dictionary query off the main thread once the dictionary is ready; no dictionary or a read error = no hits. */
 suspend fun <T> Deferred<BundledDictionary?>.query(none: T, block: (BundledDictionary) -> T): T {
     val d = await() ?: return none
-    return withContext(Dispatchers.IO) { block(d) }
+    return try {
+        withContext(Dispatchers.IO) { block(d) }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w("Dictionary", "query failed", e)
+        none
+    }
 }
 
 /** Dictionary suggestions for a word: its variants as Senses (capture-and-enrichment.md "Suggestions per sense"). */

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -38,6 +39,7 @@ import com.toriwords.store.SourceInput
 import com.toriwords.store.ToriStore
 import com.toriwords.store.capture
 import com.toriwords.store.entryId
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
@@ -64,7 +66,13 @@ class RelatedWords(
         val saved: Boolean,
     )
 
-    data class State(val word: String? = null, val items: List<Item> = emptyList(), val hidden: Set<String> = emptySet()) {
+    data class State(
+        val word: String? = null,
+        val items: List<Item> = emptyList(),
+        val hidden: Set<String> = emptySet(),
+        /** + Add failed: "Something went wrong". */
+        val failed: Boolean = false,
+    ) {
         val visible: List<Item> get() = items.filter { it.text !in hidden }
         val allSaved: Boolean get() = visible.isNotEmpty() && visible.all { it.saved }
     }
@@ -94,20 +102,28 @@ class RelatedWords(
         scope.launch { _state.update { s -> s.copy(items = withSaved(s.items)) } }
     }
 
+    fun dismissError() = _state.update { it.copy(failed = false) }
+
     fun hide(item: Item) = _state.update { it.copy(hidden = it.hidden + item.text) }
 
     /** + Add: no sentence; Source `suggested` titled with the origin word. */
     fun add(item: Item) {
         val word = _state.value.word ?: return
         scope.launch {
-            store.capture(
-                CaptureInput(
-                    term = item.text, capturedAt = now(),
-                    senses = listOfNotNull(item.variant?.newSense(dictVersion)),
-                    source = SourceInput(SourceInput.Kind.SUGGESTED, title = word),
-                ),
-            )
-            _state.update { s -> s.copy(items = withSaved(s.items)) }
+            try {
+                store.capture(
+                    CaptureInput(
+                        term = item.text, capturedAt = now(),
+                        senses = listOfNotNull(item.variant?.newSense(dictVersion)),
+                        source = SourceInput(SourceInput.Kind.SUGGESTED, title = word),
+                    ),
+                )
+                _state.update { s -> s.copy(items = withSaved(s.items)) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.update { it.copy(failed = true) }
+            }
         }
     }
 
@@ -119,6 +135,13 @@ class RelatedWords(
 /** The section (ui.md §4.7); hidden when there are no rows. */
 @Composable
 fun RelatedWordsSection(state: RelatedWords.State, related: RelatedWords, title: String) {
+    if (state.failed) {
+        AlertDialog(
+            onDismissRequest = related::dismissError,
+            title = { Text(stringResource(R.string.something_went_wrong)) },
+            confirmButton = { TextButton(onClick = related::dismissError) { Text(stringResource(R.string.ok)) } },
+        )
+    }
     val visible = state.visible
     if (visible.isEmpty()) return
     var preview by remember { mutableStateOf<RelatedWords.Item?>(null) }

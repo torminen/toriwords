@@ -1,6 +1,7 @@
 package com.toriwords.app
 
 import com.toriwords.core.ToriId
+import com.toriwords.dictionary.BundledDictionary
 import com.toriwords.store.CaptureInput
 import com.toriwords.store.EntryDraft
 import com.toriwords.store.EntryStatus
@@ -44,8 +45,9 @@ class EntryViewModelTest {
         s.store.capture(CaptureInput(text, T0, senses = listOfNotNull(translation?.let { NewSense(it, null) })))
     }
 
-    private suspend fun open(id: ToriId, editOnly: Boolean = false): EntryViewModel =
-        EntryViewModel(s.store, deletion, id, CompletableDeferred(sampleDictionary), editOnly, now = { s.ms }).also { vm -> vm.ui.first { it.detail != null } }
+    /** No dictionary unless a test needs it: its lookups run on IO and could outlive the test. */
+    private suspend fun open(id: ToriId, editOnly: Boolean = false, dictionary: BundledDictionary? = null): EntryViewModel =
+        EntryViewModel(s.store, deletion, id, CompletableDeferred(dictionary), editOnly, now = { s.ms }).also { vm -> vm.ui.first { it.detail != null } }
 
     private suspend fun EntryViewModel.edit(f: (EntryDraft) -> EntryDraft) {
         edit()
@@ -130,7 +132,7 @@ class EntryViewModelTest {
 
     @Test fun suggestedMeaningsAreOfferedUntilTheWordHasThem() = runBlocking {
         val look = word("look")
-        val vm = open(look)
+        val vm = open(look, dictionary = sampleDictionary)
         val offered = vm.ui.first { it.suggestions.isNotEmpty() }.offered
         assertEquals(vm.ui.value.suggestions, offered)
 
@@ -151,13 +153,13 @@ class EntryViewModelTest {
     }
 
     @Test fun addMeaningAddsABlankRowWithoutSuggestions() = runBlocking {
-        val vm = open(word("walk"))
+        val vm = open(word("walk"), dictionary = sampleDictionary)
         vm.edit(addMeaning = true)
         assertEquals(listOf(EntryDraft.Meaning()), vm.ui.value.draft!!.meanings)
     }
 
     @Test fun relatedWordsAddAndHide() = runBlocking {
-        val vm = open(word("look"))
+        val vm = open(word("look"), dictionary = sampleDictionary)
         val related = vm.related
         val items = related.state.first { it.items.isNotEmpty() }.items
         assertEquals(listOf("so", "see", "well"), items.map { it.text })

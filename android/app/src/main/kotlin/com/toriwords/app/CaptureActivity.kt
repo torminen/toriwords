@@ -24,7 +24,7 @@ class CaptureActivity : ComponentActivity() {
     private val vm: CaptureViewModel by viewModels {
         viewModelFactory {
             initializer {
-                CaptureViewModel(app.store, request(intent), createSavedStateHandle(), ready = { app.ready.await() })
+                CaptureViewModel(app.store, request(intent), createSavedStateHandle(), ready = { app.ready.await() }, fillPending = app.enrichmentTriggers::fillPending)
             }
         }
     }

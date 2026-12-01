@@ -8,7 +8,10 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Before
 import org.junit.Rule
+import androidx.work.Configuration
+import androidx.work.WorkManager
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -17,8 +20,12 @@ import org.robolectric.RobolectricTestRunner
 class CaptureActivityTest {
     @get:Rule val compose = createEmptyComposeRule()
 
+    private val app = ApplicationProvider.getApplicationContext<ToriApp>()
+
+    /** Save without a translation enqueues the enrichment work. */
+    @Before fun setUp() = WorkManager.initialize(app, Configuration.Builder().setExecutor { it.run() }.build())
+
     @Test fun processTextSavesTheChosenWordWithItsSentence() {
-        val app = ApplicationProvider.getApplicationContext<ToriApp>()
         val intent = Intent(app, CaptureActivity::class.java)
             .setAction(Intent.ACTION_PROCESS_TEXT)
             .setType("text/plain")

@@ -35,6 +35,8 @@ class CaptureViewModel(
     private val handle: SavedStateHandle,
     /** Awaits app start-up (store launched). */
     private val ready: suspend () -> Unit = {},
+    /** Enrichment fill for a word saved without a translation. */
+    private val fillPending: () -> Unit = {},
     private val now: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
     data class Ui(
@@ -101,6 +103,7 @@ class CaptureViewModel(
             try {
                 ready()
                 store.capture(input)
+                if (input.senses.isEmpty()) fillPending()
                 _ui.update { it.copy(saved = true) }
             } catch (e: CancellationException) {
                 throw e

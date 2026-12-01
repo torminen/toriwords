@@ -27,7 +27,9 @@ class CaptureViewModelTest {
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
     @After fun tearDown() = Dispatchers.resetMain()
 
-    private fun vm(r: CaptureRequest, handle: SavedStateHandle = SavedStateHandle()) = CaptureViewModel(s.store, r, handle, now = { s.ms })
+    private var fills = 0
+    private fun vm(r: CaptureRequest, handle: SavedStateHandle = SavedStateHandle()) =
+        CaptureViewModel(s.store, r, handle, fillPending = { fills++ }, now = { s.ms })
 
     private suspend fun save(vm: CaptureViewModel) {
         vm.save()
@@ -57,6 +59,7 @@ class CaptureViewModelTest {
         assertEquals("broke down", r.str("text"))
         assertEquals("text_selection", r.str("origin"))
         assertEquals("pending", r.str("enrichment_status"))
+        assertEquals(1, fills)
         assertEquals("Then the bus broke down and we had to walk.", r.str("sentence"))
         assertEquals(13L, r.long("highlight_offset"))
         assertEquals(10L, r.long("highlight_length"))
@@ -87,6 +90,7 @@ class CaptureViewModelTest {
         val r = saved()
         assertEquals("serendipity", r.str("text"))
         assertEquals("done", r.str("enrichment_status"))
+        assertEquals(0, fills)
         assertEquals(5L, r.long("highlight_offset"))
         assertNull(r.str("kind")) // no app, no title: no Source
     }

@@ -3,6 +3,7 @@ package com.toriwords.app
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -34,6 +35,12 @@ class ReviewBackgroundTest {
         SemanticsActions.OnClick in it.config && it.config[SemanticsActions.OnClick].label == "Tap to show answer"
     }
 
+    /** Home's first read is async (store dispatcher, not Compose idling): wait for the button. */
+    private fun openReview() {
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Review").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Review").performClick()
+    }
+
     private fun flipCard() {
         compose.waitUntil(5_000) { compose.onAllNodes(tapToShow).fetchSemanticsNodes().isNotEmpty() }
         compose.onNode(tapToShow).performClick()
@@ -56,7 +63,7 @@ class ReviewBackgroundTest {
     @After fun close() = scenario.close()
 
     @Test fun backgroundingWithEditOpenCommitsTheAnswer() {
-        compose.onNodeWithText("Review").performClick()
+        openReview()
         flipCard()
         compose.onNodeWithText("Remembered").performClick()
         compose.waitForIdle()
@@ -72,7 +79,7 @@ class ReviewBackgroundTest {
 
     /** Validation 127/1: after a rotation the new activity still commits on onStop. */
     @Test fun backgroundingAfterRotationCommitsTheAnswer() {
-        compose.onNodeWithText("Review").performClick()
+        openReview()
         flipCard()
         compose.onNodeWithText("Remembered").performClick()
         compose.waitForIdle()

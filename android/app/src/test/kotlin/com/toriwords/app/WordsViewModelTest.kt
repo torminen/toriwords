@@ -30,10 +30,10 @@ class WordsViewModelTest {
     private fun vm(stage: WordStage? = null) = WordsViewModel(s.store, deletion, stage) // after setMain
 
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
     @After fun tearDown() = Dispatchers.resetMain()
 
-    private suspend fun WordsViewModel.await(texts: List<String>): List<WordRow> =
-        withTimeoutOrNull(5_000) { rows.first { r -> r?.map { it.text } == texts }!! } ?: throw AssertionError("still ${rows.value?.map { it.text }}")
+    private suspend fun WordsViewModel.await(texts: List<String>): List<WordRow> = withTimeoutOrNull(5_000) { rows.first { r -> r?.map { it.text } == texts }!! } ?: throw AssertionError("still ${rows.value?.map { it.text }}")
 
     @Test fun queryFilterSortAndHiddenRows(): Unit = runBlocking {
         s.store.capture(CaptureInput("banana", T0, senses = listOf(NewSense("банан"))))

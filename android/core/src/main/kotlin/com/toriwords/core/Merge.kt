@@ -2,7 +2,9 @@ package com.toriwords.core
 
 /** Author rank of a field write: 1 for a direct user action, 0 for anything automatic. */
 enum class AuthorRank(val wire: Int) {
-    AUTOMATIC(0), USER(1);
+    AUTOMATIC(0),
+    USER(1),
+    ;
 
     companion object {
         fun fromWire(value: Int): AuthorRank? = entries.firstOrNull { it.wire == value }
@@ -13,13 +15,11 @@ enum class AuthorRank(val wire: Int) {
 data class FieldVersion<V>(val value: V, val clock: HlcTimestamp, val rank: AuthorRank) {
 
     /** `(u, c)` order: rank first, then clock. */
-    fun winsOver(other: FieldVersion<V>): Boolean =
-        if (rank != other.rank) rank > other.rank else clock > other.clock
+    fun winsOver(other: FieldVersion<V>): Boolean = if (rank != other.rank) rank > other.rank else clock > other.clock
 
     companion object {
         /** The only conflict rule: remote wins only if it beats local. */
-        fun <V> merge(local: FieldVersion<V>, remote: FieldVersion<V>): FieldVersion<V> =
-            if (remote.winsOver(local)) remote else local
+        fun <V> merge(local: FieldVersion<V>, remote: FieldVersion<V>): FieldVersion<V> = if (remote.winsOver(local)) remote else local
     }
 }
 

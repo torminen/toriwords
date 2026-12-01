@@ -33,7 +33,8 @@ internal suspend fun capture(tx: Tx, input: CaptureInput): ToriId {
     val pair = ToriId.languagePair(input.nativeLang, input.targetLang)
     val existing = sql.id(
         "SELECT id FROM entry WHERE ${DuplicateMerge.LIVE} AND language_pair_id = ? AND match_key = ? ORDER BY id LIMIT 1",
-        pair, TextKey.matchKey(input.term),
+        pair,
+        TextKey.matchKey(input.term),
     )
     val entry: ToriId
     if (existing != null) {
@@ -44,10 +45,15 @@ internal suspend fun capture(tx: Tx, input: CaptureInput): ToriId {
     } else {
         entry = tx.newId()
         tx.set(
-            RecordType.ENTRY, entry,
+            RecordType.ENTRY,
+            entry,
             mapOf(
-                "language_pair_id" to pair.wire, "text" to JsonPrimitive(input.term), "status" to JsonPrimitive("active"),
-                "origin" to JsonPrimitive(input.origin), "created_at" to input.capturedAt.wire(), "updated_at" to tx.now.wire(),
+                "language_pair_id" to pair.wire,
+                "text" to JsonPrimitive(input.term),
+                "status" to JsonPrimitive("active"),
+                "origin" to JsonPrimitive(input.origin),
+                "created_at" to input.capturedAt.wire(),
+                "updated_at" to tx.now.wire(),
             ),
             AuthorRank.USER,
         )
@@ -57,7 +63,8 @@ internal suspend fun capture(tx: Tx, input: CaptureInput): ToriId {
 
     val seen = sql.rows(
         "SELECT translation FROM sense WHERE ${DuplicateMerge.LIVE} AND (canonical_entry_id = ? OR entry_id = ?) AND translation IS NOT NULL",
-        entry, entry,
+        entry,
+        entry,
     ).map { TextKey.translationKey(it.str("translation")!!) }.toMutableSet()
     for (sense in input.senses) {
         val key = TextKey.translationKey(sense.translation ?: "")
@@ -70,7 +77,8 @@ internal suspend fun capture(tx: Tx, input: CaptureInput): ToriId {
     for (name in input.tags) if (TextKey.tagKey(name).isNotEmpty()) setMembership(tx, entry, tagId(tx, name), present = true)
     val hasTranslation = sql.bool(
         "SELECT EXISTS (SELECT 1 FROM sense WHERE ${DuplicateMerge.LIVE} AND (canonical_entry_id = ? OR entry_id = ?) AND translation <> '')",
-        entry, entry,
+        entry,
+        entry,
     )
     if (!hasTranslation) tx.set(RecordType.ENTRY, entry, mapOf("enrichment_status" to JsonPrimitive("pending")), AuthorRank.AUTOMATIC)
     return entry

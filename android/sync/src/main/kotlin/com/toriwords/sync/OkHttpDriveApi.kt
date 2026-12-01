@@ -16,7 +16,6 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import java.io.IOException
@@ -45,31 +44,34 @@ class OkHttpDriveApi(
         return DriveUser(user.permissionId, user.displayName, user.emailAddress)
     }
 
-    override suspend fun getStartPageToken(): String =
-        call<StartPageTokenDto>(get("drive/v3/changes/startPageToken")).startPageToken
+    override suspend fun getStartPageToken(): String = call<StartPageTokenDto>(get("drive/v3/changes/startPageToken")).startPageToken
 
     override suspend fun changesList(pageToken: String): DrivePage<DriveChange> {
-        val page = call<ChangesDto>(get("drive/v3/changes") {
-            addQueryParameter("spaces", APP_DATA)
-            addQueryParameter("pageToken", pageToken)
-            addQueryParameter("pageSize", PAGE_SIZE)
-            addQueryParameter("fields", "nextPageToken,newStartPageToken,changes(fileId,removed,file($FILE_FIELDS))")
-        }, changes = true)
+        val page = call<ChangesDto>(
+            get("drive/v3/changes") {
+                addQueryParameter("spaces", APP_DATA)
+                addQueryParameter("pageToken", pageToken)
+                addQueryParameter("pageSize", PAGE_SIZE)
+                addQueryParameter("fields", "nextPageToken,newStartPageToken,changes(fileId,removed,file($FILE_FIELDS))")
+            },
+            changes = true,
+        )
         return DrivePage(page.changes.map { DriveChange(it.fileId, it.removed, it.file?.toDomain()) }, page.nextPageToken, page.newStartPageToken)
     }
 
     override suspend fun filesList(pageToken: String?): DrivePage<DriveFile> {
-        val page = call<FilesDto>(get("drive/v3/files") {
-            addQueryParameter("spaces", APP_DATA)
-            addQueryParameter("pageSize", PAGE_SIZE)
-            addQueryParameter("fields", "nextPageToken,files($FILE_FIELDS)")
-            if (pageToken != null) addQueryParameter("pageToken", pageToken)
-        })
+        val page = call<FilesDto>(
+            get("drive/v3/files") {
+                addQueryParameter("spaces", APP_DATA)
+                addQueryParameter("pageSize", PAGE_SIZE)
+                addQueryParameter("fields", "nextPageToken,files($FILE_FIELDS)")
+                if (pageToken != null) addQueryParameter("pageToken", pageToken)
+            },
+        )
         return DrivePage(page.files.map { it.toDomain() }, page.nextPageToken, null)
     }
 
-    override suspend fun download(fileId: String): ByteArray =
-        execute(get("drive/v3/files/$fileId") { addQueryParameter("alt", "media") }) { it.body.bytes() }
+    override suspend fun download(fileId: String): ByteArray = execute(get("drive/v3/files/$fileId") { addQueryParameter("alt", "media") }) { it.body.bytes() }
 
     override suspend fun create(name: String, appProperties: Map<String, String>, bytes: ByteArray): DriveFile {
         val metadata = buildJsonObject {
@@ -85,15 +87,13 @@ class OkHttpDriveApi(
         return call<FileDto>(upload("upload/drive/v3/files", "multipart").post(body)).toDomain()
     }
 
-    override suspend fun updateMedia(fileId: String, bytes: ByteArray): DriveFile =
-        call<FileDto>(upload("upload/drive/v3/files/$fileId", "media").patch(bytes.toRequestBody(GZIP))).toDomain()
+    override suspend fun updateMedia(fileId: String, bytes: ByteArray): DriveFile = call<FileDto>(upload("upload/drive/v3/files/$fileId", "media").patch(bytes.toRequestBody(GZIP))).toDomain()
 
     override suspend fun delete(fileId: String) {
         execute(Request.Builder().url(baseUrl.resolve("drive/v3/files/$fileId")!!).delete()) { }
     }
 
-    private fun get(path: String, query: HttpUrl.Builder.() -> Unit = {}): Request.Builder =
-        Request.Builder().url(baseUrl.resolve(path)!!.newBuilder().apply(query).build())
+    private fun get(path: String, query: HttpUrl.Builder.() -> Unit = {}): Request.Builder = Request.Builder().url(baseUrl.resolve(path)!!.newBuilder().apply(query).build())
 
     private fun upload(path: String, type: String): Request.Builder = Request.Builder().url(
         baseUrl.resolve(path)!!.newBuilder()
@@ -102,8 +102,7 @@ class OkHttpDriveApi(
             .build(),
     )
 
-    private suspend inline fun <reified T> call(request: Request.Builder, changes: Boolean = false): T =
-        execute(request, changes) { json.decodeFromString<T>(it.body.string()) }
+    private suspend inline fun <reified T> call(request: Request.Builder, changes: Boolean = false): T = execute(request, changes) { json.decodeFromString<T>(it.body.string()) }
 
     /** Sends with a bearer token; one silent re-authorization on 401. [read] runs only on 2xx. */
     private suspend fun <T> execute(request: Request.Builder, changes: Boolean = false, read: (Response) -> T): T {
@@ -117,7 +116,11 @@ class OkHttpDriveApi(
             }
             response.use {
                 if (it.isSuccessful) {
-                    return try { read(it) } catch (_: IOException) { throw DriveError.Network }
+                    return try {
+                        read(it)
+                    } catch (_: IOException) {
+                        throw DriveError.Network
+                    }
                 }
                 if (it.code == 401 && !retriedAuth) {
                     retriedAuth = true
@@ -146,8 +149,7 @@ class OkHttpDriveApi(
         }
     }
 
-    private fun isInvalidPageToken(error: ErrorDto?): Boolean =
-        error != null && (error.errors.any { it.location == "pageToken" } || error.message?.contains("pageToken", ignoreCase = true) == true)
+    private fun isInvalidPageToken(error: ErrorDto?): Boolean = error != null && (error.errors.any { it.location == "pageToken" } || error.message?.contains("pageToken", ignoreCase = true) == true)
 
     /** `Retry-After` in seconds; the HTTP-date form is rare on Google APIs and treated as absent. */
     private fun retryAfterMs(response: Response): Long? = response.header("Retry-After")?.trim()?.toLongOrNull()?.times(1000)
@@ -172,10 +174,15 @@ private suspend fun Call.await(): Response = suspendCancellableCoroutine { cont 
 }
 
 @Serializable private class AboutDto(val user: UserDto)
+
 @Serializable private class UserDto(val permissionId: String, val displayName: String? = null, val emailAddress: String? = null)
+
 @Serializable private class StartPageTokenDto(val startPageToken: String)
+
 @Serializable private class ChangesDto(val changes: List<ChangeDto> = emptyList(), val nextPageToken: String? = null, val newStartPageToken: String? = null)
+
 @Serializable private class ChangeDto(val fileId: String, val removed: Boolean = false, val file: FileDto? = null)
+
 @Serializable private class FilesDto(val files: List<FileDto> = emptyList(), val nextPageToken: String? = null)
 
 @Serializable
@@ -192,5 +199,7 @@ private class FileDto(
 }
 
 @Serializable private class ErrorEnvelope(val error: ErrorDto)
+
 @Serializable private class ErrorDto(val code: Int = 0, val message: String? = null, val errors: List<ErrorItemDto> = emptyList())
+
 @Serializable private class ErrorItemDto(val reason: String? = null, val location: String? = null)

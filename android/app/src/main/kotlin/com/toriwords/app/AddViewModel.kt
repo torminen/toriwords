@@ -194,8 +194,12 @@ class AddViewModel(
         _ui.update { u ->
             u.copy(
                 preview = u.preview?.copy(
-                    existing = saved?.let { Existing(it.id, it.status) }, resume = false, loading = false, choices = choices,
-                    ipa = saved?.ipa ?: found.ipa, partOfSpeech = found.partOfSpeech,
+                    existing = saved?.let { Existing(it.id, it.status) },
+                    resume = false,
+                    loading = false,
+                    choices = choices,
+                    ipa = saved?.ipa ?: found.ipa,
+                    partOfSpeech = found.partOfSpeech,
                 ),
             )
         }

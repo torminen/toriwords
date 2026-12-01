@@ -36,9 +36,11 @@ class SyncTriggers(context: Context, private val controller: SyncController, pri
 
     /** Call once from `Application.onCreate` (main thread). */
     fun start() {
-        ProcessLifecycleOwner.get().lifecycle.addObserver(LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_START) syncIfActive(SyncTrigger.Foreground, foreground = true)
-        })
+        ProcessLifecycleOwner.get().lifecycle.addObserver(
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_START) syncIfActive(SyncTrigger.Foreground, foreground = true)
+            },
+        )
         connectivity.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
                 if (controller.status.value.phase == SyncPhase.WaitingForNetwork) syncIfActive(SyncTrigger.Network, foreground = false)

@@ -160,14 +160,14 @@
     <string name="drive_sync_turn_on">Turn on Google Drive sync</string>
     <string name="drive_sync_account">Google account</string>
     <string name="drive_sync_status">Status</string>
-    <string name="drive_sync_status_synced">Synced %1$d min ago</string>
+    <string name="drive_sync_status_synced">Synced %1$s</string>
     <string name="drive_sync_status_syncing">Syncing…</string>
     <string name="drive_sync_status_waiting">Waiting for network</string>
     <string name="drive_sync_status_storage_full">Google Drive storage is full</string>
     <string name="drive_sync_status_check_time">Check your device time</string>
     <string name="drive_sync_status_drive_deleted">Drive data was deleted</string>
     <string name="drive_sync_status_access_removed">Google Drive access was removed</string>
-    <string name="drive_sync_first_download">Downloading: %1$d of %2$d files</string>
+    <string name="drive_sync_first_download">Downloading your words…</string>
     <string name="drive_sync_sync_now">Sync now</string>
     <string name="drive_sync_back_up_again">Back up this device again</string>
     <string name="drive_sync_turn_off">Turn off Google Drive sync</string>
@@ -179,7 +179,7 @@
     <string name="drive_sync_delete_body">This deletes your words from Google Drive. Your other devices keep their copies but stop syncing.</string>
     <string name="drive_sync_delete_confirm">Delete</string>
     <string name="drive_sync_offline_title">No internet connection</string>
-    <string name="drive_sync_offline_body">Connect to the internet to delete your Drive data. Nothing was changed.</string>
+    <string name="drive_sync_offline_body">Connect to the internet and try again. Nothing was changed.</string>
     <!-- Dictionary: Add, Entry, related words -->
     <string name="in_vocabulary">✓ In vocabulary</string>
     <string name="add_meaning_named">Add meaning %1$s</string>

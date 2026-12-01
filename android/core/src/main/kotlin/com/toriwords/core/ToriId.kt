@@ -16,8 +16,7 @@ data class ToriId(
             (word shr (56 - 8 * (i % 8))).toByte()
         }
 
-    override fun compareTo(other: ToriId): Int =
-        if (high != other.high) high.compareTo(other.high) else low.compareTo(other.low)
+    override fun compareTo(other: ToriId): Int = if (high != other.high) high.compareTo(other.high) else low.compareTo(other.low)
 
     override fun toString(): String {
         val hex = high.toString(16).padStart(16, '0') + low.toString(16).padStart(16, '0')
@@ -54,8 +53,7 @@ data class ToriId(
         }
 
         /** A new random UUIDv7; time and randomness are injected. */
-        fun v7(unixMs: Long, random: Random): ToriId =
-            v7(unixMs, random.nextInt(0, 0x1000), random.nextLong().toULong())
+        fun v7(unixMs: Long, random: Random): ToriId = v7(unixMs, random.nextInt(0, 0x1000), random.nextLong().toULong())
 
         /** The Toriwords namespace (fixed forever). */
         val namespace: ToriId = parse("6f1c2a4e-3b7d-5e59-9a0c-5d8e7f2b1c34")!!
@@ -81,7 +79,10 @@ data class ToriId(
 
 /** Card direction; `wire` is the synced name. Declaration order is the queue order. */
 enum class CardDirection(val wire: String) {
-    RECOGNITION("recognition"), RECALL("recall"), CLOZE("cloze");
+    RECOGNITION("recognition"),
+    RECALL("recall"),
+    CLOZE("cloze"),
+    ;
 
     companion object {
         fun fromWire(value: String): CardDirection? = entries.firstOrNull { it.wire == value }

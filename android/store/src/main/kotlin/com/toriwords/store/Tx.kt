@@ -25,13 +25,17 @@ internal class Tx private constructor(
 ) {
     /** Records whose synced state changed in this transaction, by type name. */
     val touched = HashMap<String, MutableSet<ToriId>>()
+
     /** Canonical Cards to replay fully. */
     val replay = HashSet<ToriId>()
+
     /** Canonical Cards already advanced incrementally (answer commit). */
     val stepped = HashSet<ToriId>()
     var paramsChanged = false
+
     /** Applying cloud records: Entry tombstones that arrive purge their group's children (queued as cloud purges). */
     var pulled = false
+
     /** A local change entered the outbox (drives the debounced sync trigger). */
     var outboxed = false
 
@@ -117,13 +121,15 @@ internal class Tx private constructor(
 
     companion object {
         suspend fun begin(sql: Sql, now: Long): Tx = Tx(
-            sql, now, decodeHlc(SyncStateStore.get(sql, SyncStateKey.HLC)),
-            sql.id("SELECT id FROM device WHERE is_this_device = 1")?.high ?: 0UL, SyncStateStore.outboxActive(sql),
+            sql,
+            now,
+            decodeHlc(SyncStateStore.get(sql, SyncStateKey.HLC)),
+            sql.id("SELECT id FROM device WHERE is_this_device = 1")?.high ?: 0UL,
+            SyncStateStore.outboxActive(sql),
         )
 
         /** `{"counter", "ms"}` (sorted keys, as iOS). */
-        fun encodeHlc(h: HlcState): String =
-            JsonText.json.encodeToString(JsonObject.serializer(), JsonObject(mapOf("counter" to JsonPrimitive(h.counter), "ms" to JsonPrimitive(h.ms))))
+        fun encodeHlc(h: HlcState): String = JsonText.json.encodeToString(JsonObject.serializer(), JsonObject(mapOf("counter" to JsonPrimitive(h.counter), "ms" to JsonPrimitive(h.ms))))
 
         fun decodeHlc(text: String?): HlcState = text?.let {
             runCatching {

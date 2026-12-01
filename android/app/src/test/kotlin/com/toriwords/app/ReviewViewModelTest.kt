@@ -36,15 +36,15 @@ class ReviewViewModelTest {
     private val deletion = PendingDeletion(s.store, CoroutineScope(Dispatchers.Default))
 
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
     @After fun tearDown() = Dispatchers.resetMain()
 
     private fun words(vararg texts: String): List<ToriId> = runBlocking {
         texts.map { s.store.capture(CaptureInput(it, T0, senses = listOf(NewSense("перевод $it", null)))) }
     }
 
-    private suspend fun open(practice: Boolean = false): ReviewViewModel =
-        ReviewViewModel(s.store, deletion, CoroutineScope(Dispatchers.Default), practice, now = { s.ms }, utcOffsetMin = { 0 })
-            .also { vm -> vm.ui.first { it.screen !is ReviewViewModel.Screen.Loading } }
+    private suspend fun open(practice: Boolean = false): ReviewViewModel = ReviewViewModel(s.store, deletion, CoroutineScope(Dispatchers.Default), practice, now = { s.ms }, utcOffsetMin = { 0 })
+        .also { vm -> vm.ui.first { it.screen !is ReviewViewModel.Screen.Loading } }
 
     private val ReviewViewModel.card: ReviewSession.Card get() = (ui.value.screen as ReviewViewModel.Screen.Card).content.card
 

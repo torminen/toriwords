@@ -58,17 +58,30 @@ class OkHttpDriveApiTest {
     }
 
     @Test fun changesListRequestAndParsing() = runBlocking {
-        respond(200, """{"nextPageToken":"p2","changes":[
+        respond(
+            200,
+            """{"nextPageToken":"p2","changes":[
             {"fileId":"f1","removed":false,"file":{"id":"f1","name":"b-d-1.json.gz","appProperties":{"kind":"batch","seq":"1"},
              "createdTime":"2026-11-20T10:00:00.000Z","modifiedTime":"2026-11-20T10:00:01.500Z","trashed":false}},
-            {"fileId":"f2","removed":true}]}""")
+            {"fileId":"f2","removed":true}]}""",
+        )
         val page = api.changesList("p1")
         assertEquals("p2", page.nextPageToken)
         assertNull(page.newStartPageToken)
         assertEquals(
             listOf(
-                DriveChange("f1", false, DriveFile("f1", "b-d-1.json.gz", mapOf("kind" to "batch", "seq" to "1"),
-                    ms("2026-11-20T10:00:00Z"), ms("2026-11-20T10:00:01.500Z"), false)),
+                DriveChange(
+                    "f1",
+                    false,
+                    DriveFile(
+                        "f1",
+                        "b-d-1.json.gz",
+                        mapOf("kind" to "batch", "seq" to "1"),
+                        ms("2026-11-20T10:00:00Z"),
+                        ms("2026-11-20T10:00:01.500Z"),
+                        false,
+                    ),
+                ),
                 DriveChange("f2", true, null),
             ),
             page.items,
@@ -90,8 +103,11 @@ class OkHttpDriveApiTest {
     }
 
     @Test fun filesListFirstAndNextPage() = runBlocking {
-        respond(200, """{"nextPageToken":"n2","files":[{"id":"g","name":"generation.json","createdTime":"2026-11-20T09:00:00Z",
-            "modifiedTime":"2026-11-20T09:00:00Z","trashed":true}]}""")
+        respond(
+            200,
+            """{"nextPageToken":"n2","files":[{"id":"g","name":"generation.json","createdTime":"2026-11-20T09:00:00Z",
+            "modifiedTime":"2026-11-20T09:00:00Z","trashed":true}]}""",
+        )
         respond(200, """{"files":[]}""")
         val first = api.filesList(null)
         assertEquals(listOf(DriveFile("g", "generation.json", emptyMap(), ms("2026-11-20T09:00:00Z"), ms("2026-11-20T09:00:00Z"), true)), first.items)
@@ -267,7 +283,11 @@ class OkHttpDriveApiTest {
         var refreshes = 0
         private var current = "t1"
         override suspend fun token() = current
-        override suspend fun refresh(): String { refreshes++; current = "t2"; return current }
+        override suspend fun refresh(): String {
+            refreshes++
+            current = "t2"
+            return current
+        }
     }
 
     private companion object {

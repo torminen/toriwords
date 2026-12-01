@@ -55,7 +55,9 @@ class SyncEngine(
     override val status: StateFlow<SyncStatus> = _status
 
     private val running = Mutex()
+
     @Volatile private var rerun: Pair<SyncTrigger, Boolean>? = null
+
     /** Bumped by resets; a cycle started under an older epoch stops at its next suspension. */
     @Volatile private var epoch = 0
     private var backoffAttempt = 0
@@ -236,7 +238,6 @@ class SyncEngine(
 
     companion object {
         /** `driveAccount`: lowercase hex SHA-256 of the Drive `permissionId`, the only persisted identity. */
-        fun accountHash(user: DriveUser): String =
-            MessageDigest.getInstance("SHA-256").digest(user.permissionId.toByteArray()).joinToString("") { "%02x".format(it) }
+        fun accountHash(user: DriveUser): String = MessageDigest.getInstance("SHA-256").digest(user.permissionId.toByteArray()).joinToString("") { "%02x".format(it) }
     }
 }

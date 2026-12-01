@@ -121,7 +121,7 @@ Arrows are the only allowed dependencies. Modules are Gradle projects under `and
 | `enrichment` | Android library | Enrichment orchestrator (pending fills, retries), ML Kit adapter and model manager, TTS player. | `core`, `dictionary`, `store` |
 | `designsystem` | Android library | Compose M3 theme and tokens (fixed palette), shared components, `LogoMark` (drawable part by part: W, stem, branch, leaf; poseable for the header sway), `BrandHeader` with its spring model, `Haptics` helper ([Haptics](#9-haptics)). | — |
 | `app` | Android application | Activities, navigation, screens, ViewModels, Glance widget, receivers, workers, app graph, manifest. | all of the above |
-| `baselineprofile` | Test (Macrobenchmark) | Generates the Baseline Profile for cold start, Home, Review and the capture sheet. | `app` |
+| `baselineprofile` | Test (Macrobenchmark) | Generates the Baseline Profile for cold start, Home, Review and the capture sheet. Currently covers cold start to Home only; Review (needs seeded words) and the capture sheet are not profiled yet. | `app` |
 
 ## 5. Concurrency
 
@@ -338,11 +338,10 @@ tools/dictionary/, tools/fixtures/   dev tools (Python), not app code
 
 **Build.** Gradle with the version catalog. Release: R8 full mode, resource shrinking, App Bundle, Play App Signing. All native libraries (bundled SQLite, ML Kit) must be **16 KB page-aligned**, as Play requires for current target SDKs; CI checks the alignment.
 
-**CI** (the `Android (unit tests)` job of `.github/workflows/ci.yml`, the one workflow for every platform):
+**CI** (the `Android (lint, build, unit tests)` job of `.github/workflows/ci.yml`, the one workflow for every platform):
 - Runs on every pull request and every merge into `main` that touches `android/**`, `fixtures/**` or the workflow file. `CI gate` is the only required check.
-- `./gradlew :core:test :store:test :sync:test :app:testDebugUnitTest` on JDK 21: `core` JVM tests, `store`/`sync` Robolectric tests, `app` unit tests. Fixture JSON validation is the shared `Tools / fixtures` job.
+- On JDK 21: `./gradlew lint ktlintCheck` (Android Lint; ktlint with the `intellij_idea` style from `android/.editorconfig`), `./gradlew assembleDebug :baselineprofile:assemble` (debug APK and the Baseline Profile test APK; the profile itself is generated on a device, not in CI), then `./gradlew :core:test :dictionary:test :store:test :sync:test :enrichment:testDebugUnitTest :app:testDebugUnitTest`: `core` and `dictionary` JVM tests, `store`/`sync` Robolectric tests, `enrichment` and `app` unit tests. Fixture JSON validation is the shared `Tools / fixtures` job.
 - The Gradle caches (setup-gradle) are saved on `main` and read by pull requests.
-- **Not yet implemented:** lint (Android Lint, ktlint) and debug assemble.
 - The App Bundle release build runs only on `main`.
 - **Instrumented suites** on API 31 and API 37 emulators run before each release and on `fixtures/**` changes, not on every PR ([testing.md](testing.md)).
 - `known-deviations.json` must be `[]` for a release build.

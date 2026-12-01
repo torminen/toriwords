@@ -100,12 +100,16 @@ class TtsPlayer(private val context: Context) {
         engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(utteranceId: String?) {}
             override fun onDone(utteranceId: String?) = release()
+
             @Deprecated("Deprecated in Java")
             override fun onError(utteranceId: String?) = release()
             override fun onStop(utteranceId: String?, interrupted: Boolean) = release()
         })
         applyVoice()
-        queued?.let { queued = null; speak(it) }
+        queued?.let {
+            queued = null
+            speak(it)
+        }
     }
 
     private fun release() {
@@ -132,7 +136,10 @@ class TtsPlayer(private val context: Context) {
     }
 
     private fun candidate(v: Voice) = VoicePicker.Candidate(
-        name = v.name, locale = v.locale, quality = v.quality, latency = v.latency,
+        name = v.name,
+        locale = v.locale,
+        quality = v.quality,
+        latency = v.latency,
         installed = TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in v.features.orEmpty(),
         needsNetwork = v.isNetworkConnectionRequired,
     )

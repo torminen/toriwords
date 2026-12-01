@@ -34,9 +34,11 @@ class EnrichmentTriggers(
 
     /** Call once from `Application.onCreate` after the store is ready (main thread). */
     fun start() {
-        ProcessLifecycleOwner.get().lifecycle.addObserver(LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_START) fillPending()
-        })
+        ProcessLifecycleOwner.get().lifecycle.addObserver(
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_START) fillPending()
+            },
+        )
         if (translator != null) scope.launch { if (!translator.isReady()) enqueueModelDownload() }
     }
 

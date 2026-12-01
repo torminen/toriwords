@@ -18,7 +18,11 @@ import kotlinx.serialization.json.JsonPrimitive
 
 /** Where a Sense value came from (`*_src` columns). */
 enum class SenseSource(val wire: String) {
-    USER("user"), WIKTIONARY("wiktionary"), MT_APPLE("mt_apple"), MT_MLKIT("mt_mlkit");
+    USER("user"),
+    WIKTIONARY("wiktionary"),
+    MT_APPLE("mt_apple"),
+    MT_MLKIT("mt_mlkit"),
+    ;
 
     companion object {
         fun fromWire(value: String?): SenseSource? = entries.firstOrNull { it.wire == value }
@@ -67,14 +71,15 @@ sealed class StoreError(message: String) : Exception(message) {
 // Entry
 
 /** Edits the text. A match-key collision is a user-initiated merge: returns [KeyEditResult.Duplicate] unless confirmed. */
-suspend fun ToriStore.setEntryText(id: ToriId, text: String, mergeIfDuplicate: Boolean = false): KeyEditResult =
-    write { tx -> setEntryText(tx, id, text, mergeIfDuplicate) }
+suspend fun ToriStore.setEntryText(id: ToriId, text: String, mergeIfDuplicate: Boolean = false): KeyEditResult = write { tx -> setEntryText(tx, id, text, mergeIfDuplicate) }
 
 internal suspend fun setEntryText(tx: Tx, id: ToriId, text: String, mergeIfDuplicate: Boolean): KeyEditResult {
     val pair = tx.sql.id("SELECT language_pair_id FROM entry WHERE id = ?", id)
     val other = tx.sql.id(
         "SELECT id FROM entry WHERE ${DuplicateMerge.LIVE} AND language_pair_id IS ? AND match_key = ? AND id <> ? ORDER BY id LIMIT 1",
-        pair, TextKey.matchKey(text), id,
+        pair,
+        TextKey.matchKey(text),
+        id,
     )
     if (other != null && !mergeIfDuplicate) return KeyEditResult.Duplicate(other)
     tx.set(RecordType.ENTRY, id, mapOf("text" to JsonPrimitive(text), "updated_at" to tx.now.wire()), AuthorRank.USER)
@@ -102,7 +107,8 @@ suspend fun ToriStore.setStatus(ids: List<ToriId>, status: EntryStatus) {
     write { tx ->
         for (id in ids) {
             tx.set(
-                RecordType.ENTRY, id,
+                RecordType.ENTRY,
+                id,
                 mapOf(
                     "status" to JsonPrimitive(if (status == EntryStatus.ACTIVE) "active" else "excluded"),
                     "excluded_reason" to if (status == EntryStatus.ACTIVE) JsonNull else JsonPrimitive(status.name.lowercase()),
@@ -151,10 +157,15 @@ suspend fun ToriStore.editSense(id: ToriId, translation: String?, definition: St
 internal suspend fun editSense(tx: Tx, id: ToriId, translation: String?, definition: String?, partOfSpeech: String?) {
     val user = JsonPrimitive("user")
     tx.set(
-        RecordType.SENSE, id,
+        RecordType.SENSE,
+        id,
         mapOf(
-            "translation" to translation.wire(), "definition" to definition.wire(), "part_of_speech" to partOfSpeech.wire(),
-            "translation_src" to user, "definition_src" to user, "pos_src" to user,
+            "translation" to translation.wire(),
+            "definition" to definition.wire(),
+            "part_of_speech" to partOfSpeech.wire(),
+            "translation_src" to user,
+            "definition_src" to user,
+            "pos_src" to user,
         ),
         AuthorRank.USER,
     )
@@ -176,8 +187,7 @@ suspend fun ToriStore.deleteSense(id: ToriId) {
 // Context and Source
 
 /** Adds a sentence to an Entry; returns the new (or the existing equal) Context ID, or null when both are empty. */
-suspend fun ToriStore.addContext(entry: ToriId, sentence: String?, highlight: Highlight?, source: SourceInput?, capturedAt: Long): ToriId? =
-    write { tx -> addContext(tx, entry, sentence, highlight, source?.let { source(tx, it) }, capturedAt) }
+suspend fun ToriStore.addContext(entry: ToriId, sentence: String?, highlight: Highlight?, source: SourceInput?, capturedAt: Long): ToriId? = write { tx -> addContext(tx, entry, sentence, highlight, source?.let { source(tx, it) }, capturedAt) }
 
 suspend fun ToriStore.deleteContext(id: ToriId) {
     write { tx -> tx.delete(RecordType.CONTEXT, id) }
@@ -191,15 +201,20 @@ internal suspend fun addContext(tx: Tx, entry: ToriId, sentence: String?, highli
     val existing = tx.sql.rows(
         """SELECT c.id, c.sentence, s.canonical_id AS source FROM context c LEFT JOIN source s ON s.id = c.source_id
         WHERE c.deleted = 0 AND c.merged_into IS NULL AND (c.canonical_entry_id = ? OR c.entry_id = ?)""",
-        entry, entry,
+        entry,
+        entry,
     )
     existing.firstOrNull { TextKey.sentenceKey(it.str("sentence") ?: "") == key && it.id("source") == canonicalSource }?.let { return it.id("id") }
     val id = tx.newId()
     tx.set(
-        RecordType.CONTEXT, id,
+        RecordType.CONTEXT,
+        id,
         mapOf(
-            "entry_id" to entry.wire, "sentence" to sentence.wire(), "source_id" to (sourceId?.wire ?: JsonNull),
-            "highlight_offset" to (highlight?.offset?.wire() ?: JsonNull), "highlight_length" to (highlight?.length?.wire() ?: JsonNull),
+            "entry_id" to entry.wire,
+            "sentence" to sentence.wire(),
+            "source_id" to (sourceId?.wire ?: JsonNull),
+            "highlight_offset" to (highlight?.offset?.wire() ?: JsonNull),
+            "highlight_length" to (highlight?.length?.wire() ?: JsonNull),
             "captured_at" to capturedAt.wire(),
         ),
         AuthorRank.USER,
@@ -214,7 +229,8 @@ internal suspend fun source(tx: Tx, input: SourceInput): ToriId {
         val id = ToriId.source(UrlKey.of(url))
         if (RecordIO.load(tx.sql, RecordType.SOURCE, id) == null) {
             tx.set(
-                RecordType.SOURCE, id,
+                RecordType.SOURCE,
+                id,
                 mapOf("kind" to JsonPrimitive(input.kind.wire), "url" to JsonPrimitive(url), "title" to input.title.wire(), "app" to input.app.wire()),
                 AuthorRank.USER,
             )
@@ -226,7 +242,8 @@ internal suspend fun source(tx: Tx, input: SourceInput): ToriId {
     rows.firstOrNull { SourceKey.of(it.str("title"), it.str("app"), it.str("kind") == "suggested") == key }?.let { return it.id("id")!! }
     val id = tx.newId()
     tx.set(
-        RecordType.SOURCE, id,
+        RecordType.SOURCE,
+        id,
         mapOf("kind" to JsonPrimitive(input.kind.wire), "url" to JsonNull, "title" to input.title.wire(), "app" to input.app.wire()),
         AuthorRank.USER,
     )
@@ -265,8 +282,10 @@ internal suspend fun setMembership(tx: Tx, entry: ToriId, tag: ToriId, present: 
     val t = tx.sql.id("SELECT canonical_id FROM tag WHERE id = ?", tag) ?: tag
     if (present) {
         tx.set(
-            RecordType.ENTRY_TAG, ToriId.entryTag(e, t),
-            mapOf("entry_id" to e.wire, "tag_id" to t.wire, "present" to JsonPrimitive(true)), AuthorRank.USER,
+            RecordType.ENTRY_TAG,
+            ToriId.entryTag(e, t),
+            mapOf("entry_id" to e.wire, "tag_id" to t.wire, "present" to JsonPrimitive(true)),
+            AuthorRank.USER,
         )
     } else {
         for (id in tx.sql.ids("SELECT id FROM entry_tag WHERE canonical_entry_id = ? AND canonical_tag_id = ?", e, t)) {
@@ -309,12 +328,10 @@ suspend fun ToriStore.retryEnrichment(entry: ToriId) {
 }
 
 /** Live Entries waiting for enrichment, oldest first. */
-suspend fun StoreReader.pendingEnrichment(): List<ToriId> =
-    sql.ids("SELECT id FROM entry e WHERE $LIVE_ENTRY AND e.enrichment_status = 'pending' ORDER BY e.created_at, e.id")
+suspend fun StoreReader.pendingEnrichment(): List<ToriId> = sql.ids("SELECT id FROM entry e WHERE $LIVE_ENTRY AND e.enrichment_status = 'pending' ORDER BY e.created_at, e.id")
 
 /** Live Entries enrichment gave up on; re-run when a new source appears. */
-suspend fun StoreReader.unavailableEnrichment(): List<ToriId> =
-    sql.ids("SELECT id FROM entry e WHERE $LIVE_ENTRY AND e.enrichment_status = 'unavailable' ORDER BY e.created_at, e.id")
+suspend fun StoreReader.unavailableEnrichment(): List<ToriId> = sql.ids("SELECT id FROM entry e WHERE $LIVE_ENTRY AND e.enrichment_status = 'unavailable' ORDER BY e.created_at, e.id")
 
 // Settings
 
@@ -326,9 +343,11 @@ suspend fun ToriStore.setNewWordsPerDay(n: Int) {
 suspend fun ToriStore.setSchedulerParameters(p: FsrsParameters, paramsId: String) {
     write { tx ->
         tx.set(
-            RecordType.SETTINGS, ToriId.settings,
+            RecordType.SETTINGS,
+            ToriId.settings,
             mapOf(
-                "fsrs_w" to JsonArray(p.w.map(FieldKind::jsonNumber)), "desired_retention" to FieldKind.jsonNumber(p.desiredRetention),
+                "fsrs_w" to JsonArray(p.w.map(FieldKind::jsonNumber)),
+                "desired_retention" to FieldKind.jsonNumber(p.desiredRetention),
                 "params_id" to JsonPrimitive(paramsId),
             ),
             AuthorRank.USER,
@@ -345,20 +364,29 @@ suspend fun ToriStore.setSchedulerParameters(p: FsrsParameters, paramsId: String
 suspend fun ToriStore.commitAnswer(card: ToriId, rating: Rating, reviewedAt: Long, utcOffsetMin: Int, answerMs: Int?): ToriId = write { tx ->
     val sql = tx.sql
     val row = sql.row(
-        "SELECT entry_id, canonical_entry_id, stability, difficulty, last_review_day, due_day, reps, lapses FROM card WHERE id = ?", card,
+        "SELECT entry_id, canonical_entry_id, stability, difficulty, last_review_day, due_day, reps, lapses FROM card WHERE id = ?",
+        card,
     ) ?: throw StoreError.NotFound("card $card")
     val id = tx.newId()
     val device = sql.id("SELECT id FROM device WHERE is_this_device = 1")
     val newest = !sql.bool(
         "SELECT EXISTS (SELECT 1 FROM review_log WHERE canonical_card_id = ? AND (reviewed_at > ? OR (reviewed_at = ? AND id > ?)))",
-        card, reviewedAt, reviewedAt, id,
+        card,
+        reviewedAt,
+        reviewedAt,
+        id,
     )
     tx.set(
-        RecordType.REVIEW_LOG, id,
+        RecordType.REVIEW_LOG,
+        id,
         mapOf(
-            "card_id" to card.wire, "owner_entry_id" to (row.id("entry_id")?.wire ?: JsonNull), "reviewed_at" to reviewedAt.wire(),
-            "utc_offset_min" to utcOffsetMin.wire(), "rating" to rating.value.wire(),
-            "answer_ms" to (answerMs?.let { minOf(it, 600_000).wire() } ?: JsonNull), "device_id" to (device?.wire ?: JsonNull),
+            "card_id" to card.wire,
+            "owner_entry_id" to (row.id("entry_id")?.wire ?: JsonNull),
+            "reviewed_at" to reviewedAt.wire(),
+            "utc_offset_min" to utcOffsetMin.wire(),
+            "rating" to rating.value.wire(),
+            "answer_ms" to (answerMs?.let { minOf(it, 600_000).wire() } ?: JsonNull),
+            "device_id" to (device?.wire ?: JsonNull),
         ),
         AuthorRank.USER,
     )
@@ -367,7 +395,8 @@ suspend fun ToriStore.commitAnswer(card: ToriId, rating: Rating, reviewedAt: Lon
             val last = sql.long(
                 """SELECT rating FROM review_log WHERE canonical_card_id = ? AND rating IS NOT NULL AND id <> ?
                 ORDER BY reviewed_at DESC, id DESC LIMIT 1""",
-                card, id,
+                card,
+                id,
             )?.let { Rating.of(it.toInt()) } ?: Rating.REMEMBERED
             CardState(s, row.double("difficulty")!!, row.int("last_review_day")!!, row.int("due_day")!!, row.int("reps")!!, row.int("lapses")!!, last, null)
         }

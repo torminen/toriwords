@@ -11,8 +11,7 @@ data class HlcTimestamp(
     override fun compareTo(other: HlcTimestamp): Int = compareValuesBy(this, other, { it.ms }, { it.counter }, { it.node })
 
     /** `ms` (12 hex) ‖ `counter` (4 hex) ‖ `node` (16 hex); string order = clock order. */
-    override fun toString(): String =
-        ms.toString(16).padStart(12, '0') + counter.toString(16).padStart(4, '0') + node.toString(16).padStart(16, '0')
+    override fun toString(): String = ms.toString(16).padStart(12, '0') + counter.toString(16).padStart(4, '0') + node.toString(16).padStart(16, '0')
 
     companion object {
         /** Parses the 32-char lowercase hex form; null otherwise. */

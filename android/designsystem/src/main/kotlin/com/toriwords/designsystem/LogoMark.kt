@@ -93,13 +93,25 @@ private fun DrawScope.drawMark(d: LogoDrawing, pose: LogoPose, accent: Color, te
             listOf(0.31f to 0.90f, 0.50f to 0.30f, 0.69f to 0.90f, 0.83f to 0.30f).forEach { (x, y) -> lineTo(side * x, side * y) }
         }
         val t = tan(-pose.grass * PI / 180).toFloat()
-        withTransform({ if (t != 0f) transform(Matrix().apply { values[Matrix.SkewX] = t; values[Matrix.TranslateX] = -t * side * 0.90f }) }) {
+        withTransform({
+            if (t != 0f) {
+                transform(
+                    Matrix().apply {
+                        values[Matrix.SkewX] = t
+                        values[Matrix.TranslateX] = -t * side * 0.90f
+                    },
+                )
+            }
+        }) {
             drawPath(w.trimmed(d.w), accent, style = stroke)
         }
     }
     if (d.stem > 0f) {
         // The gap shares the stem's path and trim, so while the stem grows it cuts the W just ahead of its tip.
-        val stem = Path().apply { moveTo(side * 0.5f, side * 0.90f); lineTo(side * 0.5f, side * TOP) }.trimmed(d.stem)
+        val stem = Path().apply {
+            moveTo(side * 0.5f, side * 0.90f)
+            lineTo(side * 0.5f, side * TOP)
+        }.trimmed(d.stem)
         drawPath(stem, Color.Black, style = Stroke(line * 1.9f, cap = StrokeCap.Round), blendMode = BlendMode.Clear)
         drawPath(stem, text, style = Stroke(line, cap = StrokeCap.Round))
     }

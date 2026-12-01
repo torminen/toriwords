@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.baselineprofile)
 }
 
 android {
@@ -49,6 +50,8 @@ dependencies {
     implementation(libs.work.runtime)
     implementation(libs.lifecycle.process)
     implementation(libs.okhttp)
+    implementation(libs.profileinstaller)
+    baselineProfile(project(":baselineprofile"))
 
     testImplementation(libs.junit4)
     testImplementation(libs.robolectric)
@@ -66,7 +69,8 @@ dependencies {
  * (`ios/Resources/dictionary.sqlite`); without it debug builds use the committed sample and release builds fail.
  */
 abstract class DictionaryAssets : DefaultTask() {
-    @get:InputFile @get:PathSensitive(PathSensitivity.NONE)
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
     abstract val source: RegularFileProperty
 
     @get:OutputDirectory

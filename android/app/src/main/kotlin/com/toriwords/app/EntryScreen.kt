@@ -1,9 +1,5 @@
 package com.toriwords.app
 
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.ui.semantics.contentDescription
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.toriwords.store.NewSense
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -14,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -21,10 +18,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -53,6 +50,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -63,6 +61,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.toriwords.core.CardDirection
 import com.toriwords.core.CardStage
 import com.toriwords.core.Highlight
@@ -71,6 +70,7 @@ import com.toriwords.designsystem.ToriTopBar
 import com.toriwords.store.EntryDetail
 import com.toriwords.store.EntryDraft
 import com.toriwords.store.EntryStatus
+import com.toriwords.store.NewSense
 import com.toriwords.store.TranslationState
 import java.net.URI
 
@@ -101,7 +101,10 @@ fun EntryScreen(vm: EntryViewModel, ui: EntryViewModel.Ui, onBack: () -> Unit) {
             title = { Text(stringResource(R.string.delete_word_title, e.text)) },
             text = { Text(stringResource(R.string.delete_word_body)) },
             confirmButton = {
-                TextButton(onClick = { confirmDelete = false; vm.delete() }) {
+                TextButton(onClick = {
+                    confirmDelete = false
+                    vm.delete()
+                }) {
                     Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
                 }
             },
@@ -131,8 +134,10 @@ private fun StatusMenu(status: EntryStatus, set: (EntryStatus) -> Unit, delete: 
     IconButton(onClick = { expanded = true }) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more)) }
     DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
         @Composable
-        fun item(@StringRes label: Int, action: () -> Unit) =
-            DropdownMenuItem(text = { Text(stringResource(label)) }, onClick = { expanded = false; action() })
+        fun item(@StringRes label: Int, action: () -> Unit) = DropdownMenuItem(text = { Text(stringResource(label)) }, onClick = {
+            expanded = false
+            action()
+        })
         if (status == EntryStatus.ACTIVE) {
             item(R.string.i_already_know_this) { set(EntryStatus.KNOWN) }
             item(R.string.pause) { set(EntryStatus.PAUSED) }
@@ -424,8 +429,22 @@ private fun MeaningsEditor(meanings: List<EntryDraft.Meaning>, change: (List<Ent
                 .graphicsLayer { translationY = if (dragging == i) offset else 0f }
                 .semantics {
                     customActions = buildList {
-                        if (i > 0) add(CustomAccessibilityAction(up) { move(i, i - 1); true })
-                        if (i < meanings.lastIndex) add(CustomAccessibilityAction(down) { move(i, i + 1); true })
+                        if (i > 0) {
+                            add(
+                                CustomAccessibilityAction(up) {
+                                    move(i, i - 1)
+                                    true
+                                },
+                            )
+                        }
+                        if (i < meanings.lastIndex) {
+                            add(
+                                CustomAccessibilityAction(down) {
+                                    move(i, i + 1)
+                                    true
+                                },
+                            )
+                        }
                     }
                 },
             verticalAlignment = Alignment.CenterVertically,
@@ -443,13 +462,22 @@ private fun MeaningsEditor(meanings: List<EntryDraft.Meaning>, change: (List<Ent
                 tint = LocalToriColors.current.textSecondary,
                 modifier = Modifier.padding(12.dp).pointerInput(Unit) {
                     detectVerticalDragGestures(
-                        onDragStart = { dragging = i; offset = 0f },
+                        onDragStart = {
+                            dragging = i
+                            offset = 0f
+                        },
                         onDragEnd = { dragging = null },
                         onDragCancel = { dragging = null },
                     ) { _, dy ->
                         val from = dragging ?: return@detectVerticalDragGestures
                         offset += dy
-                        val to = if (offset > step / 2) from + 1 else if (offset < -step / 2) from - 1 else return@detectVerticalDragGestures
+                        val to = if (offset > step / 2) {
+                            from + 1
+                        } else if (offset < -step / 2) {
+                            from - 1
+                        } else {
+                            return@detectVerticalDragGestures
+                        }
                         if (to !in current.indices) return@detectVerticalDragGestures
                         move(from, to)
                         dragging = to

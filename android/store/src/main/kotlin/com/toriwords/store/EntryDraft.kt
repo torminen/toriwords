@@ -26,8 +26,10 @@ data class EntryDraft(
         val origin: NewSense? = null,
     ) {
         constructor(suggested: NewSense) : this(
-            translation = suggested.translation ?: "", definition = suggested.definition ?: "",
-            partOfSpeech = suggested.partOfSpeech ?: "", origin = suggested,
+            translation = suggested.translation ?: "",
+            definition = suggested.definition ?: "",
+            partOfSpeech = suggested.partOfSpeech ?: "",
+            origin = suggested,
         )
 
         internal val isBlank: Boolean get() = translation.isBlank() && definition.isBlank()
@@ -43,7 +45,9 @@ data class EntryDraft(
     data class Sentence(val context: ToriId? = null, val text: String = "", val source: String? = null)
 
     constructor(e: EntryDetail) : this(
-        e.text, e.ipa ?: "", e.note ?: "",
+        e.text,
+        e.ipa ?: "",
+        e.note ?: "",
         e.senses.map { Meaning(it.id, it.translation ?: "", it.definition ?: "", it.partOfSpeech ?: "") },
         e.contexts.filter { it.sentence != null }.map { Sentence(it.id, it.sentence!!, it.sourceTitle ?: it.sourceUrl) },
         e.tags.map { it.name },

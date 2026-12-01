@@ -173,14 +173,14 @@
     <string name="drive_sync_turn_on">Включить синхронизацию с Google Диском</string>
     <string name="drive_sync_account">Аккаунт Google</string>
     <string name="drive_sync_status">Статус</string>
-    <string name="drive_sync_status_synced">Синхронизировано %1$d мин назад</string>
+    <string name="drive_sync_status_synced">Синхронизировано %1$s</string>
     <string name="drive_sync_status_syncing">Синхронизация…</string>
     <string name="drive_sync_status_waiting">Ожидание сети</string>
     <string name="drive_sync_status_storage_full">Хранилище Google Диска заполнено</string>
     <string name="drive_sync_status_check_time">Проверьте время на устройстве</string>
     <string name="drive_sync_status_drive_deleted">Данные с Google Диска удалены</string>
     <string name="drive_sync_status_access_removed">Доступ к Google Диску отозван</string>
-    <string name="drive_sync_first_download">Загрузка: %1$d из %2$d файлов</string>
+    <string name="drive_sync_first_download">Загрузка ваших слов…</string>
     <string name="drive_sync_sync_now">Синхронизировать</string>
     <string name="drive_sync_back_up_again">Снова сохранить это устройство на Google Диске</string>
     <string name="drive_sync_turn_off">Выключить синхронизацию с Google Диском</string>
@@ -192,7 +192,7 @@
     <string name="drive_sync_delete_body">Слова будут удалены с Google Диска. Другие ваши устройства сохранят свои копии, но перестанут синхронизироваться.</string>
     <string name="drive_sync_delete_confirm">Удалить</string>
     <string name="drive_sync_offline_title">Нет подключения к интернету</string>
-    <string name="drive_sync_offline_body">Подключитесь к интернету, чтобы удалить данные с Google Диска. Ничего не изменилось.</string>
+    <string name="drive_sync_offline_body">Подключитесь к интернету и попробуйте снова. Ничего не изменилось.</string>
     <!-- Dictionary: Add, Entry, related words -->
     <string name="in_vocabulary">✓ В словаре</string>
     <string name="add_meaning_named">Добавить значение %1$s</string>

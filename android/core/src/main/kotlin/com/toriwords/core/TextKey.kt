@@ -48,8 +48,12 @@ object TextKey {
     private val whitespace = setOf(0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x20, 0x85, 0x2028, 0x2029)
 
     private val punctuationTypes = setOf(
-        Character.CONNECTOR_PUNCTUATION, Character.DASH_PUNCTUATION, Character.START_PUNCTUATION,
-        Character.END_PUNCTUATION, Character.INITIAL_QUOTE_PUNCTUATION, Character.FINAL_QUOTE_PUNCTUATION,
+        Character.CONNECTOR_PUNCTUATION,
+        Character.DASH_PUNCTUATION,
+        Character.START_PUNCTUATION,
+        Character.END_PUNCTUATION,
+        Character.INITIAL_QUOTE_PUNCTUATION,
+        Character.FINAL_QUOTE_PUNCTUATION,
         Character.OTHER_PUNCTUATION,
     ).map { it.toInt() }.toSet()
 
@@ -121,7 +125,6 @@ object TextKey {
 /** Natural key of a Source without URL. */
 data class SourceKey(val title: String, val app: String?, val suggested: Boolean) {
     companion object {
-        fun of(title: String?, app: String?, isSuggested: Boolean): SourceKey =
-            SourceKey(TextKey.matchKey(title ?: ""), app, isSuggested)
+        fun of(title: String?, app: String?, isSuggested: Boolean): SourceKey = SourceKey(TextKey.matchKey(title ?: ""), app, isSuggested)
     }
 }

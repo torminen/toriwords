@@ -106,8 +106,7 @@ class DriveFake(private val clock: () -> Long) {
     }
 
     /** A file written by another client (a newer app version, a racing device): stored as-is. */
-    fun put(account: String, name: String, appProperties: Map<String, String>, bytes: ByteArray): DriveFile =
-        add(space(account), name, appProperties, bytes)
+    fun put(account: String, name: String, appProperties: Map<String, String>, bytes: ByteArray): DriveFile = add(space(account), name, appProperties, bytes)
 
     /** "Delete hidden app data" in Drive settings. */
     fun deleteAll(account: String) {
@@ -129,8 +128,7 @@ class DriveFake(private val clock: () -> Long) {
     }
 
     /** Every envelope in every layout-1 record file, unmerged. */
-    fun envelopes(account: String): List<SyncRecord> =
-        files(account).filter { it.file.isRecordFile && it.file.layout == 1 }.flatMap { DriveFormat.Body.decode(it.bytes).records() }
+    fun envelopes(account: String): List<SyncRecord> = files(account).filter { it.file.isRecordFile && it.file.layout == 1 }.flatMap { DriveFormat.Body.decode(it.bytes).records() }
 
     private fun add(s: Space, name: String, appProperties: Map<String, String>, bytes: ByteArray): DriveFile {
         val now = clock()

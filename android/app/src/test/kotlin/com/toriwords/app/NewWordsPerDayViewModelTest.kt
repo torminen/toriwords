@@ -22,6 +22,7 @@ class NewWordsPerDayViewModelTest {
 
     // viewModelScope runs on Main; Robolectric's paused main looper would never run it under runBlocking.
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
     @After fun tearDown() = Dispatchers.resetMain()
 
     private suspend fun NewWordsPerDayViewModel.awaitValue(n: Int) = value.first { it == n }

@@ -14,10 +14,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -35,10 +35,10 @@ class HomeViewModelTest {
     private val vm by lazy { HomeViewModel(s.store, now = { s.ms }, utcOffsetMin = { 0 }) } // after setMain
 
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
     @After fun tearDown() = Dispatchers.resetMain()
 
-    private suspend fun await(p: (HomeUi) -> Boolean): HomeUi =
-        withTimeoutOrNull(5_000) { vm.state.first { it != null && p(it) }!! } ?: throw AssertionError("still ${vm.state.value}")
+    private suspend fun await(p: (HomeUi) -> Boolean): HomeUi = withTimeoutOrNull(5_000) { vm.state.first { it != null && p(it) }!! } ?: throw AssertionError("still ${vm.state.value}")
 
     @Test fun everyDueTodayState() = runBlocking {
         assertTrue(await { it.state == HomeState.EMPTY }.recent.isEmpty())

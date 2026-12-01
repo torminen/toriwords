@@ -47,12 +47,10 @@ class ToriStore private constructor(val database: ToriDatabase, private val cloc
     }
 
     /** A write transaction without clocks or maintenance (sync bookkeeping). */
-    internal suspend fun <T> writeRaw(body: suspend (Sql) -> T): T =
-        database.useWriterConnection { t -> t.immediateTransaction { body(Sql(this)) } }
+    internal suspend fun <T> writeRaw(body: suspend (Sql) -> T): T = database.useWriterConnection { t -> t.immediateTransaction { body(Sql(this)) } }
 
     /** Read-only access for queries, one consistent snapshot. */
-    suspend fun <T> read(body: suspend (StoreReader) -> T): T =
-        database.useReaderConnection { t -> t.deferredTransaction { body(StoreReader(Sql(this))) } }
+    suspend fun <T> read(body: suspend (StoreReader) -> T): T = database.useReaderConnection { t -> t.deferredTransaction { body(StoreReader(Sql(this))) } }
 
     fun close() = database.close()
 
@@ -60,11 +58,9 @@ class ToriStore private constructor(val database: ToriDatabase, private val cloc
         val NEW_WORDS_PER_DAY_RANGE = 0..50
 
         /** `now` returns Unix ms; injectable for tests. */
-        fun open(context: Context, name: String = "user.sqlite", now: () -> Long = System::currentTimeMillis): ToriStore =
-            ToriStore(configure(Room.databaseBuilder<ToriDatabase>(context, name)), now)
+        fun open(context: Context, name: String = "user.sqlite", now: () -> Long = System::currentTimeMillis): ToriStore = ToriStore(configure(Room.databaseBuilder<ToriDatabase>(context, name)), now)
 
-        fun inMemory(context: Context, now: () -> Long = System::currentTimeMillis): ToriStore =
-            ToriStore(configure(Room.inMemoryDatabaseBuilder<ToriDatabase>(context)), now)
+        fun inMemory(context: Context, now: () -> Long = System::currentTimeMillis): ToriStore = ToriStore(configure(Room.inMemoryDatabaseBuilder<ToriDatabase>(context)), now)
 
         private fun configure(b: RoomDatabase.Builder<ToriDatabase>): ToriDatabase = b
             .setDriver(BundledSQLiteDriver())

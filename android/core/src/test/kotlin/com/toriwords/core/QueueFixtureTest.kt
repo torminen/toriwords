@@ -10,15 +10,20 @@ import org.junit.jupiter.params.provider.MethodSource
 class QueueFixtureTest {
     companion object {
         @JvmStatic fun queue() = Fixtures.cases(
-            "scheduler/queue-basic.json", "scheduler/queue-catchup.json", "scheduler/queue-new-answered-today.json",
-            "scheduler/queue-new-limit.json", "scheduler/queue-reshow.json",
+            "scheduler/queue-basic.json",
+            "scheduler/queue-catchup.json",
+            "scheduler/queue-new-answered-today.json",
+            "scheduler/queue-new-limit.json",
+            "scheduler/queue-reshow.json",
         )
 
         fun build(c: FixtureCase, extraNewBatches: Int = 0): DailyQueue {
             val i = c["input"]
             val entries = i["entries"].array.map { e ->
                 QueueEntry(
-                    id(e["id"]), e["createdAt"].long, e["status"].str == "active",
+                    id(e["id"]),
+                    e["createdAt"].long,
+                    e["status"].str == "active",
                     e["cards"].array.map { QueueCard(id(it["id"]), CardDirection.fromWire(it["direction"].str!!)!!) },
                 )
             }
@@ -28,7 +33,8 @@ class QueueFixtureTest {
         }
     }
 
-    @ParameterizedTest(name = "{0}") @MethodSource
+    @ParameterizedTest(name = "{0}")
+    @MethodSource
     fun queue(c: FixtureCase) {
         val q = build(c)
         val e = c["expected"]

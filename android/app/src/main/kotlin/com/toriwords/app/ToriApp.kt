@@ -4,9 +4,9 @@ import android.app.Application
 import android.content.ComponentCallbacks2
 import android.os.Build
 import android.util.Log
-import com.toriwords.dictionary.BundledDictionary
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
+import com.toriwords.dictionary.BundledDictionary
 import com.toriwords.enrichment.EnrichmentOrchestrator
 import com.toriwords.enrichment.MlKitTranslator
 import com.toriwords.enrichment.TtsPlayer
@@ -100,6 +100,5 @@ class ToriApp : Application() {
         if (level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) translator?.let { appScope.launch { it.close() } }
     }
 
-    private fun appVersion(): String =
-        runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull() ?: "0"
+    private fun appVersion(): String = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull() ?: "0"
 }

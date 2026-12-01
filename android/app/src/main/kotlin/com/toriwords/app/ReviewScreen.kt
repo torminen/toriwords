@@ -37,8 +37,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -79,7 +79,10 @@ private const val GRADE_DEGREES = 10f
  */
 @Composable
 fun ReviewScreen(vm: ReviewViewModel, ui: ReviewViewModel.Ui, onClose: () -> Unit, onEdit: (String) -> Unit, onAddWord: () -> Unit) {
-    val close = { vm.close(); onClose() }
+    val close = {
+        vm.close()
+        onClose()
+    }
     BackHandler(onBack = close)
     SpeechLifecycle()
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp).padding(bottom = 16.dp)) {
@@ -90,12 +93,18 @@ fun ReviewScreen(vm: ReviewViewModel, ui: ReviewViewModel.Ui, onClose: () -> Uni
             is ReviewViewModel.Screen.AllDone -> Finished(
                 stringResource(R.string.all_done_today),
                 stringResource(R.string.session_summary, s.summary.reviewed, s.summary.remembered, s.summary.newWords),
-                s.nextDueInDays, s.canLearnMore, vm::learnMore, close,
+                s.nextDueInDays,
+                s.canLearnMore,
+                vm::learnMore,
+                close,
             )
             is ReviewViewModel.Screen.PracticeDone -> Finished(
                 stringResource(R.string.practice_done),
                 stringResource(R.string.practice_summary, s.summary.reviewed, s.summary.remembered),
-                null, false, {}, close,
+                null,
+                false,
+                {},
+                close,
             )
             is ReviewViewModel.Screen.NothingDue ->
                 Finished(stringResource(R.string.nothing_to_review_today), null, s.nextDueInDays, s.canLearnMore, vm::learnMore, close)
@@ -105,7 +114,10 @@ fun ReviewScreen(vm: ReviewViewModel, ui: ReviewViewModel.Ui, onClose: () -> Uni
                 verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
             ) {
                 Text(stringResource(R.string.add_words_to_start), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-                Button(onClick = { vm.close(); onAddWord() }) { Text(stringResource(R.string.add_a_word)) }
+                Button(onClick = {
+                    vm.close()
+                    onAddWord()
+                }) { Text(stringResource(R.string.add_a_word)) }
             }
         }
     }
@@ -158,7 +170,10 @@ private fun CardMenu(vm: ReviewViewModel, word: String, edit: () -> Unit) {
             R.string.pause to { vm.setStatus(EntryStatus.PAUSED) },
             R.string.delete to { confirmDelete = true },
         ).forEach { (label, action) ->
-            DropdownMenuItem(text = { Text(stringResource(label)) }, onClick = { expanded = false; action() })
+            DropdownMenuItem(text = { Text(stringResource(label)) }, onClick = {
+                expanded = false
+                action()
+            })
         }
     }
     if (confirmDelete) {
@@ -167,7 +182,10 @@ private fun CardMenu(vm: ReviewViewModel, word: String, edit: () -> Unit) {
             title = { Text(stringResource(R.string.delete_word_title, word)) },
             text = { Text(stringResource(R.string.delete_word_body)) },
             confirmButton = {
-                TextButton(onClick = { confirmDelete = false; vm.delete() }) {
+                TextButton(onClick = {
+                    confirmDelete = false
+                    vm.delete()
+                }) {
                     Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
                 }
             },
@@ -230,7 +248,10 @@ private fun androidx.compose.foundation.layout.ColumnScope.CardSession(
                 // grades exactly when armed, so it always matches the last tick felt (architecture.md §9.2).
                 var armed = false
                 detectHorizontalDragGestures(
-                    onDragStart = { tracker.resetTracking(); armed = false },
+                    onDragStart = {
+                        tracker.resetTracking()
+                        armed = false
+                    },
                     onDragEnd = {
                         val degrees = x.value / pxPerDegree
                         when {
@@ -259,12 +280,18 @@ private fun androidx.compose.foundation.layout.ColumnScope.CardSession(
             shadowElevation = 2.dp,
             modifier = Modifier
                 .fillMaxSize()
-                .graphicsLayer { rotationY = rotation; cameraDistance = 12f * density }
+                .graphicsLayer {
+                    rotationY = rotation
+                    cameraDistance = 12f * density
+                }
                 .clickable(enabled = !flipped, onClickLabel = tapToShow, onClick = onFlip),
         ) {
             // Past 90° the back faces the user; turn it so it doesn't read mirrored.
-            if (rotation <= 90f) CardFront(content)
-            else Box(Modifier.graphicsLayer { rotationY = 180f }) { CardBack(content) }
+            if (rotation <= 90f) {
+                CardFront(content)
+            } else {
+                Box(Modifier.graphicsLayer { rotationY = 180f }) { CardBack(content) }
+            }
         }
         val degrees = x.value / pxPerDegree
         SwipeLabel(stringResource(R.string.remembered_arrow), c.successFill, c.success, degrees, Modifier.align(Alignment.TopStart))
@@ -297,8 +324,14 @@ private fun SwipeLabel(text: String, fill: Color, ink: Color, degrees: Float, mo
     val progress = (degrees / GRADE_DEGREES).coerceIn(0f, 1f)
     if (progress == 0f) return
     ToriBadge(
-        text, fill, ink,
-        modifier.padding(16.dp).graphicsLayer { alpha = progress; scaleX = 0.7f + 0.3f * progress; scaleY = scaleX },
+        text,
+        fill,
+        ink,
+        modifier.padding(16.dp).graphicsLayer {
+            alpha = progress
+            scaleX = 0.7f + 0.3f * progress
+            scaleY = scaleX
+        },
     )
 }
 

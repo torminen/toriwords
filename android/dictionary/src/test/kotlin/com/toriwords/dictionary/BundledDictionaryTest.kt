@@ -147,7 +147,12 @@ class BundledDictionaryTest {
                 "CREATE TABLE translation_ru (id INTEGER PRIMARY KEY, headword_id INTEGER NOT NULL, sense_id INTEGER, " +
                     "text TEXT NOT NULL, text_folded TEXT NOT NULL, origin TEXT NOT NULL, rank INTEGER NOT NULL)",
             )
-            if (version != null) prepare("INSERT INTO meta VALUES ('dictionary_version', ?)").use { it.bindText(1, version); it.step() }
+            if (version != null) {
+                prepare("INSERT INTO meta VALUES ('dictionary_version', ?)").use {
+                    it.bindText(1, version)
+                    it.step()
+                }
+            }
             keys.forEachIndexed { i, k ->
                 prepare("INSERT INTO headword VALUES (?, ?, ?, 'noun', NULL, NULL, 0)").use {
                     it.bindLong(1, i + 1L)

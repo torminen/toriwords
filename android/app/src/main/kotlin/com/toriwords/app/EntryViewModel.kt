@@ -94,8 +94,11 @@ class EntryViewModel(
         loaded = true
         _ui.update {
             val today = DayModel.dayNumber(t, localOffsetMin(t))
-            if (!first) it.copy(detail = detail, today = today)
-            else it.copy(detail = detail, today = today, checkBanner = detail.needsCheck, draft = if (editOnly) EntryDraft(detail) else null)
+            if (!first) {
+                it.copy(detail = detail, today = today)
+            } else {
+                it.copy(detail = detail, today = today, checkBanner = detail.needsCheck, draft = if (editOnly) EntryDraft(detail) else null)
+            }
         }
         if (detail.text != suggestedFor) {
             suggestedFor = detail.text

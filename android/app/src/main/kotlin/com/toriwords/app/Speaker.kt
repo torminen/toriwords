@@ -84,7 +84,10 @@ private fun NoVoiceDialog(noEngine: Boolean, dismiss: () -> Unit) {
         text = { Text(stringResource(if (noEngine) R.string.no_tts_engine_body else R.string.no_english_voice_body)) },
         confirmButton = {
             if (canInstall) {
-                TextButton(onClick = { dismiss(); context.startActivity(install.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }) {
+                TextButton(onClick = {
+                    dismiss()
+                    context.startActivity(install.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }) {
                     Text(stringResource(R.string.install_voice_data))
                 }
             } else {

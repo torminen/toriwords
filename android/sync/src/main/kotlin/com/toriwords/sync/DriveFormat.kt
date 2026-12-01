@@ -47,7 +47,8 @@ object DriveFormat {
     }
 
     fun generation(uuid: String): Upload = Upload(
-        GENERATION_NAME, mapOf("layout" to "$LAYOUT", "kind" to GENERATION, "generation" to uuid),
+        GENERATION_NAME,
+        mapOf("layout" to "$LAYOUT", "kind" to GENERATION, "generation" to uuid),
         WireJson.json.encodeToString(JsonObject.serializer(), buildJsonObject { put("generation", uuid) }).toByteArray(),
     )
 
@@ -111,7 +112,12 @@ object DriveFormat {
     }
 
     private fun props(kind: String, generation: String, deviceId: String, numberKey: String, number: String, part: Int) = mapOf(
-        "layout" to "$LAYOUT", "generation" to generation, "kind" to kind, "deviceId" to deviceId, numberKey to number, "part" to "$part",
+        "layout" to "$LAYOUT",
+        "generation" to generation,
+        "kind" to kind,
+        "deviceId" to deviceId,
+        numberKey to number,
+        "part" to "$part",
     )
 
     private fun body(props: Map<String, String>, parts: Int, covers: List<Cover>?, records: List<JsonElement>) = buildJsonObject {
@@ -124,7 +130,17 @@ object DriveFormat {
         put("part", props.getValue("part").toInt())
         put("parts", parts)
         if (covers != null) {
-            put("covers", JsonArray(covers.map { buildJsonObject { put("fileId", it.fileId); put("name", it.name) } }))
+            put(
+                "covers",
+                JsonArray(
+                    covers.map {
+                        buildJsonObject {
+                            put("fileId", it.fileId)
+                            put("name", it.name)
+                        }
+                    },
+                ),
+            )
         }
         put("records", JsonArray(records))
     }

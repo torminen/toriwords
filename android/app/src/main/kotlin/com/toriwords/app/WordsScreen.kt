@@ -125,7 +125,8 @@ fun WordsScreen(vm: WordsViewModel, query: WordsQuery, rows: List<WordRow>?, onB
                         WordsQuery.Sort.ALPHABETICAL -> R.plurals.words_count_az
                         WordsQuery.Sort.NEXT_DUE -> R.plurals.words_count_next_due
                     },
-                    rows.size, rows.size,
+                    rows.size,
+                    rows.size,
                 ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -143,8 +144,14 @@ fun WordsScreen(vm: WordsViewModel, query: WordsQuery, rows: List<WordRow>?, onB
                         open = openRow == row.id,
                         onOpen = { openRow = if (it) row.id else null },
                         onTap = { if (openRow != null) openRow = null else push(Route.Entry(row.id.toString())) },
-                        onStatus = { openRow = null; vm.setStatus(row, it) },
-                        onDelete = { openRow = null; confirmDelete = row },
+                        onStatus = {
+                            openRow = null
+                            vm.setStatus(row, it)
+                        },
+                        onDelete = {
+                            openRow = null
+                            confirmDelete = row
+                        },
                     )
                 }
             }
@@ -156,7 +163,10 @@ fun WordsScreen(vm: WordsViewModel, query: WordsQuery, rows: List<WordRow>?, onB
             title = { Text(stringResource(R.string.delete_word_title, row.text)) },
             text = { Text(stringResource(R.string.delete_word_body)) },
             confirmButton = {
-                TextButton(onClick = { confirmDelete = null; vm.delete(row) }) {
+                TextButton(onClick = {
+                    confirmDelete = null
+                    vm.delete(row)
+                }) {
                     Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
                 }
             },
@@ -178,7 +188,10 @@ private fun SortMenu(sort: WordsQuery.Sort, onSort: (WordsQuery.Sort) -> Unit) {
             DropdownMenuItem(
                 text = { Text(stringResource(label)) },
                 leadingIcon = { RadioButton(selected = s == sort, onClick = null) },
-                onClick = { expanded = false; onSort(s) },
+                onClick = {
+                    expanded = false
+                    onSort(s)
+                },
             )
         }
     }
@@ -252,7 +265,14 @@ private fun SwipeRow(
                     )
                 }
                 .clickable(onClick = onTap)
-                .semantics { customActions = actions.map { a -> CustomAccessibilityAction(a.label) { a.run(); true } } }
+                .semantics {
+                    customActions = actions.map { a ->
+                        CustomAccessibilityAction(a.label) {
+                            a.run()
+                            true
+                        }
+                    }
+                }
                 .heightIn(min = 56.dp)
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,

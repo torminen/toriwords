@@ -4,6 +4,7 @@ import android.content.Intent
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.Configuration
@@ -33,7 +34,7 @@ class CaptureActivityTest {
         ActivityScenario.launch<CaptureActivity>(intent).use { scenario ->
             compose.onNodeWithText("Tap the word to save").assertExists()
             compose.onNodeWithText("hang").performClick()
-            compose.onNodeWithText("Save").performClick()
+            compose.onNodeWithText("Save").performScrollTo().performClick()
             compose.waitUntil(5_000) { runBlocking { app.store.read { it.sql.long("SELECT count(*) FROM entry") } } == 1L }
             val row = runBlocking {
                 app.store.read { it.sql.rows("SELECT e.text, c.sentence FROM entry e JOIN context c ON c.entry_id = e.id").single() }

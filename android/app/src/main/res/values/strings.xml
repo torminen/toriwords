@@ -282,4 +282,7 @@
         <item quantity="one">Show %d word</item>
         <item quantity="other">Show %d words</item>
     </plurals>
+    <string name="save_adds_sentence_and_source">Save adds this sentence and source.</string>
+    <string name="in_this_sentence">In this sentence: %1$s</string>
+    <string name="machine_translation">Machine translation</string>
 </resources>

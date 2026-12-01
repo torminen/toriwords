@@ -142,7 +142,7 @@ The mark and the name in the Home top app bar are one decorative tap target. A t
   2. **Save as** / **Phrases** offers, as in the Add preview.
   3. **Already in your vocabulary** (with "Save adds this sentence and source."), or the known/paused banner with **Resume learning**.
   4. **Translation:** checkbox variants (dictionary, then Machine translation) and "Translation (optional)". With nothing to pick, the footer reads "Without a translation the word is saved as "Translation pending"."
-  5. **Source:** "Source title", prefilled. For a text selection: the source app's name when Android reports it, otherwise empty. For Share with a link: "<app> · <domain>" or the page title. The last value is offered again for 30 minutes.
+  5. **Source:** "Source title", prefilled with the shared page title, else the last value (offered again for 30 minutes), else for a text selection the source app's name when Android reports it, otherwise empty. For Share with a link, "<app> · <domain>" (or the domain) shows under the field.
   6. **Tags** (collapsed; the last used tags are offered for 30 minutes).
   7. A full-width filled **Save**.
 - **Keyboard:** for a short selection the sheet opens without the keyboard. For a link-only share, the word field is focused with the keyboard up, and Save is disabled until a word is typed.

@@ -4,18 +4,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.toriwords.core.Capture
 import com.toriwords.core.TextKey
-import com.toriwords.core.ToriId
 import com.toriwords.dictionary.BundledDictionary
-import com.toriwords.dictionary.Variant
 import com.toriwords.store.CaptureInput
-import com.toriwords.store.EntryStatus
 import com.toriwords.store.NewSense
 import com.toriwords.store.SourceInput
 import com.toriwords.store.ToriStore
 import com.toriwords.store.TranslationState
 import com.toriwords.store.capture
-import com.toriwords.store.entry
-import com.toriwords.store.entryId
 import com.toriwords.store.vocabularyMatches
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
@@ -37,18 +32,9 @@ class AddViewModel(
     private val fillPending: () -> Unit = {},
     private val now: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
-    /** The saved Entry with the same key (it may be known or paused). */
-    data class Existing(val id: ToriId, val status: EntryStatus)
-
-    /** A translation row: a dictionary variant, or a meaning the saved Entry already has (checked, disabled). */
-    data class Choice(val sense: NewSense, val checked: Boolean, val existing: Boolean = false)
-
-    /** "Save as": the base form (preselected) or the typed inflected form. */
-    data class Forms(val base: String, val typed: String)
-
     data class Preview(
         val term: String,
-        val existing: Existing? = null,
+        val existing: PreviewLookup.Existing? = null,
         /** The own translation and definition (a user Sense). */
         val translation: String = "",
         val definition: String = "",
@@ -59,10 +45,10 @@ class AddViewModel(
         val resume: Boolean = false,
         /** Until the dictionary and the saved Entry are read. */
         val loading: Boolean = true,
-        val choices: List<Choice> = emptyList(),
+        val choices: List<PreviewLookup.Choice> = emptyList(),
         val ipa: String? = null,
         val partOfSpeech: String? = null,
-        val forms: Forms? = null,
+        val forms: PreviewLookup.Forms? = null,
         /** Dictionary phrases contained in the typed multi-word term; `phraseOf` is that term while one is picked. */
         val phrases: List<String> = emptyList(),
         val phraseOf: String? = null,
@@ -91,6 +77,7 @@ class AddViewModel(
     val related = RelatedWords(store, dictionary, viewModelScope, now)
     private var typing: Job? = null
     private var loading: Job? = null
+    private val lookup = PreviewLookup(store, dictionary)
 
     init {
         if (initialText.isNotEmpty()) onText(initialText)
@@ -154,12 +141,9 @@ class AddViewModel(
         _ui.update { it.copy(preview = Preview(word, sentence = sentence)) }
         loading?.cancel()
         loading = viewModelScope.launch {
-            val (base, phrases) = dictionary.query(null to emptyList<String>()) { d ->
-                val r = d.resolve(word)
-                r.baseForms.firstOrNull()?.headword?.text?.takeIf { TextKey.matchKey(it) != r.key } to r.containedPhrases.map { it.text }
-            }
-            _ui.update { u -> u.copy(preview = u.preview?.copy(forms = base?.let { Forms(it, word) }, phrases = phrases)) }
-            load(base ?: word)
+            val offers = lookup.offers(word)
+            _ui.update { u -> u.copy(preview = u.preview?.copy(forms = offers.forms, phrases = offers.phrases)) }
+            load(offers.forms?.base ?: word)
         }
     }
 
@@ -181,33 +165,17 @@ class AddViewModel(
 
     private suspend fun load(term: String) {
         _ui.update { u -> u.copy(preview = u.preview?.copy(term = term, loading = true)) }
-        val saved = store.read { r -> r.entryId(matching = term)?.let { r.entry(it) } }
-        val found = dictionary.query(Found()) { d ->
-            val hws = d.headwords(TextKey.matchKey(term))
-            Found(Variant.of(hws).map { it.newSense(d.version) }, hws.firstOrNull()?.ipa, hws.firstOrNull()?.partOfSpeech)
-        }
-        // Existing meanings first (checked, disabled); the first new variant is preselected only for a new word.
-        val have = saved?.senses.orEmpty().mapNotNull { it.translation }.distinctBy(TextKey::translationKey)
-        val fresh = found.variants.notIn(have)
-        val choices = have.map { Choice(NewSense(it), checked = true, existing = true) } +
-            fresh.mapIndexed { i, s -> Choice(s, checked = saved == null && i == 0) }
+        val l = lookup.load(term)
         _ui.update { u ->
             u.copy(
                 preview = u.preview?.copy(
-                    existing = saved?.let { Existing(it.id, it.status) },
-                    resume = false,
-                    loading = false,
-                    choices = choices,
-                    ipa = saved?.ipa ?: found.ipa,
-                    partOfSpeech = found.partOfSpeech,
+                    existing = l.existing, resume = false, loading = false, choices = l.choices, ipa = l.ipa, partOfSpeech = l.partOfSpeech,
                 ),
             )
         }
     }
 
-    private data class Found(val variants: List<NewSense> = emptyList(), val ipa: String? = null, val partOfSpeech: String? = null)
-
-    fun toggle(choice: Choice) {
+    fun toggle(choice: PreviewLookup.Choice) {
         if (choice.existing) return
         _ui.update { u -> u.copy(preview = u.preview?.let { p -> p.copy(choices = p.choices.map { if (it == choice) it.copy(checked = !it.checked) else it }) }) }
     }

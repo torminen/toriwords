@@ -428,10 +428,12 @@ Restoring the same file twice changes nothing.
 
 `res/xml/data_extraction_rules.xml`:
 
-| Section | Include | Exclude |
-|---|---|---|
-| `cloud-backup` | `database/user.sqlite`, `database/user.sqlite-wal`; `file/datastore/device_settings.preferences_pb` | everything under `no_backup/` (implicit), `file/datastore/capture_sticky.preferences_pb`, `cache/` |
-| `device-transfer` | same as cloud | same as cloud, **plus** an explicit exclude of `no_backup/device-marker` |
+| Section | Include |
+|---|---|
+| `cloud-backup` | `database/user.sqlite`, `database/user.sqlite-wal`; `file/datastore/device_settings.preferences_pb` |
+| `device-transfer` | same as cloud |
+
+Both sections are include-lists, so everything else is left out: `no_backup/` (including `device-marker`), `file/datastore/capture_sticky.preferences_pb`, `cache/`. There are no `<exclude>` entries: lint (`FullBackupContent`) rejects an exclude outside the included paths.
 
 - `user.sqlite` is backed up as is (checkpointed on `ON_STOP`, [architecture.md](architecture.md#6-files-on-the-device)).
 - Android's Auto Backup quota is **25 MB per app**. Above it, cloud backup silently stops. This is accepted for v1; a smaller backup copy is a later item.

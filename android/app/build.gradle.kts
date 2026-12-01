@@ -50,6 +50,8 @@ dependencies {
     implementation(libs.work.runtime)
     implementation(libs.glance.appwidget)
     implementation(libs.glance.material3)
+    implementation(libs.datastore.preferences)
+    implementation(libs.kotlinx.serialization.json)
     implementation(libs.lifecycle.process)
     implementation(libs.okhttp)
     implementation(libs.profileinstaller)

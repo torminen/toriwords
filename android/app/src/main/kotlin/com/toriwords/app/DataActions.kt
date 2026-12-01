@@ -150,8 +150,9 @@ class DataActions(
             } catch (_: Exception) {
                 RestoreResult.Failed
             }
-            _restoreResult.value = result
+            // Not restoring before the result shows: a restore started from the result alert must not be ignored.
             _restoring.value = false
+            _restoreResult.value = result
         }
     }
 

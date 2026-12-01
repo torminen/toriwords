@@ -21,6 +21,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -34,6 +35,11 @@ class OpenReviewTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val reviewText = "Add words to start reviewing" // empty vocabulary: Review's "nothing added" state
     private val homeText = "Build your vocabulary"
+
+    /** No launch overlay over the screens under test. */
+    @Before fun skipLaunchOverlay() {
+        (context as ToriApp).launchPlayed = true
+    }
 
     private fun back(scenario: ActivityScenario<MainActivity>) {
         scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }

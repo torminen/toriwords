@@ -49,6 +49,7 @@ class ReviewBackgroundTest {
             app.ready.await()
             listOf("run", "walk").forEach { app.store.capture(CaptureInput(it, T0, senses = listOf(NewSense("перевод $it", null)))) }
         }
+        app.launchPlayed = true // no launch overlay over Home
         scenario = ActivityScenario.launch(MainActivity::class.java)
     }
 

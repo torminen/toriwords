@@ -256,7 +256,6 @@
     <string name="widget_description">Карточки на сегодня.</string>
     <string name="widget_next_review_date">Следующее повторение: %1$s</string>
     <string name="widget_open_app">Откройте ToriWords</string>
-    <string name="widget_tap_to_start">Нажмите, чтобы начать</string>
     <string name="widget_hint_title">Добавьте виджет ToriWords</string>
     <string name="widget_hint_text">Карточки на сегодня — прямо на главном экране: нажмите и удерживайте пустое место, выберите «Виджеты» и найдите ToriWords.</string>
     <string name="add_widget">Добавить виджет</string>

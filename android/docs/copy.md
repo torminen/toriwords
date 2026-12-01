@@ -296,7 +296,6 @@ The widget also uses the shared strings "{n} to review", "{n} new", "{n} to revi
 | Cards to review today. | Карточки на сегодня. |  |
 | Next review: {date} | Следующее повторение: {date} |  |
 | Open ToriWords | Откройте ToriWords |  |
-| Tap to start reviewing | Нажмите, чтобы начать |  |
 | to review | повторить |  |
 
 ## 4. Capture sheet strings

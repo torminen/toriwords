@@ -730,10 +730,9 @@ Settings are short; the defaults are meant to be right. The review-day start (04
 - **When it does not appear.** No notification on a day with nothing due, or once everything due today is done. If the reminder is showing and the user then finishes today's queue in the app, it is removed. No push server.
 
 **Widget**
-- **Home-screen widget**, resizable (2×1 and 2×2 cells). **Android difference:** there is no lock-screen widget on Android.
+- **Home-screen widget**, one size (2×1 cells, stretches only in width). **Android difference:** there is no lock-screen widget on Android, and no larger size.
 - **Content:**
-  - **"12 to review · 5 new"** (a zero part is left out);
-  - the larger size adds **"Tap to start reviewing"**;
+  - **"12 to review"** and **"5 new"** on two lines (a zero part is left out);
   - nothing due today: **"Next review: tomorrow"**, or the date ("Next review: Mon, 30 Nov"); never a time;
   - **"Open ToriWords"** when nothing is scheduled, when no word is reviewable or there are no words, when it was placed before the app was ever opened, or when it has not updated for 7 days.
 - Tapping it opens Review (or the app, for "Open ToriWords").

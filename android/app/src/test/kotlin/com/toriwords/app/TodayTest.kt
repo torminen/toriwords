@@ -160,5 +160,4 @@ class TodayTest {
         assertTrue(settings.claimReminderOffer())
         assertFalse(settings.claimReminderOffer())
     }
-
 }

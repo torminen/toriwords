@@ -35,8 +35,11 @@ class WidgetTest {
     }
 
     private fun snap(vararg totals: Pair<Int, Int>, home: HomeState = HomeState.DUE, at: Long = noon) = WidgetSnapshot(
-        at, 0, totals.mapIndexed { k, (r, n) -> WidgetSnapshot.Day(day + k, r, n) },
-        totals.indexOfFirst { it.first + it.second > 0 }.takeIf { it >= 0 }?.let { day + it }, home,
+        at,
+        0,
+        totals.mapIndexed { k, (r, n) -> WidgetSnapshot.Day(day + k, r, n) },
+        totals.indexOfFirst { it.first + it.second > 0 }.takeIf { it >= 0 }?.let { day + it },
+        home,
     )
 
     @Test
@@ -53,8 +56,7 @@ class WidgetTest {
         assertEquals(WidgetDisplay.OpenApp, WidgetDisplay.of(snap(12 to 0), noon + WidgetDisplay.STALE_AFTER_MS + 1, 0))
     }
 
-    private fun ms(zone: ZoneId, y: Int, m: Int, d: Int, h: Int, min: Int = 0) =
-        LocalDateTime.of(y, m, d, h, min).atZone(zone).toInstant().toEpochMilli()
+    private fun ms(zone: ZoneId, y: Int, m: Int, d: Int, h: Int, min: Int = 0) = LocalDateTime.of(y, m, d, h, min).atZone(zone).toInstant().toEpochMilli()
 
     @Test
     fun nextBoundaryAcrossDst() {

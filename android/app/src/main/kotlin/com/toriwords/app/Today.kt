@@ -159,7 +159,10 @@ class Reminders(private val context: Context) {
         if (!notificationsAllowed()) return
         ensureChannel()
         val open = PendingIntent.getActivity(
-            context, 0, MainActivity.openReviewIntent(context), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            context,
+            0,
+            MainActivity.openReviewIntent(context),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val n = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_tori)

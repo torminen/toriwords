@@ -29,8 +29,8 @@ import androidx.glance.text.TextStyle
 import com.toriwords.core.WidgetDisplay
 import com.toriwords.designsystem.ToriColors
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 /** Home-screen due-count widget (product.md §5.14, ui.md §4.12). Reads only the snapshot file, never the database. */
 class TodayWidget : GlanceAppWidget() {

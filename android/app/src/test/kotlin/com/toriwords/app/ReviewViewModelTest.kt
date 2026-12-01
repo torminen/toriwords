@@ -46,12 +46,16 @@ class ReviewViewModelTest {
     /** The device's one-time reminder offer flag. */
     private var offerShown = false
 
-    private suspend fun open(practice: Boolean = false): ReviewViewModel =
-        ReviewViewModel(
-            s.store, deletion, CoroutineScope(Dispatchers.Default), practice, now = { s.ms }, utcOffsetMin = { 0 },
-            claimReminderOffer = { !offerShown.also { offerShown = true } },
-        )
-            .also { vm -> vm.ui.first { it.screen !is ReviewViewModel.Screen.Loading } }
+    private suspend fun open(practice: Boolean = false): ReviewViewModel = ReviewViewModel(
+        s.store,
+        deletion,
+        CoroutineScope(Dispatchers.Default),
+        practice,
+        now = { s.ms },
+        utcOffsetMin = { 0 },
+        claimReminderOffer = { !offerShown.also { offerShown = true } },
+    )
+        .also { vm -> vm.ui.first { it.screen !is ReviewViewModel.Screen.Loading } }
 
     private val ReviewViewModel.card: ReviewSession.Card get() = (ui.value.screen as ReviewViewModel.Screen.Card).content.card
 

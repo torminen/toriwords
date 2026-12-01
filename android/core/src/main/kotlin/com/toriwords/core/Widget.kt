@@ -35,13 +35,20 @@ data class WidgetSnapshot(
         put("format", FORMAT)
         put("generatedAt", generatedAt)
         put("utcOffsetMin", utcOffsetMin)
-        put("days", buildJsonArray {
-            for (d in days) add(buildJsonObject {
-                put("day", d.day)
-                put("dueReviews", d.dueReviews)
-                put("newAvailable", d.newAvailable)
-            })
-        })
+        put(
+            "days",
+            buildJsonArray {
+                for (d in days) {
+                    add(
+                        buildJsonObject {
+                            put("day", d.day)
+                            put("dueReviews", d.dueReviews)
+                            put("newAvailable", d.newAvailable)
+                        },
+                    )
+                }
+            },
+        )
         put("nextDueDay", nextDueDay)
         put("homeState", WIRE.getValue(homeState))
     }.toString()
@@ -49,8 +56,11 @@ data class WidgetSnapshot(
     companion object {
         const val FORMAT = 1
         private val WIRE = mapOf(
-            HomeState.DUE to "due", HomeState.ALL_DONE to "allDone", HomeState.NOTHING_DUE to "nothingDue",
-            HomeState.NONE_REVIEWABLE to "noneReviewable", HomeState.EMPTY to "empty",
+            HomeState.DUE to "due",
+            HomeState.ALL_DONE to "allDone",
+            HomeState.NOTHING_DUE to "nothingDue",
+            HomeState.NONE_REVIEWABLE to "noneReviewable",
+            HomeState.EMPTY to "empty",
         )
 
         /** Today and the next 6 days; day T+k (k ≥ 1) applies the queue rules assuming no further answers. */
@@ -127,8 +137,7 @@ object Alarms {
     fun nextDayBoundary(now: Long, zone: ZoneId): Long = nextLocal(now, zone, DAY_START)
 
     /** The first occurrence of `minutes` after local midnight strictly after [now]. */
-    fun nextReminderAt(now: Long, minutes: Int, zone: ZoneId): Long =
-        nextLocal(now, zone, LocalTime.of(minutes / 60, minutes % 60))
+    fun nextReminderAt(now: Long, minutes: Int, zone: ZoneId): Long = nextLocal(now, zone, LocalTime.of(minutes / 60, minutes % 60))
 
     /** Calendar date of a review day (days start at 04:00): `day` is also the local date it starts on (epoch days). */
     fun reviewDayDate(day: Int): java.time.LocalDate = java.time.LocalDate.ofEpochDay(day.toLong())

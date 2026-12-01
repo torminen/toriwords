@@ -11,12 +11,12 @@ import android.text.format.DateFormat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -162,7 +162,12 @@ fun RemindersSection(vm: RemindersViewModel, onWidget: () -> Unit) {
         }
     }
     ListItem(headlineContent = { Text(stringResource(R.string.widget)) }, modifier = Modifier.clickable(onClick = onWidget))
-    if (picking) ReminderTimeDialog(ui.minutes, onConfirm = { vm.setMinutes(it); picking = false }, onDismiss = { picking = false })
+    if (picking) {
+        ReminderTimeDialog(ui.minutes, onConfirm = {
+            vm.setMinutes(it)
+            picking = false
+        }, onDismiss = { picking = false })
+    }
 }
 
 /**
@@ -185,11 +190,19 @@ fun ReminderOfferSheet(onTurnOn: (minutes: Int) -> Unit, onDismiss: () -> Unit) 
                 modifier = Modifier.clickable { picking = true },
             )
             Text(stringResource(R.string.reminder_arrives_around), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Button(onClick = { onTurnOn(minutes); onDismiss() }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.turn_on_reminder)) }
+            Button(onClick = {
+                onTurnOn(minutes)
+                onDismiss()
+            }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.turn_on_reminder)) }
             TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.not_now)) }
         }
     }
-    if (picking) ReminderTimeDialog(minutes, onConfirm = { minutes = it; picking = false }, onDismiss = { picking = false })
+    if (picking) {
+        ReminderTimeDialog(minutes, onConfirm = {
+            minutes = it
+            picking = false
+        }, onDismiss = { picking = false })
+    }
 }
 
 /** Whether the Add screen shows the widget hint after a save. */
@@ -201,6 +214,7 @@ class WidgetHintState(private val context: Context) {
         private set
     var pinSupported by mutableStateOf(false)
         private set
+
     /** The launcher refused a request: no button for the rest of this visit. */
     var refused by mutableStateOf(false)
         private set
@@ -239,7 +253,15 @@ fun WidgetHint(state: WidgetHintState, onNotNow: (() -> Unit)?) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.widget_hint_title), style = MaterialTheme.typography.titleMedium)
             if (state.showAddButton) {
-                Button(onClick = state::requestPin, modifier = Modifier.semantics { onClick(label = a11y) { state.requestPin(); true } }) {
+                Button(
+                    onClick = state::requestPin,
+                    modifier = Modifier.semantics {
+                        onClick(label = a11y) {
+                            state.requestPin()
+                            true
+                        }
+                    },
+                ) {
                     Text(stringResource(R.string.add_widget))
                 }
             }

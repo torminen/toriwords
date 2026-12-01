@@ -1,8 +1,5 @@
 package com.toriwords.app
 
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import com.toriwords.store.DeviceSettings
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -42,6 +39,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -69,6 +67,7 @@ import com.toriwords.core.Rating
 import com.toriwords.designsystem.Haptics
 import com.toriwords.designsystem.LocalToriColors
 import com.toriwords.designsystem.ToriBadge
+import com.toriwords.store.DeviceSettings
 import com.toriwords.store.EntryStatus
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -135,7 +134,10 @@ fun ReviewScreen(
     var offerMinutes by rememberSaveable { mutableIntStateOf(DeviceSettings.DEFAULT_REMINDER_MINUTES) }
     val turnOnReminder = rememberReminderTurnOn { onTurnOnReminder(offerMinutes) }
     if (ui.reminderOffer) {
-        ReminderOfferSheet(onTurnOn = { offerMinutes = it; turnOnReminder() }, onDismiss = vm::dismissReminderOffer)
+        ReminderOfferSheet(onTurnOn = {
+            offerMinutes = it
+            turnOnReminder()
+        }, onDismiss = vm::dismissReminderOffer)
     }
     if (ui.failed) {
         AlertDialog(

@@ -31,6 +31,7 @@ sealed interface Route : NavKey {
     @Serializable data object NewWordsPerDay : Route
 
     @Serializable data object DriveSync : Route
+
     @Serializable data object Widget : Route
 }
 

@@ -5,10 +5,6 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.PackageManager
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
-import kotlinx.coroutines.withTimeout
-import com.toriwords.store.capture
-import com.toriwords.store.NewSense
-import com.toriwords.store.CaptureInput
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -17,8 +13,12 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
+import com.toriwords.store.CaptureInput
+import com.toriwords.store.NewSense
+import com.toriwords.store.capture
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -67,7 +67,8 @@ class OpenReviewTest {
     }
 
     @Config(sdk = [33])
-    @Test fun settingsSwitchAsksForNotificationsAndTurnsTheReminderOn() {
+    @Test
+    fun settingsSwitchAsksForNotificationsAndTurnsTheReminderOn() {
         // What Android 13+ reports while POST_NOTIFICATIONS is not granted.
         shadowOf(context.getSystemService(NotificationManager::class.java)).setNotificationsEnabled(false)
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
@@ -88,7 +89,8 @@ class OpenReviewTest {
     }
 
     @Config(sdk = [33])
-    @Test fun offerSheetTurnsTheReminderOnAfterThePermissionAnswer() {
+    @Test
+    fun offerSheetTurnsTheReminderOnAfterThePermissionAnswer() {
         val app = context as ToriApp
         runBlocking {
             app.ready.await()

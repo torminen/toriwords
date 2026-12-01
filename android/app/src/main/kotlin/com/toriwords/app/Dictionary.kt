@@ -44,7 +44,9 @@ class SystemEventsReceiver : BroadcastReceiver() {
         when (intent.action) {
             Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED -> Unit
             Intent.ACTION_MY_PACKAGE_REPLACED -> WorkManager.getInstance(context).enqueueUniqueWork(
-                "dictionary-install", ExistingWorkPolicy.KEEP, OneTimeWorkRequestBuilder<DictionaryInstallWorker>().build(),
+                "dictionary-install",
+                ExistingWorkPolicy.KEEP,
+                OneTimeWorkRequestBuilder<DictionaryInstallWorker>().build(),
             )
             else -> return
         }

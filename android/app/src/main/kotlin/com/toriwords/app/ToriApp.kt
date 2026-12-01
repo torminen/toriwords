@@ -99,9 +99,11 @@ class ToriApp : Application() {
             withContext(Dispatchers.Main) {
                 syncTriggers.start()
                 enrichmentTriggers.start()
-                ProcessLifecycleOwner.get().lifecycle.addObserver(LifecycleEventObserver { _, event ->
-                    if (event == Lifecycle.Event.ON_START) today.recomputeDay()
-                })
+                ProcessLifecycleOwner.get().lifecycle.addObserver(
+                    LifecycleEventObserver { _, event ->
+                        if (event == Lifecycle.Event.ON_START) today.recomputeDay()
+                    },
+                )
             }
         }
     }

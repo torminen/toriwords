@@ -5,10 +5,10 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.os.SystemClock
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
@@ -38,11 +38,12 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.toriwords.core.ToriId
 import com.toriwords.designsystem.ToriTheme
+import com.toriwords.store.ExportFile
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 
 /** Single activity: all screens in one back stack; Back on Home leaves the app. */
-class MainActivity : ComponentActivity() {
+class MainActivity : AppCompatActivity() {
     private val app get() = application as ToriApp
 
     // Activity-scoped: Settings shows its status and the Drive sync screen drives it.
@@ -162,6 +163,7 @@ class MainActivity : ComponentActivity() {
                                         ReviewScreen(
                                             review,
                                             review.ui.collectAsStateWithLifecycle().value,
+                                            autoPlay = app.deviceSettings.autoPlayOnReveal.collectAsStateWithLifecycle(false).value,
                                             onClose = back,
                                             onEdit = { push(Route.Entry(it, edit = true)) },
                                             onAddWord = {
@@ -181,19 +183,40 @@ class MainActivity : ComponentActivity() {
                                     }
                                     entry<Route.Settings> {
                                         val words = newWordsPerDay()
-                                        SettingsScreen(
+                                        val pronunciation = pronunciation()
+                                        val ui = SettingsUi(
                                             newWordsPerDay = words.value.collectAsStateWithLifecycle().value,
+                                            accent = pronunciation.accent.collectAsStateWithLifecycle().value,
+                                            autoPlay = pronunciation.autoPlay.collectAsStateWithLifecycle().value,
+                                            translation = app.enrichmentTriggers.modelStatus.collectAsStateWithLifecycle(null).value,
+                                            language = AppLanguage.current(),
                                             drive = driveSync.state.collectAsStateWithLifecycle().value,
-                                            reminders = viewModel { RemindersViewModel(app.deviceSettings, app.reminders::notificationsAllowed, app.appScope) },
-                                            onNewWordsPerDay = { push(Route.NewWordsPerDay) },
-                                            onDriveSync = { push(Route.DriveSync) },
-                                            onWidget = { push(Route.Widget) },
+                                        )
+                                        val reminders = viewModel { RemindersViewModel(app.deviceSettings, app.reminders::notificationsAllowed, app.appScope) }
+                                        SettingsScreen(ui, pronunciation, words, reminders, push, back)
+                                    }
+                                    entry<Route.NewWordsPerDay> { NewWordsPerDayScreen(newWordsPerDay(), back) }
+                                    entry<Route.Accent> { AccentScreen(pronunciation(), back) }
+                                    entry<Route.Translation> {
+                                        val dictionary by produceState<String?>(null) { value = app.dictionary.await()?.version }
+                                        TranslationScreen(
+                                            app.enrichmentTriggers.modelStatus.collectAsStateWithLifecycle(null).value,
+                                            dictionary,
+                                            onDownloadOnMobile = app.enrichmentTriggers::downloadOnMobileData,
+                                            onTryAgain = app.enrichmentTriggers::retryModelDownload,
                                             onBack = back,
                                         )
                                     }
-                                    entry<Route.NewWordsPerDay> {
-                                        val words = newWordsPerDay()
-                                        NewWordsPerDayScreen(words.value.collectAsStateWithLifecycle().value, words::set, back)
+                                    entry<Route.Language> { LanguageScreen(back) }
+                                    entry<Route.Data> { DataScreen(data(), onExport = { push(Route.Export) }, onTags = { push(Route.Tags) }, onBack = back) }
+                                    entry<Route.Export> { ExportScreen(data(), back) }
+                                    entry<Route.Tags> { TagsScreen(viewModel { TagsViewModel(app.store) }, back) }
+                                    entry<Route.About> { AboutScreen(appVersion(), onLicences = { push(Route.Licences) }, onBack = back) }
+                                    entry<Route.Licences> {
+                                        val licence by produceState(ExportFile.DEFAULT_ATTRIBUTION) {
+                                            app.dictionary.await()?.meta()?.get("licence_text")?.let { value = it }
+                                        }
+                                        LicencesScreen(licence, back)
                                     }
                                     entry<Route.Widget> { WidgetScreen(back) }
                                     entry<Route.DriveSync> {
@@ -255,4 +278,12 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     private fun newWordsPerDay(): NewWordsPerDayViewModel = viewModel { NewWordsPerDayViewModel(app.store) }
+
+    @Composable
+    private fun pronunciation(): PronunciationViewModel = viewModel { PronunciationViewModel(app.deviceSettings) }
+
+    @Composable
+    private fun data(): DataViewModel = viewModel { DataViewModel(app.store, app.dataActions) }
+
+    private fun appVersion(): String = packageManager.getPackageInfo(packageName, 0).let { "${it.versionName} (${it.longVersionCode})" }
 }

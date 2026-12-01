@@ -16,6 +16,7 @@ import com.toriwords.enrichment.EnrichmentOrchestrator
 import com.toriwords.enrichment.MlKitTranslator
 import com.toriwords.enrichment.TtsPlayer
 import com.toriwords.store.DeviceSettings
+import com.toriwords.store.ExportFile
 import com.toriwords.store.ToriStore
 import com.toriwords.store.launch
 import com.toriwords.sync.DriveApi
@@ -38,6 +39,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import java.io.File
+import java.time.LocalDate
 
 /** Manual DI: one instance of each long-lived component per process. */
 class ToriApp : Application() {
@@ -86,6 +88,18 @@ class ToriApp : Application() {
     val tts: TtsPlayer by lazy { TtsPlayer(this) }
     val captureSticky: CaptureSticky by lazy {
         CaptureSticky(PreferenceDataStoreFactory.create { preferencesDataStoreFile(CaptureSticky.FILE) })
+    }
+
+    val dataActions: DataActions by lazy {
+        DataActions(
+            store,
+            syncController,
+            appScope,
+            exportsDir = File(cacheDir, "exports"),
+            attribution = { dictionary.await()?.meta()?.get("licence_text") ?: ExportFile.DEFAULT_ATTRIBUTION },
+            utcOffsetMin = { localOffsetMin(System.currentTimeMillis()) },
+            today = { LocalDate.now() },
+        )
     }
 
     /** Completes once the store is launched and the engine status reflects storage; workers await it. */

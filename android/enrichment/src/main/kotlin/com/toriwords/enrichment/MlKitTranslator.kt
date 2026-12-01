@@ -48,9 +48,10 @@ class MlKitTranslator(private val scope: CoroutineScope) : MachineTranslator {
         client = null
     }
 
-    /** The `mlkit-model` worker's download, on Wi-Fi only. Throws on failure. */
-    suspend fun download() {
-        models.download(model, DownloadConditions.Builder().requireWifi().build()).await()
+    /** The `mlkit-model` worker's download; `wifiOnly = false` after "Download now on mobile data". Throws on failure. */
+    suspend fun download(wifiOnly: Boolean) {
+        val conditions = DownloadConditions.Builder().apply { if (wifiOnly) requireWifi() }.build()
+        models.download(model, conditions).await()
     }
 
     private companion object {

@@ -285,4 +285,96 @@
     <string name="save_adds_sentence_and_source">Save adds this sentence and source.</string>
     <string name="in_this_sentence">In this sentence: %1$s</string>
     <string name="machine_translation">Machine translation</string>
+
+    <!-- Settings: pronunciation, translation, language, data, tags, about (task 55) -->
+    <string name="settings_pronunciation">Pronunciation</string>
+    <string name="accent">Accent</string>
+    <string name="accent_us">US</string>
+    <string name="accent_uk">UK</string>
+    <string name="accent_us_english">US English</string>
+    <string name="accent_uk_english">UK English</string>
+    <string name="accent_footer">Words are spoken with this phone\'s English voice. Applies to this device only.</string>
+    <string name="auto_play_on_reveal">Auto-play on reveal</string>
+    <string name="translation_ready">Ready</string>
+    <string name="built_in_dictionary">Built-in dictionary</string>
+    <string name="model_downloading">Downloading…</string>
+    <string name="model_waiting_for_wifi">Waiting for Wi-Fi</string>
+    <string name="model_download_on_mobile">Download now on mobile data</string>
+    <string name="model_download_failed">Download failed</string>
+    <string name="translation_explainer">English → Russian translation runs on this phone once its language model is downloaded. The model downloads over Wi-Fi by itself. The dictionary works without it.</string>
+    <string name="translation_not_available_explainer">Machine translation isn\'t available on this phone. The built-in dictionary still suggests translations.</string>
+    <string name="translation_footer">Translations for new words come from the built-in dictionary first, then from on-device translation.</string>
+    <string name="dictionary_wiktionary">Dictionary (Wiktionary)</string>
+    <string name="bundled">Bundled</string>
+    <string name="language">Language</string>
+    <string name="app_language">App language</string>
+    <string name="change_in_system_settings">Change in system settings ›</string>
+    <string name="language_system">System</string>
+    <string name="language_english" translatable="false">English</string>
+    <string name="language_russian" translatable="false">Русский</string>
+    <string name="language_footer">Changes the interface only. Your words, sentences and translations stay as they are.</string>
+    <string name="data">Data</string>
+    <string name="export">Export</string>
+    <string name="restore_from_backup">Restore from backup</string>
+    <string name="restoring">Restoring…</string>
+    <string name="remove_all_data">Remove all data from this device</string>
+    <string name="remove_all_data_title">Remove all data from this device?</string>
+    <string name="remove_all_data_body_off">All your words, review history and tags are deleted from this device. This can\'t be undone.</string>
+    <string name="remove_all_data_body_on">Your words are deleted from this device. They stay in Google Drive and come back at the next sync, unless you delete Drive data in Settings → Google Drive sync.</string>
+    <string name="backup_restored">Backup restored</string>
+    <string name="restore_imported">Imported %1$d words, %2$d merged with existing.</string>
+    <string name="not_a_backup_title">This is not a ToriWords backup</string>
+    <string name="not_a_backup_body">Choose a .json file exported from ToriWords. Nothing was changed.</string>
+    <string name="update_the_app">Update the app</string>
+    <string name="update_the_app_body">This backup was made by a newer version of ToriWords. Update the app to restore it. Nothing was changed.</string>
+    <string name="export_backup_json">Backup (JSON)</string>
+    <string name="export_backup_json_body">Everything, including review history. Use it to restore.</string>
+    <string name="export_csv">Spreadsheet (CSV)</string>
+    <string name="export_csv_body">One row per word. No review history; can\'t be restored.</string>
+    <string name="export_empty">Add words to export them.</string>
+    <string name="export_footer">Files with dictionary data include the Wiktionary attribution (CC BY-SA).</string>
+    <string name="preparing_backup">Preparing backup…</string>
+    <string name="preparing_spreadsheet">Preparing spreadsheet…</string>
+    <string name="share">Share</string>
+    <string name="save_to_device">Save to device</string>
+    <string name="no_tags_yet">No tags yet</string>
+    <string name="no_tags_yet_body">Add tags to words in Add or when editing a word.</string>
+    <string name="rename_tag">Rename tag</string>
+    <string name="renames_the_tag">Renames the tag.</string>
+    <string name="name">Name</string>
+    <string name="tag_already_exists">“%1$s” already exists</string>
+    <string name="merge_tag_into">Merge “%1$s” into “%2$s”?</string>
+    <string name="delete_tag_title">Delete tag “%1$s”?</string>
+    <string name="about">About</string>
+    <string name="version">Version</string>
+    <string name="source_code">Source code</string>
+    <string name="github_link">GitHub ›</string>
+    <string name="licences">Licences</string>
+    <string name="attribution">Attribution</string>
+    <string name="wiktionary_attribution">Dictionary data from Wiktionary, CC BY-SA</string>
+    <string name="privacy">Privacy</string>
+    <string name="privacy_note">Your words are stored on this device and, if Google Drive sync is on, in a hidden ToriWords folder in your Google Drive. Nobody else, including us, can read them. ToriWords has no analytics, tracking or crash-reporting SDKs and collects no usage data. On-device translation uses a Google component that sends Google diagnostics about how the component itself performs; the text you translate stays on the phone.</string>
+    <string name="dictionary_data">Dictionary data</string>
+    <string name="libraries">Libraries</string>
+    <string name="trademark_note">The ToriWords name, logo and app icon are not covered by this licence.</string>
+    <plurals name="unsynced_changes_lost">
+        <item quantity="one">%d unsynced change will be lost.</item>
+        <item quantity="other">%d unsynced changes will be lost.</item>
+    </plurals>
+    <plurals name="words_deleted_earlier">
+        <item quantity="one">%d word was deleted earlier and was not restored.</item>
+        <item quantity="other">%d words were deleted earlier and were not restored.</item>
+    </plurals>
+    <plurals name="n_words">
+        <item quantity="one">%d word</item>
+        <item quantity="other">%d words</item>
+    </plurals>
+    <plurals name="export_n_words">
+        <item quantity="one">Export %d word</item>
+        <item quantity="other">Export %d words</item>
+    </plurals>
+    <plurals name="tag_removed_from_words">
+        <item quantity="one">It is removed from %d word. The word stays.</item>
+        <item quantity="other">It is removed from %d words. The words stay.</item>
+    </plurals>
 </resources>

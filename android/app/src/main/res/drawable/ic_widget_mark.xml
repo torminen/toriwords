@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The ToriWords mark (ui.md §7.1) for the widget: ic_launcher_foreground's paths without the adaptive-icon inset. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="40dp"
+    android:height="40dp"
+    android:viewportWidth="1"
+    android:viewportHeight="1">
+    <group>
+        <group>
+            <clip-path android:pathData="M-0.1,-0.1 H0.386 V1.1 H-0.1 Z" />
+            <path android:pathData="M0.17,0.30 L0.31,0.90 L0.50,0.30 L0.69,0.90 L0.83,0.30" android:strokeColor="@color/accent" android:strokeWidth="0.12" android:strokeLineCap="round" android:strokeLineJoin="round" />
+        </group>
+        <group>
+            <clip-path android:pathData="M0.614,-0.1 H1.1 V1.1 H0.614 Z" />
+            <path android:pathData="M0.17,0.30 L0.31,0.90 L0.50,0.30 L0.69,0.90 L0.83,0.30" android:strokeColor="@color/accent" android:strokeWidth="0.12" android:strokeLineCap="round" android:strokeLineJoin="round" />
+        </group>
+        <path android:pathData="M0.5,0.90 L0.5,0.14" android:strokeColor="@color/mark_text" android:strokeWidth="0.12" android:strokeLineCap="round" />
+        <path android:pathData="M0.5,0.14 C0.40,0.08 0.24,0.08 0.12,0.16 M0.5,0.14 C0.58,0.20 0.66,0.22 0.74,0.20" android:strokeColor="@color/mark_text" android:strokeWidth="0.12" android:strokeLineCap="round" />
+        <path android:pathData="M0.72,0.21 C0.74,0.08 0.84,0.03 0.96,0.03 C0.95,0.15 0.86,0.23 0.72,0.21 Z" android:fillColor="@color/accent" />
+    </group>
+</vector>

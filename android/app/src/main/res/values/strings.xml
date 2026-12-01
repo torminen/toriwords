@@ -243,7 +243,6 @@
     <string name="widget_description">Cards to review today.</string>
     <string name="widget_next_review_date">Next review: %1$s</string>
     <string name="widget_open_app">Open ToriWords</string>
-    <string name="widget_tap_to_start">Tap to start reviewing</string>
     <string name="widget_hint_title">Add the ToriWords widget</string>
     <string name="widget_hint_text">Today\'s cards on your home screen: touch and hold an empty area, tap Widgets, then find ToriWords.</string>
     <string name="add_widget">Add widget</string>

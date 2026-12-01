@@ -352,9 +352,8 @@ The Google account picker and consent, the share sheet, the file pickers, the ti
   - channel: "Daily reminder";
   - a tap opens Review.
   - The notification is removed when today's queue is finished in the app.
-- **Home-screen widget** (resizable, 2×1 and 2×2), in the ToriWords palette:
-  - 2×1: "12 to review" and "5 new", or "Next review: tomorrow".
-  - 2×2: "12 to review · 5 new" and "Tap to start reviewing".
+- **Home-screen widget** (2×1, stretches only in width), in the ToriWords palette:
+  - the mark (40 dp) on the left, then "12 to review" and "5 new" (secondary colour) on two lines, or the single status line ("Next review: tomorrow").
   - For a later day, the widget shows a date: "Next review: Mon, 30 Nov" (short weekday, day, short month, in the app language).
   - It shows "Open ToriWords" when nothing is scheduled, no word is reviewable, the vocabulary is empty, the data is older than 7 days, or the app was never opened.
   - The widget-picker description is "Cards to review today."

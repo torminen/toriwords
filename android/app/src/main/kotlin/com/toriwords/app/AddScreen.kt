@@ -65,6 +65,7 @@ import com.toriwords.designsystem.LocalToriColors
 import com.toriwords.designsystem.ToriBadge
 import com.toriwords.designsystem.ToriTopBar
 import com.toriwords.store.EntryStatus
+import com.toriwords.store.SenseSource
 
 /** Typing and the preview on top of it; Back from the preview returns to typing with the text kept. */
 @Composable
@@ -226,21 +227,28 @@ private fun Preview(vm: AddViewModel, p: AddViewModel.Preview, openEntry: (Strin
             if (p.phrases.isNotEmpty()) PhraseChips(p, vm)
             p.existing?.let { ExistingBanner(it, p, vm, openEntry) }
             Section(R.string.translation)
-            if (p.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if (p.loading || p.machinePending) LinearProgressIndicator(Modifier.fillMaxWidth())
             p.choices.forEach { c ->
                 Row(
                     Modifier.fillMaxWidth().toggleable(c.checked, enabled = !c.existing, role = Role.Checkbox) { vm.toggle(c) },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Checkbox(checked = c.checked, onCheckedChange = null, enabled = !c.existing)
-                    Text(c.sense.translation ?: "", Modifier.padding(start = 8.dp))
+                    Text(c.sense.translation ?: "", Modifier.padding(start = 8.dp).weight(1f))
+                    if (c.sense.source == SenseSource.MT_MLKIT) MachineBadge()
                 }
+            }
+            if (!p.loading && !p.machinePending && p.choices.isEmpty()) {
+                Text(stringResource(R.string.no_suggestions), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Field(p.translation, R.string.type_a_translation) { vm.edit(p.copy(translation = it)) }
             Section(R.string.definition)
             p.definitions.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
             Field(p.definition, R.string.definition) { vm.edit(p.copy(definition = it)) }
             Field(p.sentence, R.string.sentence_optional, singleLine = false) { vm.edit(p.copy(sentence = it)) }
+            p.sentenceHelp?.let {
+                Text(stringResource(R.string.in_this_sentence, it), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             Field(p.source, R.string.source_optional) { vm.edit(p.copy(source = it)) }
             Section(R.string.tags)
             TagEditor(p.tags) { vm.edit(p.copy(tags = it)) }
@@ -355,3 +363,7 @@ fun TagEditor(tags: List<String>, onChange: (List<String>) -> Unit) {
         )
     }
 }
+
+/** The "Machine translation" label on an ML Kit variant (Add choices, Entry suggested meanings). */
+@Composable
+internal fun MachineBadge() = ToriBadge(stringResource(R.string.machine_translation), LocalToriColors.current.infoFill, LocalToriColors.current.accent)

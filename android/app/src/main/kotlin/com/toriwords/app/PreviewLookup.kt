@@ -1,19 +1,19 @@
 package com.toriwords.app
 
-import android.util.Log
 import com.toriwords.core.TextKey
 import com.toriwords.core.ToriId
 import com.toriwords.dictionary.BundledDictionary
 import com.toriwords.dictionary.Variant
 import com.toriwords.enrichment.MachineTranslator
+import com.toriwords.enrichment.Suggestions
 import com.toriwords.store.EntryStatus
 import com.toriwords.store.NewSense
-import com.toriwords.store.SenseSource
 import com.toriwords.store.ToriStore
 import com.toriwords.store.entry
 import com.toriwords.store.entryId
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 
 /**
  * The word preview shared by Add and the capture sheet: dictionary offers ("Save as" base form, contained phrases), then
@@ -42,7 +42,16 @@ class PreviewLookup(
         val choices: List<Choice>,
         val ipa: String?,
         val partOfSpeech: String?,
-    )
+    ) {
+        /**
+         * Plus the machine variant (`Suggestions.withMachine`): last, only if its key is new; checked when it is a new
+         * word's only new choice (the main suggestion on a dictionary miss).
+         */
+        fun withMachine(machine: String?): Loaded {
+            val sense = Suggestions.withMachine(choices.map { it.sense }, machine).drop(choices.size).singleOrNull() ?: return this
+            return copy(choices = choices + Choice(sense, checked = existing == null && choices.none { !it.existing }))
+        }
+    }
 
     /** "Save as" base form (when it differs) and the dictionary phrases contained in [word]. */
     suspend fun offers(word: String): Offers = dictionary.query(Offers(null, emptyList())) { d ->
@@ -51,7 +60,14 @@ class PreviewLookup(
         Offers(base?.let { Forms(it, word) }, r.containedPhrases.map { it.text })
     }
 
-    suspend fun load(term: String): Loaded {
+    /** Dictionary and machine choices at once (the capture sheet); the machine read runs alongside the dictionary's. */
+    suspend fun load(term: String): Loaded = coroutineScope {
+        val mt = async { machine(term) }
+        loadDictionary(term).withMachine(mt.await())
+    }
+
+    /** Existing meanings, then dictionary variants (the first new one checked only for a new word); no machine variant. */
+    suspend fun loadDictionary(term: String): Loaded {
         val saved = store.read { r -> r.entryId(matching = term)?.let { r.entry(it) } }
         val found = dictionary.query(Found()) { d ->
             val hws = d.headwords(TextKey.matchKey(term))
@@ -59,25 +75,13 @@ class PreviewLookup(
         }
         val have = saved?.senses.orEmpty().mapNotNull { it.translation }.distinctBy(TextKey::translationKey)
         val dict = found.variants.notIn(have)
-        // The machine variant: the main suggestion on a miss, otherwise only when its key differs from every variant.
-        val mt = machine(term)?.let { listOf(NewSense(it, source = SenseSource.MT_MLKIT)).notIn(have + dict.mapNotNull { s -> s.translation }) }.orEmpty()
         val choices = have.map { Choice(NewSense(it), checked = true, existing = true) } +
-            (dict + mt).mapIndexed { i, s -> Choice(s, checked = saved == null && i == 0) }
+            dict.mapIndexed { i, s -> Choice(s, checked = saved == null && i == 0) }
         return Loaded(saved?.let { Existing(it.id, it.status, have) }, choices, saved?.ipa ?: found.ipa, found.partOfSpeech)
     }
 
     /** The machine translation of [text], only when the model is downloaded; a failure answers nothing. */
-    suspend fun machine(text: String): String? {
-        val t = translator ?: return null
-        return try {
-            if (t.isReady()) t.translate(text)?.trim()?.ifEmpty { null } else null
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.w("PreviewLookup", "machine translation failed", e)
-            null
-        }
-    }
+    suspend fun machine(text: String): String? = translator.machine(text)
 
     private data class Found(val variants: List<NewSense> = emptyList(), val ipa: String? = null, val partOfSpeech: String? = null)
 }

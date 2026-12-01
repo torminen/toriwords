@@ -71,6 +71,7 @@ import com.toriwords.store.EntryDetail
 import com.toriwords.store.EntryDraft
 import com.toriwords.store.EntryStatus
 import com.toriwords.store.NewSense
+import com.toriwords.store.SenseSource
 import com.toriwords.store.TranslationState
 import java.net.URI
 
@@ -184,6 +185,7 @@ private fun ReadMode(e: EntryDetail, ui: EntryViewModel.Ui, vm: EntryViewModel, 
             ui.offered.forEach { s ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(s.translation ?: "", Modifier.weight(1f))
+                    if (s.source == SenseSource.MT_MLKIT) MachineBadge()
                     TextButton(onClick = { vm.addSuggested(s) }) { Text(stringResource(R.string.add)) }
                 }
             }
@@ -371,7 +373,8 @@ private fun EditForm(d: EntryDraft, suggestions: List<NewSense>, change: (EntryD
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(Icons.Filled.AddCircle, contentDescription = null, tint = c.success)
-                Text(s.translation ?: "", Modifier.padding(start = 12.dp))
+                Text(s.translation ?: "", Modifier.padding(start = 12.dp).weight(1f))
+                if (s.source == SenseSource.MT_MLKIT) MachineBadge()
             }
         }
         AddRow(R.string.add_meaning) { change(d.copy(meanings = d.meanings + EntryDraft.Meaning())) }

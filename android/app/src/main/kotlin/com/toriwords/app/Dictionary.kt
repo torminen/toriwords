@@ -3,6 +3,7 @@ package com.toriwords.app
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.util.Log
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
@@ -61,3 +62,15 @@ class DictionaryInstallWorker(context: Context, params: WorkerParameters) : Coro
         return Result.success()
     }
 }
+
+/**
+ * A dictionary build the enrichment has not seen yet (or the first one): `unavailable` words get another chance
+ * (capture-and-enrichment.md "Enrichment work triggers"). The version is stored after the retry ran.
+ */
+internal suspend fun retryIfDictionaryChanged(prefs: SharedPreferences, version: String, retry: suspend () -> Unit) {
+    if (prefs.getString(DICTIONARY_VERSION, null) == version) return
+    retry()
+    prefs.edit().putString(DICTIONARY_VERSION, version).apply()
+}
+
+private const val DICTIONARY_VERSION = "dictionary_version"

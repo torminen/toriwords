@@ -105,7 +105,7 @@ class MainActivity : AppCompatActivity() {
                                         HomeScreen(home.state.collectAsStateWithLifecycle().value, hidden, push)
                                     }
                                     entry<Route.Add> { route ->
-                                        val add = viewModel { AddViewModel(app.store, app.dictionary, route.text, app.enrichmentTriggers::fillPending) }
+                                        val add = viewModel { AddViewModel(app.store, app.dictionary, route.text, app.enrichmentTriggers::fillPending, app.translator) }
                                         AddScreen(
                                             add,
                                             add.ui.collectAsStateWithLifecycle().value,
@@ -139,6 +139,7 @@ class MainActivity : AppCompatActivity() {
                                                 route.edit,
                                                 app.enrichment.retrying,
                                                 app.enrichmentTriggers::tryAgain,
+                                                app.translator,
                                             )
                                         }
                                         EntryScreen(entry, entry.ui.collectAsStateWithLifecycle().value, back)

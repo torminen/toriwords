@@ -63,6 +63,7 @@
     <string name="open_word">Открыть слово</string>
     <string name="translation">Перевод</string>
     <string name="type_a_translation">Введите перевод (необязательно)</string>
+    <string name="no_suggestions">Вариантов нет: слова нет в словаре, а перевод на устройстве недоступен. Введите перевод (необязательно).</string>
     <string name="definition">Определение</string>
     <string name="sentence_optional">Предложение (необязательно)</string>
     <string name="source_optional">Источник (необязательно)</string>

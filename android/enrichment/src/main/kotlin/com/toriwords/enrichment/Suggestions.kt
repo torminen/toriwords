@@ -29,8 +29,15 @@ object Suggestions {
                 }
             }
         }
+        return withMachine(out, machine)
+    }
+
+    /** [variants] plus the machine variant (`mt_mlkit`), only if it is non-empty and its translation key is new. */
+    fun withMachine(variants: List<NewSense>, machine: String?): List<NewSense> {
         val mt = machine?.trim()
-        if (!mt.isNullOrEmpty() && TextKey.translationKey(mt) !in seen) out += NewSense(translation = mt, source = SenseSource.MT_MLKIT)
-        return out
+        if (mt.isNullOrEmpty()) return variants
+        val key = TextKey.translationKey(mt)
+        if (variants.any { TextKey.translationKey(it.translation ?: "") == key }) return variants
+        return variants + NewSense(translation = mt, source = SenseSource.MT_MLKIT)
     }
 }

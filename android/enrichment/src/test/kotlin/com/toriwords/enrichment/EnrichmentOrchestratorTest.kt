@@ -30,7 +30,7 @@ class EnrichmentOrchestratorTest {
     }
 
     private class Dict(val hits: Map<String, List<DictionaryHeadword>>) : DictionaryLookup {
-        override val version = "2026.11.1"
+        override suspend fun version() = "2026.11.1"
         override suspend fun lookup(key: String) = hits[key].orEmpty()
     }
 

@@ -2,8 +2,8 @@ package com.toriwords.enrichment
 
 /** What enrichment needs from the bundled dictionary; the `dictionary` module implements it. */
 interface DictionaryLookup {
-    /** `meta.dictionary_version`, e.g. `2026.11.1`; stored as Sense provenance. */
-    val version: String
+    /** `meta.dictionary_version`, e.g. `2026.11.1`; stored as Sense provenance. Read only after [lookup] found headwords. */
+    suspend fun version(): String
 
     /**
      * Exact `headword.key = key` hits (key = `TextKey.matchKey`), several POS possible, in dictionary order

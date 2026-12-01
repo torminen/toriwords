@@ -126,7 +126,8 @@ class EntryViewModelTest {
         val vm = open(run)
         vm.delete()
         assertTrue(vm.ui.value.closed)
-        assertNull(vm.ui.value.detail)
+        // The read pipeline resumes on Room's thread, so the hidden state lands asynchronously.
+        withTimeout(5_000) { vm.ui.first { it.detail == null } }
         assertEquals(setOf(run), deletion.hidden.value)
 
         deletion.undo()

@@ -183,7 +183,7 @@ struct EntryView: View {
                 }
             }
 
-            Section { RelatedWords(word: e.text) }
+            RelatedWords(word: e.text)
 
             if e.senses.contains(where: { $0.translationSource == .wiktionary }) {
                 Section { WiktionaryMark() }

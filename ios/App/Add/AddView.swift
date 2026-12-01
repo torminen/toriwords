@@ -77,7 +77,7 @@ private struct TypingStep: View {
                     ForEach(model.completions, id: \.text) { completionRow($0) }
                 }
             } else if let word = model.savedWord, model.text.isEmpty {
-                Section { RelatedWords(word: word, title: Text("Related to “\(word)”")) }
+                RelatedWords(word: word, title: Text("Related to “\(word)”"))
                 if !hasWidget, Date.now.timeIntervalSince1970 >= widgetHintSnoozedUntil { widgetHint }
             } else if model.text.isEmpty {
                 // Same hint as Home's empty state; gap to the field equals the side margins.
@@ -91,6 +91,7 @@ private struct TypingStep: View {
         }
         .listStyle(.insetGrouped)
         .contentMargins(.horizontal, Spacing.xl, for: .scrollContent)
+        .scrollDismissesKeyboard(.immediately)
         .onAppear { focused = true }
         .task { hasWidget = !((try? await WidgetCenter.shared.currentConfigurations()) ?? []).isEmpty }
         .onChange(of: model.text) { chipRange = nil }

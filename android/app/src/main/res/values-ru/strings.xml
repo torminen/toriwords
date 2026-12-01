@@ -307,4 +307,7 @@
         <item quantity="many">Показать %d слов</item>
         <item quantity="other">Показать %d слов</item>
     </plurals>
+    <string name="save_adds_sentence_and_source">Сохранение добавит это предложение и источник.</string>
+    <string name="in_this_sentence">В этом предложении: %1$s</string>
+    <string name="machine_translation">Машинный перевод</string>
 </resources>

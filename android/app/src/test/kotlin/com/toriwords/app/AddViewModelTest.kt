@@ -90,7 +90,7 @@ class AddViewModelTest {
 
         s.store.setStatus(listOf(run), EntryStatus.KNOWN)
         val p = preview("RUN")
-        assertEquals(AddViewModel.Existing(run, EntryStatus.KNOWN), p.existing)
+        assertEquals(PreviewLookup.Existing(run, EntryStatus.KNOWN), p.existing)
         save(p.copy(resume = true))
         assertEquals(EntryStatus.ACTIVE, s.store.read { it.entry(run) }!!.status)
     }
@@ -151,7 +151,7 @@ class AddViewModelTest {
 
     @Test fun baseFormIsPreselectedAndTypedFormAvailable() = runBlocking {
         val p = preview("ran")
-        assertEquals(AddViewModel.Forms("run", "ran"), p.forms)
+        assertEquals(PreviewLookup.Forms("run", "ran"), p.forms)
         assertEquals("run", p.term)
         assertTrue(p.choices.isNotEmpty())
         vm.useForm("ran")

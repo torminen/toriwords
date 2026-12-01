@@ -8,6 +8,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.initializer
@@ -24,7 +25,16 @@ class CaptureActivity : ComponentActivity() {
     private val vm: CaptureViewModel by viewModels {
         viewModelFactory {
             initializer {
-                CaptureViewModel(app.store, request(intent), createSavedStateHandle(), ready = { app.ready.await() }, fillPending = app.enrichmentTriggers::fillPending)
+                CaptureViewModel(
+                    app.store,
+                    request(intent),
+                    createSavedStateHandle(),
+                    app.dictionary,
+                    app.translator,
+                    app.captureSticky,
+                    ready = { app.ready.await() },
+                    fillPending = app.enrichmentTriggers::fillPending,
+                )
             }
         }
     }
@@ -35,7 +45,9 @@ class CaptureActivity : ComponentActivity() {
         setResult(Activity.RESULT_CANCELED)
         setContent {
             ToriTheme {
-                CaptureSheet(vm, vm.ui.collectAsStateWithLifecycle().value, onClose = ::finish)
+                CompositionLocalProvider(LocalTagChoices provides app.tagChoices.collectAsStateWithLifecycle().value) {
+                    CaptureSheet(vm, vm.ui.collectAsStateWithLifecycle().value, onClose = ::finish)
+                }
             }
         }
     }

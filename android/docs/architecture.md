@@ -94,7 +94,7 @@ Everything ships in one App Bundle. There are no extensions and no second proces
 
 **Permissions:** `INTERNET`, `ACCESS_NETWORK_STATE`, `POST_NOTIFICATIONS` (runtime prompt on API 33+ only), `RECEIVE_BOOT_COMPLETED`, `VIBRATE` (launch haptic, [Haptics](#9-haptics)). **Not requested:** `SCHEDULE_EXACT_ALARM`, `USE_EXACT_ALARM`, `QUERY_ALL_PACKAGES`, any storage or foreground-service permission. Reminders are deliberately inexact ("around" the chosen time).
 
-**Package visibility (`<queries>`):** `android.intent.action.TTS_SERVICE` (bind the TTS engine) and `android.speech.tts.engine.INSTALL_TTS_DATA` (voice-data installer). The app that starts the capture activity is visible to us automatically and needs no entry.
+**Package visibility (`<queries>`):** `android.intent.action.TTS_SERVICE` (bind the TTS engine) and `android.speech.tts.engine.INSTALL_TTS_DATA` (voice-data installer). `android.intent.action.MAIN` + `android.intent.category.LAUNCHER`: on API 30+ the app that shares into the capture activity (the `SEND` referrer) is not visible otherwise, so its label for `source.app` could not be resolved ([capture-and-enrichment.md](capture-and-enrichment.md#source-app)).
 
 **Backup:** `android:allowBackup="true"`, `android:dataExtractionRules="@xml/data_extraction_rules"` (rules in [data-model.md](data-model.md#10-os-backup)).
 

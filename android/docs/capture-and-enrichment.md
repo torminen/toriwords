@@ -194,7 +194,9 @@ In both cases the **sentence keeps the captured text**: the highlight stays on t
 
 **Tags:** suggestions from live canonical Tags (by `name_key`), plus the sticky tags.
 
-**Source title:** pre-filled from the shared title, else the sticky title.
+**Source title:** pre-filled from the shared title, else the sticky title, else (text selection) the source app's name. A link share shows "<app> · <domain>" (or the domain) under the field; it is a label, not the stored title.
+
+**Lookup:** Add and the sheet share one preview lookup (base form and phrases, then the duplicate and the variants); the sheet shows the saved Entry's meanings in the banner instead of as rows. A machine translation that fails counts as none.
 
 ### Save
 

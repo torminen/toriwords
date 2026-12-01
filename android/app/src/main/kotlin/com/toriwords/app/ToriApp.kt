@@ -4,6 +4,8 @@ import android.app.Application
 import android.content.ComponentCallbacks2
 import android.os.Build
 import android.util.Log
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ProcessLifecycleOwner
@@ -82,6 +84,9 @@ class ToriApp : Application() {
     val enrichment: EnrichmentOrchestrator by lazy { EnrichmentOrchestrator(store, dictionary = null, translator) }
     val enrichmentTriggers: EnrichmentTriggers by lazy { EnrichmentTriggers(this, enrichment, translator, appScope) }
     val tts: TtsPlayer by lazy { TtsPlayer(this) }
+    val captureSticky: CaptureSticky by lazy {
+        CaptureSticky(PreferenceDataStoreFactory.create { preferencesDataStoreFile(CaptureSticky.FILE) })
+    }
 
     /** Completes once the store is launched and the engine status reflects storage; workers await it. */
     val ready = CompletableDeferred<Unit>()

@@ -260,7 +260,7 @@ private fun PhraseChips(p: AddViewModel.Preview, vm: AddViewModel) {
 }
 
 @Composable
-private fun ExistingBanner(e: AddViewModel.Existing, p: AddViewModel.Preview, vm: AddViewModel, openEntry: (String) -> Unit) {
+private fun ExistingBanner(e: PreviewLookup.Existing, p: AddViewModel.Preview, vm: AddViewModel, openEntry: (String) -> Unit) {
     val c = LocalToriColors.current
     Surface(shape = MaterialTheme.shapes.medium, color = c.infoFill) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

@@ -9,6 +9,7 @@ class CaptureFixtureTest {
         @JvmStatic fun clean() = Fixtures.cases("capture/clean.json")
 
         @JvmStatic fun typedHighlight() = Fixtures.cases("capture/typed-highlight.json")
+
         @JvmStatic fun extract() = Fixtures.cases("capture/extract.json")
     }
 
@@ -30,7 +31,8 @@ class CaptureFixtureTest {
         assertEquals(expected, Capture.typedHighlight(c["sentence"].str!!, c["entryText"].str!!))
     }
 
-    @ParameterizedTest(name = "{0}") @MethodSource
+    @ParameterizedTest(name = "{0}")
+    @MethodSource
     fun extract(c: FixtureCase) {
         val chosen = c["chosenChips"]
         val x = Capture.extract(Capture.clean(c["input"].str!!), chosen[0].int, chosen[1].int)

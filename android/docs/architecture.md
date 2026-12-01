@@ -340,7 +340,7 @@ tools/dictionary/, tools/fixtures/   dev tools (Python), not app code
 
 **CI** (the `Android (lint, build, unit tests)` job of `.github/workflows/ci.yml`, the one workflow for every platform):
 - Runs on every pull request and every merge into `main` that touches `android/**`, `fixtures/**` or the workflow file. `CI gate` is the only required check.
-- On JDK 21: `./gradlew lint ktlintCheck` (Android Lint; ktlint with the `intellij_idea` style from `android/.editorconfig`), `./gradlew assembleDebug :baselineprofile:assemble` (debug APK and the Baseline Profile test APK; the profile itself is generated on a device, not in CI), then `./gradlew :core:test :store:test :sync:test :app:testDebugUnitTest`: `core` JVM tests, `store`/`sync` Robolectric tests, `app` unit tests. Fixture JSON validation is the shared `Tools / fixtures` job.
+- On JDK 21: `./gradlew lint ktlintCheck` (Android Lint; ktlint with the `intellij_idea` style from `android/.editorconfig`), `./gradlew assembleDebug :baselineprofile:assemble` (debug APK and the Baseline Profile test APK; the profile itself is generated on a device, not in CI), then `./gradlew :core:test :dictionary:test :store:test :sync:test :app:testDebugUnitTest`: `core` and `dictionary` JVM tests, `store`/`sync` Robolectric tests, `app` unit tests. Fixture JSON validation is the shared `Tools / fixtures` job.
 - The Gradle caches (setup-gradle) are saved on `main` and read by pull requests.
 - The App Bundle release build runs only on `main`.
 - **Instrumented suites** on API 31 and API 37 emulators run before each release and on `fixtures/**` changes, not on every PR ([testing.md](testing.md)).

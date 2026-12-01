@@ -1,8 +1,8 @@
 package com.toriwords.dictionary
 
+import androidx.sqlite.SQLITE_DATA_INTEGER
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteStatement
-import androidx.sqlite.SQLITE_DATA_INTEGER
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY
 import androidx.sqlite.driver.bundled.SQLITE_OPEN_URI
@@ -100,7 +100,9 @@ class BundledDictionary private constructor(private val conn: SQLiteConnection) 
             WHERE f.form_key IN ${ph(unique.size)} AND h.is_phrase = 0 ORDER BY f.form_key, h.key
             """,
             unique,
-        )) options.getOrPut(r.str("form_key")!!) { ArrayList() }.add(r.str("key")!!)
+        )) {
+            options.getOrPut(r.str("form_key")!!) { ArrayList() }.add(r.str("key")!!)
+        }
         val candidates = LinkedHashSet<String>()
         for (start in tokens.indices) {
             for (length in minOf(MAX_PHRASE_WORDS, tokens.size - start) downTo 2) {
@@ -115,7 +117,9 @@ class BundledDictionary private constructor(private val conn: SQLiteConnection) 
             ORDER BY h.freq_rank IS NULL, h.freq_rank, h.key, h.id
             """,
             candidates.toList(),
-        )) byKey.putIfAbsent(r.str("key")!!, completion(r))
+        )) {
+            byKey.putIfAbsent(r.str("key")!!, completion(r))
+        }
         candidates.mapNotNull(byKey::get).take(limit)
     }
 
@@ -205,7 +209,12 @@ class BundledDictionary private constructor(private val conn: SQLiteConnection) 
     }
 
     private fun completion(r: R) = Completion(
-        r.long("id")!!, r.str("text")!!, r.str("key")!!, r.str("pos")!!, r.long("freq_rank")?.toInt(), r.long("is_phrase") == 1L,
+        r.long("id")!!,
+        r.str("text")!!,
+        r.str("key")!!,
+        r.str("pos")!!,
+        r.long("freq_rank")?.toInt(),
+        r.long("is_phrase") == 1L,
         r.str("primary_ru"),
     )
 

@@ -17,7 +17,13 @@ data class Completion(val text: String, val partOfSpeech: String? = null, val tr
 
 /** A dictionary variant as a Sense with its provenance (`wiktionary`, version, headword key, sense ordinal). */
 fun Variant.newSense(dictVersion: String) = NewSense(
-    translation, gloss, partOfSpeech, SenseSource.WIKTIONARY, dictVersion, headwordKey, senseOrdinal,
+    translation,
+    gloss,
+    partOfSpeech,
+    SenseSource.WIKTIONARY,
+    dictVersion,
+    headwordKey,
+    senseOrdinal,
 )
 
 /** Runs a dictionary query off the main thread once the dictionary is ready; no dictionary or a read error = no hits. */
@@ -34,8 +40,7 @@ suspend fun <T> Deferred<BundledDictionary?>.query(none: T, block: (BundledDicti
 }
 
 /** Dictionary suggestions for a word: its variants as Senses (capture-and-enrichment.md "Suggestions per sense"). */
-suspend fun Deferred<BundledDictionary?>.suggestions(word: String): List<NewSense> =
-    query(emptyList()) { d -> d.variants(word).map { it.newSense(d.version) } }
+suspend fun Deferred<BundledDictionary?>.suggestions(word: String): List<NewSense> = query(emptyList()) { d -> d.variants(word).map { it.newSense(d.version) } }
 
 /** Suggestions whose translation key is not among `have`. */
 fun List<NewSense>.notIn(have: Collection<String>): List<NewSense> {

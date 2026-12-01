@@ -1,9 +1,5 @@
 package com.toriwords.app
 
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.ui.semantics.contentDescription
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.toriwords.store.NewSense
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -14,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -53,6 +50,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -63,6 +61,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.toriwords.core.CardDirection
 import com.toriwords.core.CardStage
 import com.toriwords.core.Highlight
@@ -71,6 +70,7 @@ import com.toriwords.designsystem.ToriTopBar
 import com.toriwords.store.EntryDetail
 import com.toriwords.store.EntryDraft
 import com.toriwords.store.EntryStatus
+import com.toriwords.store.NewSense
 import com.toriwords.store.TranslationState
 import java.net.URI
 

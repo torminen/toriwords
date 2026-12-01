@@ -77,7 +77,14 @@ object Capture {
     private fun tokenLengths(s: List<Int>): List<Int> {
         val out = ArrayList<Int>()
         var n = 0
-        for (c in s) if (c == ' '.code) { out.add(n); n = 0 } else n++
+        for (c in s) {
+            if (c == ' '.code) {
+                out.add(n)
+                n = 0
+            } else {
+                n++
+            }
+        }
         out.add(n)
         return out
     }
@@ -130,8 +137,14 @@ object Capture {
         var grew = true
         while (grew) {
             grew = false
-            if (a > 0 && render(a - 1, b).first.size <= MAX_SENTENCE) { a--; grew = true }
-            if (b < words.size - 1 && render(a, b + 1).first.size <= MAX_SENTENCE) { b++; grew = true }
+            if (a > 0 && render(a - 1, b).first.size <= MAX_SENTENCE) {
+                a--
+                grew = true
+            }
+            if (b < words.size - 1 && render(a, b + 1).first.size <= MAX_SENTENCE) {
+                b++
+                grew = true
+            }
         }
         val (out, shift) = render(a, b)
         return out to ((hl.first + shift) to (hl.second + shift))

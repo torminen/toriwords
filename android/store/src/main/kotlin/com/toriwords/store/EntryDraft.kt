@@ -26,8 +26,10 @@ data class EntryDraft(
         val origin: NewSense? = null,
     ) {
         constructor(suggested: NewSense) : this(
-            translation = suggested.translation ?: "", definition = suggested.definition ?: "",
-            partOfSpeech = suggested.partOfSpeech ?: "", origin = suggested,
+            translation = suggested.translation ?: "",
+            definition = suggested.definition ?: "",
+            partOfSpeech = suggested.partOfSpeech ?: "",
+            origin = suggested,
         )
 
         internal val isBlank: Boolean get() = translation.isBlank() && definition.isBlank()

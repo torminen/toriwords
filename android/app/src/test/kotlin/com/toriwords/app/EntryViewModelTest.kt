@@ -7,9 +7,9 @@ import com.toriwords.store.EntryDraft
 import com.toriwords.store.EntryStatus
 import com.toriwords.store.NewSense
 import com.toriwords.store.SenseSource
-import com.toriwords.store.entryId
 import com.toriwords.store.capture
 import com.toriwords.store.entry
+import com.toriwords.store.entryId
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -40,6 +40,7 @@ class EntryViewModelTest {
     private val deletion = PendingDeletion(s.store, CoroutineScope(Dispatchers.Default))
 
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
     @After fun tearDown() = Dispatchers.resetMain()
 
     private fun word(text: String, translation: String? = null): ToriId = runBlocking {
@@ -47,8 +48,7 @@ class EntryViewModelTest {
     }
 
     /** No dictionary unless a test needs it: its lookups run on IO and could outlive the test. */
-    private suspend fun open(id: ToriId, editOnly: Boolean = false, dictionary: BundledDictionary? = null): EntryViewModel =
-        EntryViewModel(s.store, deletion, id, CompletableDeferred(dictionary), editOnly, now = { s.ms }).also { vm -> vm.ui.first { it.detail != null } }
+    private suspend fun open(id: ToriId, editOnly: Boolean = false, dictionary: BundledDictionary? = null): EntryViewModel = EntryViewModel(s.store, deletion, id, CompletableDeferred(dictionary), editOnly, now = { s.ms }).also { vm -> vm.ui.first { it.detail != null } }
 
     private suspend fun EntryViewModel.edit(f: (EntryDraft) -> EntryDraft) {
         edit()

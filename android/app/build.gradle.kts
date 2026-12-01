@@ -69,7 +69,8 @@ dependencies {
  * (`ios/Resources/dictionary.sqlite`); without it debug builds use the committed sample and release builds fail.
  */
 abstract class DictionaryAssets : DefaultTask() {
-    @get:InputFile @get:PathSensitive(PathSensitivity.NONE)
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
     abstract val source: RegularFileProperty
 
     @get:OutputDirectory

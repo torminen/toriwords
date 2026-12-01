@@ -31,7 +31,10 @@ class DictionaryInstallerTest {
     @Test fun unchangedHashDoesNotCopy() {
         val v1 = "v1".toByteArray()
         DictionaryInstaller.install(dir, manifest(v1)) { ByteArrayInputStream(v1) }
-        DictionaryInstaller.install(dir, manifest(v1)) { fail("asset opened"); throw AssertionError() }
+        DictionaryInstaller.install(dir, manifest(v1)) {
+            fail("asset opened")
+            throw AssertionError()
+        }
     }
 
     @Test fun changedHashReplaces() {

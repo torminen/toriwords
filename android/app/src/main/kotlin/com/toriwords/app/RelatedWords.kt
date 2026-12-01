@@ -30,10 +30,10 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.toriwords.dictionary.BundledDictionary
-import com.toriwords.dictionary.Variant
 import com.toriwords.designsystem.LocalToriColors
 import com.toriwords.designsystem.ToriBadge
+import com.toriwords.dictionary.BundledDictionary
+import com.toriwords.dictionary.Variant
 import com.toriwords.store.CaptureInput
 import com.toriwords.store.SourceInput
 import com.toriwords.store.ToriStore
@@ -113,7 +113,8 @@ class RelatedWords(
             try {
                 store.capture(
                     CaptureInput(
-                        term = item.text, capturedAt = now(),
+                        term = item.text,
+                        capturedAt = now(),
                         senses = listOfNotNull(item.variant?.newSense(dictVersion)),
                         source = SourceInput(SourceInput.Kind.SUGGESTED, title = word),
                     ),
@@ -189,7 +190,10 @@ private fun RelatedPreviewSheet(item: RelatedWords.Item, onAdd: () -> Unit, onCl
             if (item.saved) {
                 ToriBadge(stringResource(R.string.in_vocabulary), LocalToriColors.current.successFill, LocalToriColors.current.success)
             } else {
-                Button(onClick = { onAdd(); onClose() }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.add_to_my_words)) }
+                Button(onClick = {
+                    onAdd()
+                    onClose()
+                }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.add_to_my_words)) }
             }
             TextButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.close)) }
         }

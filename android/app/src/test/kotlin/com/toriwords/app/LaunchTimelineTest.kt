@@ -12,10 +12,19 @@ class LaunchTimelineTest {
 
     @Test fun partsGrowInOrder() {
         assertEquals(LogoDrawing(0f, 0f, 0f, 0f), full.drawing(0))
-        full.drawing(300).let { assertEquals(0f, it.stem); assertEquals(0f, it.bar) }
-        full.drawing(500).let { assertEquals(1f, it.w); assertEquals(0f, it.leaf) }
+        full.drawing(300).let {
+            assertEquals(0f, it.stem)
+            assertEquals(0f, it.bar)
+        }
+        full.drawing(500).let {
+            assertEquals(1f, it.w)
+            assertEquals(0f, it.leaf)
+        }
         full.drawing(850).let { assertEquals(0f, it.bar) }
-        full.drawing(1000).let { assertEquals(1f, it.stem); assertEquals(0f, it.leaf) }
+        full.drawing(1000).let {
+            assertEquals(1f, it.stem)
+            assertEquals(0f, it.leaf)
+        }
         full.drawing(1400).let { assertEquals(1f, it.bar) }
         assertEquals(LogoDrawing.Finished, full.drawing(1700))
     }
@@ -47,7 +56,10 @@ class LaunchTimelineTest {
     @Test fun leaveFadesAndLifts() {
         assertEquals(300, full.leaveLength)
         assertEquals(1f to 0f, full.leave(0))
-        full.leave(300).let { assertEquals(0f, it.first, 1e-6f); assertEquals(8f, it.second, 1e-6f) }
+        full.leave(300).let {
+            assertEquals(0f, it.first, 1e-6f)
+            assertEquals(8f, it.second, 1e-6f)
+        }
         assertEquals(200, reduced.leaveLength)
         assertEquals(0f, reduced.leave(200).second)
     }

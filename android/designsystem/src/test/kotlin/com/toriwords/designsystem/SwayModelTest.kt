@@ -10,10 +10,14 @@ class SwayModelTest {
 
     /** Largest |angle| of each part over [seconds] of frames. */
     private fun SwayModel.peaks(seconds: Double): Triple<Double, Double, Double> {
-        var crown = 0.0; var leaf = 0.0; var grass = 0.0
+        var crown = 0.0
+        var leaf = 0.0
+        var grass = 0.0
         repeat((seconds / frame).toInt()) {
             step(frame)
-            crown = maxOf(crown, abs(this.crown)); leaf = maxOf(leaf, abs(this.leaf)); grass = maxOf(grass, abs(this.grass))
+            crown = maxOf(crown, abs(this.crown))
+            leaf = maxOf(leaf, abs(this.leaf))
+            grass = maxOf(grass, abs(this.grass))
         }
         return Triple(crown, leaf, grass)
     }
@@ -27,10 +31,17 @@ class SwayModelTest {
 
     @Test fun rapidKicksStayWithinLimits() {
         val m = SwayModel()
-        var crown = 0.0; var leaf = 0.0; var grass = 0.0
+        var crown = 0.0
+        var leaf = 0.0
+        var grass = 0.0
         repeat(40) {
             m.kick()
-            repeat(3) { m.step(frame); crown = maxOf(crown, abs(m.crown)); leaf = maxOf(leaf, abs(m.leaf)); grass = maxOf(grass, abs(m.grass)) }
+            repeat(3) {
+                m.step(frame)
+                crown = maxOf(crown, abs(m.crown))
+                leaf = maxOf(leaf, abs(m.leaf))
+                grass = maxOf(grass, abs(m.grass))
+            }
         }
         assertTrue(crown <= SwayModel.CROWN_LIMIT && leaf <= SwayModel.LEAF_LIMIT && grass <= SwayModel.GRASS_LIMIT)
         assertEquals(SwayModel.CROWN_LIMIT, crown, 1e-9)
@@ -38,7 +49,10 @@ class SwayModelTest {
 
     @Test fun kicksAddToTheCurrentSpeed() {
         val once = SwayModel().apply { kick() }
-        val twice = SwayModel().apply { kick(); kick() }
+        val twice = SwayModel().apply {
+            kick()
+            kick()
+        }
         assertEquals(once.crownSpeed * 2, twice.crownSpeed, 1e-9)
     }
 
@@ -52,8 +66,14 @@ class SwayModelTest {
     }
 
     @Test fun stepIsIndependentOfFrameSplit() {
-        val a = SwayModel().apply { kick(); step(0.05) }
-        val b = SwayModel().apply { kick(); repeat(12) { step(0.05 / 12) } }
+        val a = SwayModel().apply {
+            kick()
+            step(0.05)
+        }
+        val b = SwayModel().apply {
+            kick()
+            repeat(12) { step(0.05 / 12) }
+        }
         assertEquals(a.crown, b.crown, 1e-9)
     }
 }

@@ -35,7 +35,9 @@ object Haptics {
         if (!vibrator.hasVibrator()) return
         if (Build.VERSION.SDK_INT < 33 &&
             Settings.System.getInt(context.contentResolver, Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) == 0
-        ) return
+        ) {
+            return
+        }
         val effect = if (vibrator.areAllPrimitivesSupported(PRIMITIVE_LOW_TICK, PRIMITIVE_TICK)) {
             val durations = vibrator.getPrimitiveDurations(*primitives.toIntArray())
             val delays = rollDelays(roll.map { it.first }, durations)
@@ -58,8 +60,7 @@ object Haptics {
      * `addPrimitive` delays are relative to the end of the previous primitive: the target gap minus the previous
      * primitive's duration, clamped at 0. The first tap has no delay.
      */
-    fun rollDelays(timesMs: List<Int>, durationsMs: IntArray): List<Int> =
-        timesMs.indices.map { i -> if (i == 0) 0 else maxOf(0, timesMs[i] - timesMs[i - 1] - durationsMs[i - 1]) }
+    fun rollDelays(timesMs: List<Int>, durationsMs: IntArray): List<Int> = timesMs.indices.map { i -> if (i == 0) 0 else maxOf(0, timesMs[i] - timesMs[i - 1] - durationsMs[i - 1]) }
 
     /** Review card drag: the armed grade changed (crossed the grade angle, or dropped back under it). */
     fun detent(view: View, armed: Boolean) {

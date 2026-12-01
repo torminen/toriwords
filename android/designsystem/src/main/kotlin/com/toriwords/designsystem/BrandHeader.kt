@@ -91,7 +91,10 @@ fun BrandHeader(modifier: Modifier = Modifier) {
     Row(
         modifier
             .heightIn(min = 48.dp)
-            .clearAndSetSemantics { heading(); contentDescription = NAME }
+            .clearAndSetSemantics {
+                heading()
+                contentDescription = NAME
+            }
             .pointerInput(Unit) { detectTapGestures(onTap = { tap() }) },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -130,6 +133,7 @@ private class HeaderState {
     private var taps = 0
     private val waves = ArrayList<Long>()
     private var drop: Pair<Long, LogoPose>? = null
+
     /** The leaf has fallen; the next tap grows a new one. */
     private var bare = false
     private var regrowStart: Long? = null
@@ -176,11 +180,10 @@ private class HeaderState {
         }
     }
 
-    fun settled(now: Long): Boolean =
-        model.isSettled &&
-            drop.let { it == null || seconds(now - it.first) >= FALL_S } &&
-            regrowStart.let { it == null || seconds(now - it) >= REGROW_S } &&
-            waves.all { seconds(now - it) >= Wave.DURATION }
+    fun settled(now: Long): Boolean = model.isSettled &&
+        drop.let { it == null || seconds(now - it.first) >= FALL_S } &&
+        regrowStart.let { it == null || seconds(now - it) >= REGROW_S } &&
+        waves.all { seconds(now - it) >= Wave.DURATION }
 
     fun rest() {
         model.reset()

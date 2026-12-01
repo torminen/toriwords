@@ -11,12 +11,18 @@ import kotlin.math.ceil
  * Kicks add to the current speed, so a tap mid-swing pushes further rather than restarting.
  */
 class SwayModel {
-    var crown = 0.0; private set
-    var crownSpeed = 0.0; private set
-    var leaf = 0.0; private set
-    var leafSpeed = 0.0; private set
-    var grass = 0.0; private set
-    var grassSpeed = 0.0; private set
+    var crown = 0.0
+        private set
+    var crownSpeed = 0.0
+        private set
+    var leaf = 0.0
+        private set
+    var leafSpeed = 0.0
+        private set
+    var grass = 0.0
+        private set
+    var grassSpeed = 0.0
+        private set
 
     /** One tap: each part gets the speed that, from rest, would peak at about its `peak` without damping. */
     fun kick() {
@@ -44,7 +50,12 @@ class SwayModel {
         get() = abs(crown) + abs(crownSpeed) / 20 + abs(leaf) + abs(leafSpeed) / 20 + abs(grass) + abs(grassSpeed) / 20 < 0.01
 
     fun reset() {
-        crown = 0.0; crownSpeed = 0.0; leaf = 0.0; leafSpeed = 0.0; grass = 0.0; grassSpeed = 0.0
+        crown = 0.0
+        crownSpeed = 0.0
+        leaf = 0.0
+        leafSpeed = 0.0
+        grass = 0.0
+        grassSpeed = 0.0
     }
 
     val pose: LogoPose get() = LogoPose(crown.toFloat(), leaf.toFloat(), grass.toFloat())
@@ -63,6 +74,7 @@ class SwayModel {
         const val CROWN_LIMIT = 12.0
         const val LEAF_LIMIT = 25.0
         const val GRASS_LIMIT = 8.0
+
         /** How hard the crown's acceleration drives the leaf. */
         private const val LEAF_COUPLING = 1.2
         private val CROWN = Spring(0.55, 0.35)

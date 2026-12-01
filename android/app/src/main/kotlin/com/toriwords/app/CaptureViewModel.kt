@@ -163,7 +163,6 @@ class CaptureViewModel(
         const val SOURCE_TITLE = "sourceTitle"
         const val CHOSEN = "chosen"
 
-        fun String.codePointSlice(start: Int, end: Int): String =
-            substring(offsetByCodePoints(0, start), offsetByCodePoints(0, end))
+        fun String.codePointSlice(start: Int, end: Int): String = substring(offsetByCodePoints(0, start), offsetByCodePoints(0, end))
     }
 }

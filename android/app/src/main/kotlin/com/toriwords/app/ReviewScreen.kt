@@ -248,7 +248,10 @@ private fun androidx.compose.foundation.layout.ColumnScope.CardSession(
                 // grades exactly when armed, so it always matches the last tick felt (architecture.md §9.2).
                 var armed = false
                 detectHorizontalDragGestures(
-                    onDragStart = { tracker.resetTracking(); armed = false },
+                    onDragStart = {
+                        tracker.resetTracking()
+                        armed = false
+                    },
                     onDragEnd = {
                         val degrees = x.value / pxPerDegree
                         when {

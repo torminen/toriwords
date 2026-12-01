@@ -68,9 +68,11 @@ fun LaunchOverlay(ready: Deferred<Unit>, startedAt: Long, reduced: Boolean, onFi
     }
     LaunchedEffect(Unit) {
         val base = t
-        if (base < timeline.rollStart) launch {
-            delay(timeline.rollStart - base)
-            Haptics.launchRoll(context)
+        if (base < timeline.rollStart) {
+            launch {
+                delay(timeline.rollStart - base)
+                Haptics.launchRoll(context)
+            }
         }
         var first = -1L
         // On failure the mark still finishes drawing, then frames stop.
@@ -93,7 +95,10 @@ fun LaunchOverlay(ready: Deferred<Unit>, startedAt: Long, reduced: Boolean, onFi
         Modifier
             .fillMaxSize()
             .testTag("launchOverlay")
-            .graphicsLayer { this.alpha = alpha; translationY = -lift * density }
+            .graphicsLayer {
+                this.alpha = alpha
+                translationY = -lift * density
+            }
             .background(colors.background)
             .pointerInput(Unit) {}, // the screen below takes no input until the overlay has left
         contentAlignment = Alignment.Center,
@@ -103,7 +108,10 @@ fun LaunchOverlay(ready: Deferred<Unit>, startedAt: Long, reduced: Boolean, onFi
                 MarkSize,
                 Modifier
                     .clearAndSetSemantics { contentDescription = "ToriWords" }
-                    .graphicsLayer { this.alpha = timeline.markAlpha(t); compositingStrategy = CompositingStrategy.Offscreen }
+                    .graphicsLayer {
+                        this.alpha = timeline.markAlpha(t)
+                        compositingStrategy = CompositingStrategy.Offscreen
+                    }
                     .drawWithContent {
                         drawContent()
                         if (band != null) {
@@ -111,8 +119,11 @@ fun LaunchOverlay(ready: Deferred<Unit>, startedAt: Long, reduced: Boolean, onFi
                             val centre = size.width / 2 + band * size.width
                             drawRect(
                                 Brush.horizontalGradient(
-                                    0.44f to Color.White, 0.5f to Color.White.copy(alpha = 0.4f), 0.56f to Color.White,
-                                    startX = centre - 1.5f * size.width, endX = centre + 1.5f * size.width,
+                                    0.44f to Color.White,
+                                    0.5f to Color.White.copy(alpha = 0.4f),
+                                    0.56f to Color.White,
+                                    startX = centre - 1.5f * size.width,
+                                    endX = centre + 1.5f * size.width,
                                 ),
                                 blendMode = BlendMode.DstIn,
                             )

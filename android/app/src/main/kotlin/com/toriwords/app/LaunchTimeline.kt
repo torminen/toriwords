@@ -18,14 +18,16 @@ class LaunchTimeline(val reduced: Boolean) {
 
     val leaveLength: Long = if (reduced) 200 else 300
 
-    fun drawing(t: Long): LogoDrawing =
-        if (reduced) LogoDrawing.Finished
-        else LogoDrawing(
+    fun drawing(t: Long): LogoDrawing = if (reduced) {
+        LogoDrawing.Finished
+    } else {
+        LogoDrawing(
             w = EaseOut.transform(progress(t, 0, 500)),
             stem = GrowthEasing.transform(progress(t, 300, 700)),
             bar = GrowthEasing.transform(progress(t, 850, 550)),
             leaf = GrowthEasing.transform(progress(t, LEAF_START, LEAF_LENGTH)),
         )
+    }
 
     fun markAlpha(t: Long): Float = if (reduced) EaseOut.transform(progress(t, 0, FADE_IN)) else 1f
 

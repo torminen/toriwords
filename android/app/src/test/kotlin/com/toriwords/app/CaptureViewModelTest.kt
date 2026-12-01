@@ -25,11 +25,11 @@ class CaptureViewModelTest {
     private val s = TestStore()
 
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
     @After fun tearDown() = Dispatchers.resetMain()
 
     private var fills = 0
-    private fun vm(r: CaptureRequest, handle: SavedStateHandle = SavedStateHandle()) =
-        CaptureViewModel(s.store, r, handle, fillPending = { fills++ }, now = { s.ms })
+    private fun vm(r: CaptureRequest, handle: SavedStateHandle = SavedStateHandle()) = CaptureViewModel(s.store, r, handle, fillPending = { fills++ }, now = { s.ms })
 
     private suspend fun save(vm: CaptureViewModel) {
         vm.save()
@@ -70,7 +70,9 @@ class CaptureViewModelTest {
 
     @Test fun chipTaps() {
         val vm = vm(CaptureRequest("text_selection", "one two three four five six seven"))
-        vm.tapChip(2); vm.tapChip(3); vm.tapChip(4)
+        vm.tapChip(2)
+        vm.tapChip(3)
+        vm.tapChip(4)
         assertEquals(2..4, vm.ui.value.chosen)
         vm.tapChip(2)
         assertEquals(3..4, vm.ui.value.chosen)
@@ -123,7 +125,10 @@ class CaptureViewModelTest {
     @Test fun draftSurvivesRecreation() {
         val handle = SavedStateHandle()
         val r = CaptureRequest("text_selection", "one two three four five six seven")
-        vm(r, handle).apply { tapChip(1); onTranslation("два") }
+        vm(r, handle).apply {
+            tapChip(1)
+            onTranslation("два")
+        }
         val again = vm(r, handle).ui.value
         assertEquals(1..1, again.chosen)
         assertEquals("два", again.translation)

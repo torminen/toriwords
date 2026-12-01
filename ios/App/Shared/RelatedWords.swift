@@ -4,36 +4,41 @@ import ToriEnrichment
 import ToriStore
 import ToriUI
 
-/// Related words: up to 8 rows with + Add and ✕; saved ones show "✓ In vocabulary".
+/// Related words: a List section with up to 8 rows with + Add and ✕; saved ones show "✓ In vocabulary".
 /// Hidden when the dictionary knows none. ✕ hides a row for this screen only (not stored).
+/// Each word is its own List row: buttons inside one row would all fire on a tap.
 struct RelatedWords: View {
     let word: String
     var title: Text?
     @Environment(AppEnvironment.self) private var env
-    @State private var items: [Completion] = []
     @State private var saved: Set<String> = []
     @State private var dismissed: Set<String> = []
     @State private var preview: Completion?
 
     static let limit = 8
 
+    /// Read in `body`, not in `.task`: in a List an empty Group has no rows, so a `.task` on it never runs.
+    private var items: [Completion] { env.dictionarySearch.related(to: word, limit: Self.limit) }
+
     var body: some View {
+        let items = self.items
         let visible = items.filter { !dismissed.contains($0.text) }
-        Group {
-            if !visible.isEmpty {
+        if !visible.isEmpty {
+            Section {
+                // The header row carries the section's task and sheet: it is the one view always present.
                 VStack(alignment: .leading, spacing: Spacing.s) {
                     (title ?? Text("Related words")).font(Typography.heading).accessibilityAddTraits(.isHeader)
                     if visible.allSatisfy({ saved.contains(TextKey.matchKey($0.text)) }) {
                         Text("You have all related words").font(Typography.secondary).foregroundStyle(Palette.textSecondary)
                     }
-                    ForEach(visible, id: \.text) { row($0) }
                 }
+                .task(id: word) { refreshSaved(items) }
+                .sheet(item: $preview) { item in
+                    RelatedPreview(item: item, definition: env.dictionarySearch.primarySense(of: item)?.definition,
+                                   isSaved: saved.contains(TextKey.matchKey(item.text))) { add(item) }
+                }
+                ForEach(visible, id: \.text) { row($0) }
             }
-        }
-        .task(id: word) { load() }
-        .sheet(item: $preview) { item in
-            RelatedPreview(item: item, definition: env.dictionarySearch.primarySense(of: item)?.definition,
-                           isSaved: saved.contains(TextKey.matchKey(item.text))) { add(item) }
         }
     }
 
@@ -55,7 +60,9 @@ struct RelatedWords: View {
                 Badge("✓ In vocabulary", fill: Palette.successFill)
             } else {
                 Button("Add") { add(item) }.font(Typography.body.weight(.semibold))
+                    .buttonStyle(.borderless)
                 Button { dismissed.insert(item.text) } label: { Image(systemName: "xmark") }
+                    .buttonStyle(.borderless)
                     .foregroundStyle(Palette.textSecondary)
                     .accessibilityLabel(Text("Hide \(item.text)"))
             }
@@ -63,12 +70,7 @@ struct RelatedWords: View {
         .frame(minHeight: 44)
     }
 
-    private func load() {
-        items = env.dictionarySearch.related(to: word, limit: Self.limit)
-        refreshSaved()
-    }
-
-    private func refreshSaved() {
+    private func refreshSaved(_ items: [Completion]) {
         guard let store = env.store else { return }
         saved = Set(items.compactMap { item in
             (try? store.read { try $0.entryID(matching: item.text) }).flatMap { $0 }.map { _ in TextKey.matchKey(item.text) }
@@ -83,7 +85,7 @@ struct RelatedWords: View {
         _ = try? store.capture(CaptureInput(term: item.text, capturedAt: Now.ms, origin: "typed", senses: senses,
                                             source: SourceInput(kind: .suggested, title: word)))
         env.didChangeWords()
-        refreshSaved()
+        refreshSaved(items)
         if let enrichment = env.enrichment { Task { _ = try? await enrichment.runPending() } }
     }
 }

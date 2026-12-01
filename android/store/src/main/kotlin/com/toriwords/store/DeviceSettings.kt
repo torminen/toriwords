@@ -42,6 +42,13 @@ class DeviceSettings(private val store: DataStore<Preferences>) {
         return claimed
     }
 
+    /** The Review swipe demo was played on this device (ui.md §5.3). */
+    suspend fun swipeDemoShown(): Boolean = store.data.map { it[SWIPE_DEMO_SHOWN] ?: false }.first()
+
+    suspend fun setSwipeDemoShown() {
+        store.edit { it[SWIPE_DEMO_SHOWN] = true }
+    }
+
     suspend fun snoozeWidgetHint(untilEpochSeconds: Long) = store.edit { it[WIDGET_HINT_SNOOZED_UNTIL] = untilEpochSeconds }
 
     companion object {
@@ -49,6 +56,7 @@ class DeviceSettings(private val store: DataStore<Preferences>) {
         private val REMINDER_ENABLED = booleanPreferencesKey("reminderEnabled")
         private val REMINDER_MINUTES = intPreferencesKey("reminderMinutes")
         private val REMINDER_OFFER_SHOWN = booleanPreferencesKey("reminderOfferShown")
+        private val SWIPE_DEMO_SHOWN = booleanPreferencesKey("swipeDemoShown")
         private val WIDGET_HINT_SNOOZED_UNTIL = longPreferencesKey("widgetHintSnoozedUntil")
     }
 }

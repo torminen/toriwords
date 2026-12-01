@@ -35,6 +35,10 @@ class ReviewViewModelTest {
     private val s = TestStore()
     private val deletion = PendingDeletion(s.store, CoroutineScope(Dispatchers.Default))
 
+    /** The device's swipe-demo flag. */
+    @Volatile private var demoShown = false
+    private var elapsed = 50_000L
+
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
     @After fun tearDown() = Dispatchers.resetMain()
@@ -53,7 +57,10 @@ class ReviewViewModelTest {
         practice,
         now = { s.ms },
         utcOffsetMin = { 0 },
+        elapsed = { elapsed },
         claimReminderOffer = { !offerShown.also { offerShown = true } },
+        swipeDemoShown = { demoShown },
+        markSwipeDemoShown = { demoShown = true },
     )
         .also { vm -> vm.ui.first { it.screen !is ReviewViewModel.Screen.Loading } }
 
@@ -72,6 +79,27 @@ class ReviewViewModelTest {
     }
 
     private suspend fun logs(): Long = s.store.read { it.sql.long("SELECT count(*) FROM review_log WHERE rating IS NOT NULL")!! }
+
+    @Test fun answerMsIsMeasuredOnTheMonotonicClock() = runBlocking {
+        words("run", "walk")
+        val vm = open()
+        elapsed += 4_200
+        s.ms -= 3_600_000 // the wall clock jumps back; answerMs must not notice
+        vm.answer(Rating.REMEMBERED)
+        vm.close()
+        awaitLogs(1)
+        assertEquals(4_200L, s.store.read { it.sql.long("SELECT answer_ms FROM review_log WHERE rating IS NOT NULL") })
+    }
+
+    @Test fun swipeDemoIsOfferedUntilStarted() = runBlocking {
+        words("run")
+        val vm = open()
+        assertTrue(vm.ui.value.swipeDemo)
+        vm.swipeDemoStarted()
+        assertFalse(vm.ui.value.swipeDemo)
+        withTimeout(5_000) { while (!demoShown) delay(10) }
+        assertFalse(open().ui.value.swipeDemo)
+    }
 
     @Test fun gradeHoldsTheAnswerUntilTheNextOne() = runBlocking {
         words("run", "walk", "swim")

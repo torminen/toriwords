@@ -1,5 +1,6 @@
 package com.toriwords.app
 
+import android.animation.ValueAnimator
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -51,8 +52,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -69,12 +72,18 @@ import com.toriwords.designsystem.LocalToriColors
 import com.toriwords.designsystem.ToriBadge
 import com.toriwords.store.DeviceSettings
 import com.toriwords.store.EntryStatus
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
 /** The card tilts 1° per this much drag (ui.md §5.3); at [GRADE_DEGREES] a release grades. */
 private val DP_PER_DEGREE = 15.dp
 private const val GRADE_DEGREES = 10f
+
+/** Swipe demo nudge distance (ui.md §5.3). */
+private val DEMO_NUDGE = 70.dp
 
 /**
  * Review (ui.md §4.4): own header, no top app bar. [onClose] runs after the pending answer is committed (✕, Back, Done).
@@ -98,7 +107,7 @@ fun ReviewScreen(
         Header(vm, ui, close, onEdit)
         when (val s = ui.screen) {
             ReviewViewModel.Screen.Loading -> {}
-            is ReviewViewModel.Screen.Card -> CardSession(s.content, ui.flipped, vm::flip, vm::grade)
+            is ReviewViewModel.Screen.Card -> CardSession(s.content, ui.flipped, ui.swipeDemo, vm::flip, vm::grade, vm::swipeDemoStarted)
             is ReviewViewModel.Screen.AllDone -> Finished(
                 stringResource(R.string.all_done_today),
                 stringResource(R.string.session_summary, s.summary.reviewed, s.summary.remembered, s.summary.newWords),
@@ -155,9 +164,8 @@ private fun Header(vm: ReviewViewModel, ui: ReviewViewModel.Ui, close: () -> Uni
         Row(Modifier.align(Alignment.CenterStart)) {
             IconButton(onClick = close) { Icon(Icons.Filled.Close, stringResource(R.string.close)) }
             if (ui.canUndo) {
-                val label = stringResource(R.string.undo_last_answer)
-                IconButton(onClick = vm::undo, modifier = Modifier.semantics { contentDescription = label }) {
-                    Text("↶", style = MaterialTheme.typography.titleLarge)
+                IconButton(onClick = vm::undo) {
+                    Icon(painterResource(R.drawable.ic_undo), stringResource(R.string.undo_last_answer))
                 }
             }
         }
@@ -214,19 +222,23 @@ private fun CardMenu(vm: ReviewViewModel, word: String, edit: () -> Unit) {
 
 /**
  * The card (ui.md §5.3): tap flips; after the flip it follows a horizontal drag and tilts, a release past 10° (or a
- * button) flies it off to its side, and only then is it graded; the next card grows in.
+ * button) flies it off to its side, and only then is it graded; the next card grows in. With [swipeDemo], the first flip
+ * nudges the card right, then left, then back (skipped with Remove animations); a drag or a button cuts it short.
  */
 @Composable
 private fun androidx.compose.foundation.layout.ColumnScope.CardSession(
     content: CardContent,
     flipped: Boolean,
+    swipeDemo: Boolean,
     onFlip: () -> Unit,
     onGrade: (Rating) -> Unit,
+    onSwipeDemoStarted: () -> Unit,
 ) {
     val c = LocalToriColors.current
     val scope = rememberCoroutineScope()
     val pxPerDegree = with(LocalDensity.current) { DP_PER_DEGREE.toPx() }
     val flyOff = with(LocalDensity.current) { 1000.dp.toPx() }
+    val nudge = with(LocalDensity.current) { DEMO_NUDGE.toPx() }
     val view = LocalView.current
     val x = remember(content.card) { Animatable(0f) }
     val grow = remember(content.card) { Animatable(0.9f) }
@@ -234,12 +246,24 @@ private fun androidx.compose.foundation.layout.ColumnScope.CardSession(
     val tts = LocalTts.current
     LaunchedEffect(content.card) { tts.stop() }
     LaunchedEffect(content.card) { grow.animateTo(1f, spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMediumLow)) }
+    // Keyed on the flip only: starting the demo clears [swipeDemo], which must not cancel it.
+    val demo = remember(content.card) { arrayOfNulls<Job>(1) }
+    LaunchedEffect(content.card, flipped) {
+        if (!flipped || !swipeDemo || !ValueAnimator.areAnimatorsEnabled()) return@LaunchedEffect
+        demo[0] = coroutineContext.job
+        onSwipeDemoStarted()
+        delay(400)
+        x.animateTo(nudge, tween(350))
+        x.animateTo(-nudge, tween(450))
+        x.animateTo(0f, spring(dampingRatio = 0.6f))
+    }
     val rotation by animateFloatAsState(if (flipped) 180f else 0f, tween(350), label = "flip")
     val tapToShow = stringResource(R.string.tap_to_show_answer)
 
     fun fly(rating: Rating, velocity: Float = 0f) {
         if (flying) return
         flying = true
+        demo[0]?.cancel()
         scope.launch {
             val target = if (rating == Rating.REMEMBERED) flyOff else -flyOff
             x.animateTo(target, spring(stiffness = Spring.StiffnessMediumLow), initialVelocity = velocity)
@@ -267,6 +291,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.CardSession(
                 var armed = false
                 detectHorizontalDragGestures(
                     onDragStart = {
+                        demo[0]?.cancel()
                         tracker.resetTracking()
                         armed = false
                     },
@@ -312,8 +337,8 @@ private fun androidx.compose.foundation.layout.ColumnScope.CardSession(
             }
         }
         val degrees = x.value / pxPerDegree
-        SwipeLabel(stringResource(R.string.remembered_arrow), c.successFill, c.success, degrees, Modifier.align(Alignment.TopStart))
-        SwipeLabel(stringResource(R.string.forgot_arrow), c.danger.copy(alpha = 0.15f), c.danger, -degrees, Modifier.align(Alignment.TopEnd))
+        SwipeLabel(stringResource(R.string.remembered_arrow), c.successFill, c.success, degrees, outsideStart = true, Modifier.align(Alignment.CenterStart))
+        SwipeLabel(stringResource(R.string.forgot_arrow), c.danger.copy(alpha = 0.15f), c.danger, -degrees, outsideStart = false, Modifier.align(Alignment.CenterEnd))
     }
 
     val enabled = flipped && !flying
@@ -336,20 +361,28 @@ private fun androidx.compose.foundation.layout.ColumnScope.CardSession(
     }
 }
 
-/** Grows from 70 % and fades in with the tilt toward its side; fully shown at 10°. Not read by TalkBack. */
+/**
+ * Sits just outside the card's edge at mid-height (left of it for "Remembered →", right for "← Forgot") and moves and
+ * tilts with the card. Grows from 70 % and fades in with the tilt toward its side; fully shown at 10°. Not read by TalkBack.
+ */
 @Composable
-private fun SwipeLabel(text: String, fill: Color, ink: Color, degrees: Float, modifier: Modifier) {
+private fun SwipeLabel(text: String, fill: Color, ink: Color, degrees: Float, outsideStart: Boolean, modifier: Modifier) {
     val progress = (degrees / GRADE_DEGREES).coerceIn(0f, 1f)
     if (progress == 0f) return
     ToriBadge(
         text,
         fill,
         ink,
-        modifier.padding(16.dp).graphicsLayer {
-            alpha = progress
-            scaleX = 0.7f + 0.3f * progress
-            scaleY = scaleX
-        },
+        modifier
+            .layout { measurable, constraints ->
+                val p = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+                val gap = 12.dp.roundToPx()
+                layout(p.width, p.height) { p.place(if (outsideStart) -p.width - gap else p.width + gap, 0) }
+            }.graphicsLayer {
+                alpha = progress
+                scaleX = 0.7f + 0.3f * progress
+                scaleY = scaleX
+            },
     )
 }
 

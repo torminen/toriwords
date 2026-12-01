@@ -39,15 +39,18 @@ class ReviewSession(cards: List<Card>, private val newEntries: Set<ToriId>, priv
     val total: Int get() = answeredCount + remaining.size
     private val answeredCount: Int get() = committed.size + if (pending == null) 0 else 1
 
-    /** Answers the current card. Returns the previously pending answer, which the caller must commit now. */
-    fun answer(rating: Rating, now: Long, utcOffsetMin: Int, shownAt: Long): Answer? {
+    /**
+     * Answers the current card; [answerMs] is measured by the caller on a monotonic clock and capped here. Returns the
+     * previously pending answer, which the caller must commit now.
+     */
+    fun answer(rating: Rating, now: Long, utcOffsetMin: Int, answerMs: Long): Answer? {
         val card = remaining.firstOrNull() ?: return null
         val toCommit = flush()
         beforePending = remaining
         val rest = remaining.drop(1).toMutableList()
         if (rating == Rating.FORGOT && reshowsForgot) rest.add(minOf(RESHOW_GAP, rest.size), card)
         remaining = rest
-        pending = Answer(card, rating, now, utcOffsetMin, (now - shownAt).coerceIn(0, MAX_ANSWER_MS.toLong()).toInt())
+        pending = Answer(card, rating, now, utcOffsetMin, answerMs.coerceIn(0, MAX_ANSWER_MS.toLong()).toInt())
         return toCommit
     }
 

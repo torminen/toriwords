@@ -66,10 +66,18 @@ import com.toriwords.store.EntryStatus
 
 /** Typing and the preview on top of it; Back from the preview returns to typing with the text kept. */
 @Composable
-fun AddScreen(vm: AddViewModel, ui: AddViewModel.Ui, onBack: () -> Unit, openEntry: (String) -> Unit) {
+fun AddScreen(
+    vm: AddViewModel,
+    ui: AddViewModel.Ui,
+    onBack: () -> Unit,
+    openEntry: (String) -> Unit,
+    /** Epoch seconds; the widget hint stays hidden until then. */
+    hintSnoozedUntil: Long = Long.MAX_VALUE,
+    onSnoozeHint: () -> Unit = {},
+) {
     val preview = ui.preview
     BackHandler(enabled = preview != null, onBack = vm::closePreview)
-    if (preview == null) Typing(vm, ui, onBack, openEntry) else Preview(vm, preview, openEntry)
+    if (preview == null) Typing(vm, ui, onBack, openEntry, hintSnoozedUntil, onSnoozeHint) else Preview(vm, preview, openEntry)
     if (ui.failed) {
         AlertDialog(
             onDismissRequest = vm::dismissError,
@@ -80,7 +88,15 @@ fun AddScreen(vm: AddViewModel, ui: AddViewModel.Ui, onBack: () -> Unit, openEnt
 }
 
 @Composable
-private fun Typing(vm: AddViewModel, ui: AddViewModel.Ui, onBack: () -> Unit, openEntry: (String) -> Unit) {
+private fun Typing(
+    vm: AddViewModel,
+    ui: AddViewModel.Ui,
+    onBack: () -> Unit,
+    openEntry: (String) -> Unit,
+    hintSnoozedUntil: Long,
+    onSnoozeHint: () -> Unit,
+) {
+    val hint = rememberWidgetHintState()
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
     Scaffold(topBar = { ToriTopBar(stringResource(R.string.add), onBack, stringResource(R.string.back)) }) { padding ->
@@ -113,6 +129,7 @@ private fun Typing(vm: AddViewModel, ui: AddViewModel.Ui, onBack: () -> Unit, op
             if (ui.saved != null && ui.text.isEmpty()) {
                 val related by vm.related.state.collectAsStateWithLifecycle()
                 RelatedWordsSection(related, vm.related, stringResource(R.string.related_to, ui.saved))
+                if (widgetHintVisible(hint.placed, hintSnoozedUntil, System.currentTimeMillis())) WidgetHint(hint, onNotNow = onSnoozeHint)
             }
             if (ui.text.isEmpty() && ui.saved == null) FirstRunCard(onAdd = null)
         }

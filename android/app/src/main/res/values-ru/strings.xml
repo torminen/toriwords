@@ -239,4 +239,25 @@
     <string name="saved_as_pending">Без перевода слово сохранится с пометкой «Перевод ожидается».</string>
     <string name="source_title">Название источника</string>
     <string name="launch_failed">ToriWords не удалось открыть данные</string>
+    <!-- Reminders and widget (copy.md §3, §5.4, §5.5) -->
+    <string name="reminders">Напоминания</string>
+    <string name="daily_reminder">Ежедневное напоминание</string>
+    <string name="reminder_time">Время напоминания</string>
+    <string name="time">Время</string>
+    <string name="reminder_arrives_around">Обычно приходит в течение нескольких минут после этого времени.</string>
+    <string name="reminder_channel_description">Только в дни, когда есть карточки.</string>
+    <string name="notifications_off">Уведомления для ToriWords выключены</string>
+    <string name="open_system_settings">Открыть системные настройки ›</string>
+    <string name="reminder_offer_title">Напоминать о повторении каждый день?</string>
+    <string name="reminder_offer_body">Только в дни, когда есть карточки. Без серий.</string>
+    <string name="turn_on_reminder">Включить напоминание</string>
+    <string name="widget">Виджет</string>
+    <string name="widget_description">Карточки на сегодня.</string>
+    <string name="widget_next_review_date">Следующее повторение: %1$s</string>
+    <string name="widget_open_app">Откройте ToriWords</string>
+    <string name="widget_tap_to_start">Нажмите, чтобы начать</string>
+    <string name="widget_hint_title">Добавьте виджет ToriWords</string>
+    <string name="widget_hint_text">Карточки на сегодня — прямо на главном экране: нажмите и удерживайте пустое место, выберите «Виджеты» и найдите ToriWords.</string>
+    <string name="add_widget">Добавить виджет</string>
+    <string name="add_widget_a11y">Размещает виджет ToriWords на главном экране</string>
 </resources>

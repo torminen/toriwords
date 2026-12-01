@@ -1,5 +1,6 @@
 package com.toriwords.app
 
+import androidx.lifecycle.viewModelScope
 import com.toriwords.core.ToriId
 import com.toriwords.dictionary.BundledDictionary
 import com.toriwords.store.CaptureInput
@@ -14,9 +15,11 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -39,16 +42,24 @@ class EntryViewModelTest {
     private val s = TestStore()
     private val deletion = PendingDeletion(s.store, CoroutineScope(Dispatchers.Default))
 
+    private val vms = mutableListOf<EntryViewModel>()
+
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
-    @After fun tearDown() = Dispatchers.resetMain()
+    /** VM work (store reads, dictionary lookups) resumes on Main: finish it before Main is swapped back. */
+    @After fun tearDown() {
+        runBlocking { vms.forEach { it.viewModelScope.coroutineContext.job.cancelAndJoin() } }
+        Dispatchers.resetMain()
+    }
+
+    private fun EntryViewModel.tracked() = also { vms += it }
 
     private fun word(text: String, translation: String? = null): ToriId = runBlocking {
         s.store.capture(CaptureInput(text, T0, senses = listOfNotNull(translation?.let { NewSense(it, null) })))
     }
 
     /** No dictionary unless a test needs it: its lookups run on IO and could outlive the test. */
-    private suspend fun open(id: ToriId, editOnly: Boolean = false, dictionary: BundledDictionary? = null): EntryViewModel = EntryViewModel(s.store, deletion, id, CompletableDeferred(dictionary), editOnly, now = { s.ms }).also { vm -> vm.ui.first { it.detail != null } }
+    private suspend fun open(id: ToriId, editOnly: Boolean = false, dictionary: BundledDictionary? = null): EntryViewModel = EntryViewModel(s.store, deletion, id, CompletableDeferred(dictionary), editOnly, now = { s.ms }).tracked().also { vm -> vm.ui.first { it.detail != null } }
 
     private suspend fun EntryViewModel.edit(f: (EntryDraft) -> EntryDraft) {
         edit()
@@ -98,7 +109,7 @@ class EntryViewModelTest {
         val vm = EntryViewModel(s.store, deletion, walk, CompletableDeferred(null), retrying = retrying, tryAgain = {
             calls += it
             retrying.value = setOf(it)
-        }, now = { s.ms })
+        }, now = { s.ms }).tracked()
         vm.ui.first { it.detail != null }
         vm.tryAgain()
         vm.ui.first { it.retrying }
@@ -126,7 +137,8 @@ class EntryViewModelTest {
         val vm = open(run)
         vm.delete()
         assertTrue(vm.ui.value.closed)
-        assertNull(vm.ui.value.detail)
+        // The read pipeline resumes on Room's thread, so the hidden state lands asynchronously.
+        withTimeout(5_000) { vm.ui.first { it.detail == null } }
         assertEquals(setOf(run), deletion.hidden.value)
 
         deletion.undo()

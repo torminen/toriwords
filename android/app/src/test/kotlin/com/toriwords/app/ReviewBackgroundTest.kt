@@ -2,11 +2,12 @@ package com.toriwords.app
 
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.Lifecycle
+import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import com.toriwords.store.CaptureInput
 import com.toriwords.store.NewSense
@@ -14,6 +15,7 @@ import com.toriwords.store.capture
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
@@ -24,7 +26,8 @@ import org.robolectric.RobolectricTestRunner
 /** scheduler.md §Undo and commit, trigger 5: onStop commits the undoable answer even with ⋮ Edit open over Review. */
 @RunWith(RobolectricTestRunner::class)
 class ReviewBackgroundTest {
-    @get:Rule val compose = createAndroidComposeRule<MainActivity>()
+    @get:Rule val compose = createEmptyComposeRule()
+    private lateinit var scenario: ActivityScenario<MainActivity>
     private val app get() = ApplicationProvider.getApplicationContext<ToriApp>()
 
     private val tapToShow = SemanticsMatcher("tap to show answer") {
@@ -40,10 +43,17 @@ class ReviewBackgroundTest {
         app.store.read { it.sql.long("SELECT count(*) FROM review_log WHERE rating IS NOT NULL")!! }
     }
 
-    @Before fun words() = runBlocking {
-        app.ready.await()
-        listOf("run", "walk").forEach { app.store.capture(CaptureInput(it, T0, senses = listOf(NewSense("перевод $it", null)))) }
+    /** Words first, then the activity: Home's first read already shows Review. */
+    @Before fun words() {
+        runBlocking {
+            app.ready.await()
+            listOf("run", "walk").forEach { app.store.capture(CaptureInput(it, T0, senses = listOf(NewSense("перевод $it", null)))) }
+        }
+        app.launchPlayed = true // no launch overlay over Home
+        scenario = ActivityScenario.launch(MainActivity::class.java)
     }
+
+    @After fun close() = scenario.close()
 
     @Test fun backgroundingWithEditOpenCommitsTheAnswer() {
         compose.onNodeWithText("Review").performClick()
@@ -56,7 +66,7 @@ class ReviewBackgroundTest {
         compose.waitForIdle()
         assertEquals(0L, logs()) // still undoable
 
-        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        scenario.moveToState(Lifecycle.State.CREATED)
         runBlocking { withTimeout(5_000) { while (logs() != 1L) delay(10) } }
     }
 
@@ -66,11 +76,11 @@ class ReviewBackgroundTest {
         flipCard()
         compose.onNodeWithText("Remembered").performClick()
         compose.waitForIdle()
-        compose.activityRule.scenario.recreate()
+        scenario.recreate()
         compose.waitForIdle()
         assertEquals(0L, logs()) // rotation does not commit
 
-        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        scenario.moveToState(Lifecycle.State.CREATED)
         runBlocking { withTimeout(5_000) { while (logs() != 1L) delay(10) } }
     }
 }

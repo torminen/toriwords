@@ -9,6 +9,7 @@ import com.toriwords.core.Rating
 import com.toriwords.core.ReviewLogInput
 import com.toriwords.core.TextKey
 import com.toriwords.core.ToriId
+import com.toriwords.core.WidgetSnapshot
 
 /** Translation state shown in the UI, first match wins. */
 sealed interface TranslationState {
@@ -194,4 +195,10 @@ private fun wordRow(row: Row): WordRow {
         row.long("created_at") ?: 0,
         row.int("next_due"),
     )
+}
+
+/** The widget snapshot: today and the next 6 days (scheduler.md §Widget snapshot). */
+suspend fun StoreReader.widgetSnapshot(now: Long, utcOffsetMin: Int): WidgetSnapshot {
+    val (entries, logs) = queueInput()
+    return WidgetSnapshot.compute(entries, logs, now, utcOffsetMin, newWordsPerDay(), Replay.parameters(sql).first)
 }

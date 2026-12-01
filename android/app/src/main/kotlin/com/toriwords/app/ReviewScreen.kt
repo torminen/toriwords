@@ -39,6 +39,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -66,6 +67,7 @@ import com.toriwords.core.Rating
 import com.toriwords.designsystem.Haptics
 import com.toriwords.designsystem.LocalToriColors
 import com.toriwords.designsystem.ToriBadge
+import com.toriwords.store.DeviceSettings
 import com.toriwords.store.EntryStatus
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -78,7 +80,14 @@ private const val GRADE_DEGREES = 10f
  * Review (ui.md §4.4): own header, no top app bar. [onClose] runs after the pending answer is committed (✕, Back, Done).
  */
 @Composable
-fun ReviewScreen(vm: ReviewViewModel, ui: ReviewViewModel.Ui, onClose: () -> Unit, onEdit: (String) -> Unit, onAddWord: () -> Unit) {
+fun ReviewScreen(
+    vm: ReviewViewModel,
+    ui: ReviewViewModel.Ui,
+    onClose: () -> Unit,
+    onEdit: (String) -> Unit,
+    onAddWord: () -> Unit,
+    onTurnOnReminder: (minutes: Int) -> Unit = {},
+) {
     val close = {
         vm.close()
         onClose()
@@ -120,6 +129,15 @@ fun ReviewScreen(vm: ReviewViewModel, ui: ReviewViewModel.Ui, onClose: () -> Uni
                 }) { Text(stringResource(R.string.add_a_word)) }
             }
         }
+    }
+    // The permission launcher lives here, not in the sheet: the sheet leaves composition before the result arrives.
+    var offerMinutes by rememberSaveable { mutableIntStateOf(DeviceSettings.DEFAULT_REMINDER_MINUTES) }
+    val turnOnReminder = rememberReminderTurnOn { onTurnOnReminder(offerMinutes) }
+    if (ui.reminderOffer) {
+        ReminderOfferSheet(onTurnOn = {
+            offerMinutes = it
+            turnOnReminder()
+        }, onDismiss = vm::dismissReminderOffer)
     }
     if (ui.failed) {
         AlertDialog(

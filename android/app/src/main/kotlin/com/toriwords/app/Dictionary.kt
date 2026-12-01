@@ -35,12 +35,22 @@ internal fun openDictionary(context: Context): BundledDictionary? {
     }
 }
 
-/** `MY_PACKAGE_REPLACED`: installs the new bundled dictionary before the next launch. */
+/**
+ * System events (architecture.md §3): boot, time and time-zone changes, app update. Each re-arms the alarms and rewrites
+ * the snapshot; an app update also installs the new bundled dictionary before the next launch.
+ */
 class SystemEventsReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
-        WorkManager.getInstance(context)
-            .enqueueUniqueWork("dictionary-install", ExistingWorkPolicy.KEEP, OneTimeWorkRequestBuilder<DictionaryInstallWorker>().build())
+        when (intent.action) {
+            Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED -> Unit
+            Intent.ACTION_MY_PACKAGE_REPLACED -> WorkManager.getInstance(context).enqueueUniqueWork(
+                "dictionary-install",
+                ExistingWorkPolicy.KEEP,
+                OneTimeWorkRequestBuilder<DictionaryInstallWorker>().build(),
+            )
+            else -> return
+        }
+        refreshAsync(context) { it.today.onTimeChanged() }
     }
 }
 

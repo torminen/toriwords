@@ -3,6 +3,7 @@ package com.toriwords.app
 import com.toriwords.store.CaptureInput
 import com.toriwords.store.NewSense
 import com.toriwords.store.WordRow
+import com.toriwords.store.WordStage
 import com.toriwords.store.WordsQuery
 import com.toriwords.store.capture
 import kotlinx.coroutines.CoroutineScope
@@ -26,7 +27,7 @@ import org.robolectric.RobolectricTestRunner
 class WordsViewModelTest {
     private val s = TestStore()
     private val deletion by lazy { PendingDeletion(s.store, CoroutineScope(Dispatchers.Default)) }
-    private fun vm(needsTranslation: Boolean = false) = WordsViewModel(s.store, deletion, needsTranslation) // after setMain
+    private fun vm(stage: WordStage? = null) = WordsViewModel(s.store, deletion, stage) // after setMain
 
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
     @After fun tearDown() = Dispatchers.resetMain()
@@ -40,9 +41,11 @@ class WordsViewModelTest {
         val cherry = s.store.capture(CaptureInput("cherry", T0 + 2, senses = listOf(NewSense("вишня"))))
 
         // The Home "needs a translation" link opens Words filtered.
-        val filtered = vm(needsTranslation = true)
+        val filtered = vm(WordStage.NEEDS_TRANSLATION)
         assertEquals(WordsQuery.Filter.NeedsTranslation, filtered.query.value.filter)
         filtered.await(listOf("apple"))
+        // Progress → Vocabulary "New" opens Words with that stage filter.
+        assertEquals(WordsQuery.Filter.Stage(WordStage.NEW), vm(WordStage.NEW).query.value.filter)
 
         val vm = vm()
         vm.await(listOf("cherry", "apple", "banana"))

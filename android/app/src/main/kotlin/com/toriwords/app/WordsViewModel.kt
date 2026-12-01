@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.toriwords.store.EntryStatus
 import com.toriwords.store.ToriStore
 import com.toriwords.store.WordRow
+import com.toriwords.store.WordStage
 import com.toriwords.store.WordsQuery
 import com.toriwords.store.setStatus
 import com.toriwords.store.words
@@ -21,9 +22,17 @@ import kotlinx.coroutines.launch
 class WordsViewModel(
     private val store: ToriStore,
     private val deletion: PendingDeletion,
-    needsTranslation: Boolean = false,
+    stage: WordStage? = null,
 ) : ViewModel() {
-    private val _query = MutableStateFlow(WordsQuery(filter = if (needsTranslation) WordsQuery.Filter.NeedsTranslation else WordsQuery.Filter.All))
+    private val _query = MutableStateFlow(
+        WordsQuery(
+            filter = when (stage) {
+                null -> WordsQuery.Filter.All
+                WordStage.NEEDS_TRANSLATION -> WordsQuery.Filter.NeedsTranslation
+                else -> WordsQuery.Filter.Stage(stage)
+            },
+        ),
+    )
     val query: StateFlow<WordsQuery> = _query
 
     /** Null until the first read. */

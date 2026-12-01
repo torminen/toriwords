@@ -7,6 +7,7 @@ import com.toriwords.store.CaptureInput
 import com.toriwords.store.NewSense
 import com.toriwords.store.capture
 import com.toriwords.store.deleteEntries
+import com.toriwords.store.entry
 import com.toriwords.store.setNewWordsPerDay
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -41,8 +42,8 @@ class ReviewViewModelTest {
         texts.map { s.store.capture(CaptureInput(it, T0, senses = listOf(NewSense("перевод $it", null)))) }
     }
 
-    private suspend fun open(): ReviewViewModel =
-        ReviewViewModel(s.store, deletion, CoroutineScope(Dispatchers.Default), now = { s.ms }, utcOffsetMin = { 0 })
+    private suspend fun open(practice: Boolean = false): ReviewViewModel =
+        ReviewViewModel(s.store, deletion, CoroutineScope(Dispatchers.Default), practice, now = { s.ms }, utcOffsetMin = { 0 })
             .also { vm -> vm.ui.first { it.screen !is ReviewViewModel.Screen.Loading } }
 
     private val ReviewViewModel.card: ReviewSession.Card get() = (ui.value.screen as ReviewViewModel.Screen.Card).content.card
@@ -52,7 +53,7 @@ class ReviewViewModelTest {
         val before = ui.value.position
         flip()
         grade(rating)
-        return ui.first { it.position != before || it.screen is ReviewViewModel.Screen.AllDone }
+        return ui.first { it.position != before || it.screen is ReviewViewModel.Screen.AllDone || it.screen is ReviewViewModel.Screen.PracticeDone }
     }
 
     private suspend fun awaitLogs(n: Long) = withTimeout(5_000) {
@@ -169,5 +170,36 @@ class ReviewViewModelTest {
             assertTrue(vm.card.entry != other && vm.card.entry != shown)
             ui = vm.answer(Rating.REMEMBERED)
         }
+    }
+
+    /** scheduler.md §Practice: today's cards once each, nothing committed; ⋮ still changes the word. */
+    @Test fun practiceCommitsNothing(): Unit = runBlocking {
+        val ids = words("a", "b", "c")
+        val review = open()
+        repeat(3) { review.answer(Rating.REMEMBERED) }
+        awaitLogs(3)
+
+        val vm = open(practice = true)
+        assertTrue(vm.ui.value.practice)
+        assertEquals(3, vm.ui.value.total)
+        // Forgot is not re-shown.
+        var ui = vm.answer(Rating.FORGOT)
+        assertEquals(3, ui.total)
+        assertTrue(ui.canUndo)
+        // ⋮ Pause changes the word, drops its cards and keeps the pending answer uncommitted (still undoable).
+        val paused = vm.card.entry
+        vm.setStatus(com.toriwords.store.EntryStatus.PAUSED)
+        ui = vm.ui.first { it.screen is ReviewViewModel.Screen.Card && vm.card.entry != paused }
+        assertEquals(2, ui.total)
+        assertTrue(ui.canUndo)
+        withTimeout(5_000) { while (s.store.read { it.entry(paused) }!!.status != com.toriwords.store.EntryStatus.PAUSED) delay(10) }
+        ui = vm.answer(Rating.REMEMBERED)
+        val done = ui.screen as ReviewViewModel.Screen.PracticeDone
+        assertEquals(ReviewSession.Summary(reviewed = 2, remembered = 1, newWords = 0), done.summary)
+        vm.close()
+        vm.commitPending()
+        delay(200)
+        assertEquals(3L, logs())
+        assertTrue(paused in ids)
     }
 }

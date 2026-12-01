@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.random.Random
 
 /** What one card shows; read fresh each time the card appears, so an edit shows at once. */
 data class CardContent(
@@ -52,11 +53,15 @@ data class CardContent(
  * Review session (product.md §5.6, scheduler.md §Review session). The last answer stays undoable until it is committed:
  * on the next answer, Learn more, [close], reaching All done, or [commitPending] from the activity's `onStop`. Commits
  * run in [commits] (the app scope) under [NonCancellable], one after another, so leaving the screen cannot cut them.
+ *
+ * [practice] (scheduler.md §Practice): today's answered cards, shuffled, each once; answers are never committed. ⋮ actions
+ * still change the word and drop its cards from the session.
  */
 class ReviewViewModel(
     private val store: ToriStore,
     private val deletion: PendingDeletion,
     private val commits: CoroutineScope,
+    private val practice: Boolean = false,
     private val now: () -> Long = System::currentTimeMillis,
     private val utcOffsetMin: (Long) -> Int = ::localOffsetMin,
 ) : ViewModel() {
@@ -64,6 +69,7 @@ class ReviewViewModel(
         data object Loading : Screen
         data class Card(val content: CardContent) : Screen
         data class AllDone(val summary: ReviewSession.Summary, val nextDueInDays: Int?, val canLearnMore: Boolean) : Screen
+        data class PracticeDone(val summary: ReviewSession.Summary) : Screen
         data class NothingDue(val nextDueInDays: Int?, val canLearnMore: Boolean) : Screen
         data object NothingAdded : Screen
     }
@@ -75,9 +81,10 @@ class ReviewViewModel(
         val total: Int = 0,
         val canUndo: Boolean = false,
         val failed: Boolean = false,
+        val practice: Boolean = false,
     )
 
-    private val _ui = MutableStateFlow(Ui())
+    private val _ui = MutableStateFlow(Ui(practice = practice))
     val ui: StateFlow<Ui> = _ui
 
     private var session = ReviewSession(emptyList(), emptySet())
@@ -98,6 +105,10 @@ class ReviewViewModel(
     private suspend fun start() {
         val t = now()
         val (queue, fresh) = store.read { r -> r.dailyQueue(t, utcOffsetMin(t)) to newEntries(r) }
+        if (practice) {
+            session = ReviewSession(cards(queue.answeredToday.shuffled(Random)), emptySet(), reshowsForgot = false)
+            return showCurrent()
+        }
         if (queue.sessionOrder.isEmpty()) {
             val screen = if (queue.homeState == HomeState.EMPTY) Screen.NothingAdded
             else Screen.NothingDue(queue.nextDueDay?.let { it - DayModel.dayNumber(t, utcOffsetMin(t)) }, queue.canLearnMore)
@@ -193,6 +204,7 @@ class ReviewViewModel(
 
     private suspend fun finish() {
         commitPending()
+        if (practice) return _ui.update { it.copy(screen = Screen.PracticeDone(session.summary), flipped = false) }
         lastCommit?.join()
         val t = now()
         val queue = store.read { it.dailyQueue(t, utcOffsetMin(t)) }
@@ -201,6 +213,7 @@ class ReviewViewModel(
     }
 
     private fun commit(a: ReviewSession.Answer) {
+        if (practice) return
         val previous = lastCommit
         lastCommit = commits.launch(NonCancellable) {
             previous?.join()

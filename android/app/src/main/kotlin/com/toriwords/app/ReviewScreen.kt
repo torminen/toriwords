@@ -90,6 +90,11 @@ fun ReviewScreen(vm: ReviewViewModel, ui: ReviewViewModel.Ui, onClose: () -> Uni
                 stringResource(R.string.session_summary, s.summary.reviewed, s.summary.remembered, s.summary.newWords),
                 s.nextDueInDays, s.canLearnMore, vm::learnMore, close,
             )
+            is ReviewViewModel.Screen.PracticeDone -> Finished(
+                stringResource(R.string.practice_done),
+                stringResource(R.string.practice_summary, s.summary.reviewed, s.summary.remembered),
+                null, false, {}, close,
+            )
             is ReviewViewModel.Screen.NothingDue ->
                 Finished(stringResource(R.string.nothing_to_review_today), null, s.nextDueInDays, s.canLearnMore, vm::learnMore, close)
             ReviewViewModel.Screen.NothingAdded -> Column(
@@ -127,7 +132,7 @@ private fun Header(vm: ReviewViewModel, ui: ReviewViewModel.Ui, close: () -> Uni
         if (card != null) {
             val a11y = stringResource(R.string.card_n_of_m, ui.position, ui.total)
             Text(
-                "${ui.position} / ${ui.total}",
+                if (ui.practice) stringResource(R.string.practice_position, ui.position, ui.total) else "${ui.position} / ${ui.total}",
                 color = LocalToriColors.current.textSecondary,
                 modifier = Modifier.align(Alignment.Center).semantics { contentDescription = a11y },
             )

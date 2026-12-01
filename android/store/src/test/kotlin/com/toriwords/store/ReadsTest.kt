@@ -53,6 +53,40 @@ class ReadsTest {
         assertEquals(listOf(ToriId.card(run, CardDirection.RECOGNITION)), s.queue().reviews)
     }
 
+    @Test fun progressCountsLiveData() = runBlocking {
+        val s = TestStore()
+        assertTrue(s.store.read { it.progress(s.ms, 0) }.isEmpty)
+        val show = SourceInput(SourceInput.Kind.OTHER, title = "The Bear")
+        val run = s.store.capture(CaptureInput("run", T0, senses = listOf(tr("бежать")), sentence = "Run!", source = show))
+        s.store.capture(CaptureInput("swim", T0 + 1, senses = listOf(tr("плавать")), sentence = "Swim!", source = show))
+        val known = s.store.capture(CaptureInput("go", T0 + 2, senses = listOf(tr("идти"))))
+        val paused = s.store.capture(CaptureInput("eat", T0 + 3, senses = listOf(tr("есть"))))
+        s.store.capture(CaptureInput("walk", T0 + 4))
+        s.store.setStatus(listOf(known), EntryStatus.KNOWN)
+        s.store.setStatus(listOf(paused), EntryStatus.PAUSED)
+        s.store.commitAnswer(ToriId.card(run, CardDirection.RECOGNITION), Rating.REMEMBERED, s.ms, 0, 1000)
+        s.store.setStatus(listOf(run), EntryStatus.ACTIVE) // a second write so the card cache is read back
+
+        var p = s.store.read { it.progress(s.ms, 0) }
+        assertFalse(p.isEmpty)
+        assertEquals(1, p.today.cardsReviewed)
+        assertEquals(1, p.today.newWordsIntroduced)
+        // "walk" needs a translation: counted in no row.
+        assertEquals(mapOf(WordStage.LEARNING to 1, WordStage.NEW to 1, WordStage.KNOWN to 1, WordStage.PAUSED to 1), p.vocabulary)
+        assertEquals(1, p.activity.last())
+        assertEquals(5, p.capturedPerWeek.last())
+        assertEquals(listOf("The Bear" to 2), p.topSources.map { it.label to it.entryCount })
+
+        // Deleted Entries and their reviews disappear from all numbers.
+        s.store.deleteEntries(listOf(run))
+        p = s.store.read { it.progress(s.ms, 0) }
+        assertEquals(0, p.today.cardsReviewed)
+        assertEquals(0, p.activity.sum())
+        assertEquals(4, p.capturedPerWeek.sum())
+        assertEquals(listOf("The Bear" to 1), p.topSources.map { it.label to it.entryCount })
+        assertNull(p.vocabulary[WordStage.LEARNING])
+    }
+
     @Test fun wordsSearchFiltersSortsAndStates() = runBlocking {
         val s = TestStore()
         val run = s.store.capture(CaptureInput("run", T0, senses = listOf(tr("бежать"))))

@@ -80,7 +80,7 @@ class MainActivity : ComponentActivity() {
                             AddScreen(add, add.ui.collectAsStateWithLifecycle().value, back, openEntry = { push(Route.Entry(it)) })
                         }
                         entry<Route.Words> { route ->
-                            val words = viewModel { WordsViewModel(app.store, app.deletion, route.needsTranslation) }
+                            val words = viewModel { WordsViewModel(app.store, app.deletion, route.stage) }
                             WordsScreen(
                                 words,
                                 words.query.collectAsStateWithLifecycle().value,
@@ -98,10 +98,10 @@ class MainActivity : ComponentActivity() {
                             }
                             EntryScreen(entry, entry.ui.collectAsStateWithLifecycle().value, back)
                         }
-                        entry<Route.Review> {
+                        entry<Route.Review> { route ->
                             val review = viewModel {
                                 val tori = app // not the activity: the closeable outlives it
-                                ReviewViewModel(tori.store, tori.deletion, tori.appScope).also { vm ->
+                                ReviewViewModel(tori.store, tori.deletion, tori.appScope, route.practice).also { vm ->
                                     // Outlives the activity like the ViewModel (rotation, ⋮ Edit on top); cleared when popped.
                                     tori.activeReview = vm
                                     vm.addCloseable { if (tori.activeReview === vm) tori.activeReview = null }
@@ -114,6 +114,14 @@ class MainActivity : ComponentActivity() {
                                 onEdit = { push(Route.Entry(it, edit = true)) },
                                 onAddWord = { back(); push(Route.Add()) },
                             )
+                        }
+                        entry<Route.Progress> {
+                            val progress = viewModel { ProgressViewModel(app.store) }
+                            LifecycleResumeEffect(progress) {
+                                progress.refresh()
+                                onPauseOrDispose { }
+                            }
+                            ProgressScreen(progress.state.collectAsStateWithLifecycle().value, push, onPractice = { push(Route.Review(practice = true)) }, onBack = back)
                         }
                         entry<Route.Settings> {
                             val words = newWordsPerDay()

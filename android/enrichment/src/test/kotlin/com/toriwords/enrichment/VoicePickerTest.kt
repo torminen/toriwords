@@ -1,6 +1,7 @@
 package com.toriwords.enrichment
 
 import com.toriwords.enrichment.VoicePicker.Candidate
+import com.toriwords.store.Accent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

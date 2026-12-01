@@ -101,6 +101,7 @@ class ToriApp : Application() {
         super.onCreate()
         store.onLocalChange = { syncTriggers.onLocalChange() }
         appScope.launch(Dispatchers.IO) { dictionary.complete(openDictionary(this@ToriApp)) }
+        appScope.launch(Dispatchers.Main) { deviceSettings.accent.collect { tts.accent = it } }
         appScope.launch {
             try {
                 store.launch(File(noBackupFilesDir, "device-marker"), Build.MODEL ?: "Android")

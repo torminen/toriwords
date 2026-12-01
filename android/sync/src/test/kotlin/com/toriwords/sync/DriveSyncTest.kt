@@ -140,6 +140,41 @@ class DriveSyncTest {
         assertEquals("g-recreated", a.store.syncState(SyncStateKey.GENERATION))
     }
 
+    @Test fun removeAllDataKeepsAccountClearsLastSyncAndKeepsDriveDeleted() = runBlocking {
+        val a = device("A", "run")
+        a.turnOn("alice")
+        a.sync()
+        assertEquals(SyncPhase.Idle, a.phase)
+        a.engine.removeAllDataFromDevice()
+        assertEquals(SyncPhase.Idle, a.phase)
+        assertEquals(null, a.engine.status.value.lastSyncAt)
+        assertEquals(null, a.store.syncState(SyncStateKey.LAST_SYNC_AT))
+        assertEquals(0, a.store.liveEntryCount())
+        // Next sync re-downloads the Drive data.
+        a.sync()
+        assertEquals(1, a.store.liveEntryCount())
+
+        drive.deleteAll("alice")
+        tick()
+        putGeneration("g-recreated")
+        a.sync()
+        assertEquals(SyncPhase.DriveDeleted, a.phase)
+        a.engine.removeAllDataFromDevice()
+        assertEquals(SyncPhase.DriveDeleted, a.phase)
+        assertEquals(0, a.store.liveEntryCount())
+    }
+
+    @Test fun removeAllDataDuringUploadSupersedesTheCycle() = runBlocking {
+        val a = device("A", "run")
+        a.turnOn("alice")
+        a.store.capture(CaptureInput(term = "walk", capturedAt = ms, senses = listOf(NewSense("t"))))
+        drive.beforeNextUpload { a.engine.removeAllDataFromDevice() }
+        a.sync()
+        assertEquals(SyncPhase.Idle, a.phase)
+        assertEquals(null, a.engine.status.value.lastSyncAt)
+        assertEquals(null, a.store.syncState(SyncStateKey.LAST_SYNC_AT))
+    }
+
     @Test fun strayFilesOfADeletedGenerationAreNeverAppliedAndDeleted() = runBlocking {
         val ghost = device("G", "ghost").store.read { it.allRecords() }.map(WireJson::encode)
         val stray = putFile(body(ghost, generation = "g-old"), generation = "g-old")

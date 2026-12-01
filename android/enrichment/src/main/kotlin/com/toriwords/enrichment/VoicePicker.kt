@@ -1,9 +1,12 @@
 package com.toriwords.enrichment
 
+import com.toriwords.store.Accent
 import java.util.Locale
 
-/** Pronunciation accent, per device. */
-enum class Accent(val locale: Locale) { US(Locale.US), UK(Locale.UK) }
+internal val Accent.locale: Locale get() = when (this) {
+    Accent.US -> Locale.US
+    Accent.UK -> Locale.UK
+}
 
 /** Voice choice, free of `TextToSpeech` so it is unit-tested. */
 object VoicePicker {

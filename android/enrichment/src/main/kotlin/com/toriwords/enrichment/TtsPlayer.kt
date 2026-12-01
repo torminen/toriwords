@@ -9,6 +9,7 @@ import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
+import com.toriwords.store.Accent
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -76,6 +77,11 @@ class TtsPlayer(private val context: Context) {
             }
             State.NoVoice, State.NoEngine -> {}
         }
+    }
+
+    /** Auto-play on reveal: skipped while the ringer is silent or vibrate, so a silenced phone makes no automatic sound. */
+    fun speakOnReveal(text: String) {
+        if (audio.ringerMode == AudioManager.RINGER_MODE_NORMAL) speak(text)
     }
 
     /** On card change and when the screen stops. */

@@ -207,6 +207,7 @@ class DriveSyncViewModelTest {
         override suspend fun sync(trigger: SyncTrigger, foreground: Boolean) {
             syncs += trigger to foreground
         }
+        override suspend fun removeAllDataFromDevice() {}
         override suspend fun turnOn(api: DriveApi) {
             turnedOnWith = api
         }

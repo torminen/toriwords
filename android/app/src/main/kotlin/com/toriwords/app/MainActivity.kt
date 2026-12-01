@@ -1,6 +1,8 @@
 package com.toriwords.app
 
 import android.animation.ValueAnimator
+import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import android.os.SystemClock
 import androidx.activity.ComponentActivity
@@ -15,6 +17,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -35,6 +38,8 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.toriwords.core.ToriId
 import com.toriwords.designsystem.ToriTheme
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.launch
 
 /** Single activity: all screens in one back stack; Back on Home leaves the app. */
 class MainActivity : ComponentActivity() {
@@ -56,11 +61,16 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Widget / reminder taps for the composition-owned back stack. */
+    private val openReviewRequests = Channel<Unit>(Channel.CONFLATED)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // The system splash shows only the background colour and leaves at once; LaunchOverlay draws the mark.
         installSplashScreen().setOnExitAnimationListener { it.remove() }
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        // Only a fresh start: a recreated activity or a launch from Recents carries the old intent again.
+        if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) handleOpenReview(intent)
         setContent {
             ToriTheme {
                 CompositionLocalProvider(LocalTts provides app.tts) {
@@ -69,6 +79,11 @@ class MainActivity : ComponentActivity() {
                     val push: (Route) -> Unit = { stack.add(it) }
                     val snackbars = remember { SnackbarHostState() }
                     UndoSnackbar(app.deletion, snackbars)
+                    LaunchedEffect(stack) {
+                        for (request in openReviewRequests) {
+                            if (!openReview(stack)) app.activeReview?.restartIfFinished()
+                        }
+                    }
                     Box(Modifier.fillMaxSize()) {
                         // Screens exist only once the data has opened: until then (and after a failed launch) the launch overlay is
                         // all there is, also for TalkBack and keyboard focus.
@@ -80,7 +95,7 @@ class MainActivity : ComponentActivity() {
                                 entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
                                 entryProvider = entryProvider {
                                     entry<Route.Home> {
-                                        val home = viewModel { HomeViewModel(app.store) }
+                                        val home = viewModel { HomeViewModel(app.store, app.today.day) }
                                         LifecycleResumeEffect(home) {
                                             home.refresh()
                                             onPauseOrDispose { }
@@ -90,7 +105,16 @@ class MainActivity : ComponentActivity() {
                                     }
                                     entry<Route.Add> { route ->
                                         val add = viewModel { AddViewModel(app.store, app.dictionary, route.text, app.enrichmentTriggers::fillPending) }
-                                        AddScreen(add, add.ui.collectAsStateWithLifecycle().value, back, openEntry = { push(Route.Entry(it)) })
+                                        AddScreen(
+                                            add,
+                                            add.ui.collectAsStateWithLifecycle().value,
+                                            back,
+                                            openEntry = { push(Route.Entry(it)) },
+                                            hintSnoozedUntil = app.deviceSettings.widgetHintSnoozedUntil.collectAsStateWithLifecycle(Long.MAX_VALUE).value,
+                                            onSnoozeHint = {
+                                                app.appScope.launch { app.deviceSettings.snoozeWidgetHint(System.currentTimeMillis() / 1000 + 24 * 3600) }
+                                            },
+                                        )
                                     }
                                     entry<Route.Words> { route ->
                                         val words = viewModel { WordsViewModel(app.store, app.deletion, route.stage) }
@@ -119,7 +143,13 @@ class MainActivity : ComponentActivity() {
                                     entry<Route.Review> { route ->
                                         val review = viewModel {
                                             val tori = app // not the activity: the closeable outlives it
-                                            ReviewViewModel(tori.store, tori.deletion, tori.appScope, route.practice).also { vm ->
+                                            ReviewViewModel(
+                                                tori.store,
+                                                tori.deletion,
+                                                tori.appScope,
+                                                route.practice,
+                                                claimReminderOffer = tori.deviceSettings::claimReminderOffer,
+                                            ).also { vm ->
                                                 // Outlives the activity like the ViewModel (rotation, ⋮ Edit on top); cleared when popped.
                                                 tori.activeReview = vm
                                                 vm.addCloseable { if (tori.activeReview === vm) tori.activeReview = null }
@@ -134,6 +164,7 @@ class MainActivity : ComponentActivity() {
                                                 back()
                                                 push(Route.Add())
                                             },
+                                            onTurnOnReminder = { minutes -> app.appScope.launch { app.deviceSettings.setReminder(true, minutes) } },
                                         )
                                     }
                                     entry<Route.Progress> {
@@ -149,8 +180,10 @@ class MainActivity : ComponentActivity() {
                                         SettingsScreen(
                                             newWordsPerDay = words.value.collectAsStateWithLifecycle().value,
                                             drive = driveSync.state.collectAsStateWithLifecycle().value,
+                                            reminders = viewModel { RemindersViewModel(app.deviceSettings, app.reminders::notificationsAllowed, app.appScope) },
                                             onNewWordsPerDay = { push(Route.NewWordsPerDay) },
                                             onDriveSync = { push(Route.DriveSync) },
+                                            onWidget = { push(Route.Widget) },
                                             onBack = back,
                                         )
                                     }
@@ -158,6 +191,7 @@ class MainActivity : ComponentActivity() {
                                         val words = newWordsPerDay()
                                         NewWordsPerDayScreen(words.value.collectAsStateWithLifecycle().value, words::set, back)
                                     }
+                                    entry<Route.Widget> { WidgetScreen(back) }
                                     entry<Route.DriveSync> {
                                         DriveSyncScreen(
                                             driveSync.state.collectAsStateWithLifecycle().value,
@@ -193,6 +227,26 @@ class MainActivity : ComponentActivity() {
         if (isChangingConfigurations) return
         app.deletion.commit()
         app.activeReview?.commitPending()
+        app.appScope.launch {
+            app.ready.await()
+            app.today.flush()
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleOpenReview(intent)
+    }
+
+    private fun handleOpenReview(intent: Intent) {
+        if (intent.getBooleanExtra(EXTRA_OPEN_REVIEW, false)) openReviewRequests.trySend(Unit)
+    }
+
+    companion object {
+        private const val EXTRA_OPEN_REVIEW = "open_review"
+
+        /** The widget's and the reminder's explicit intent (no URL scheme, architecture.md §3). */
+        fun openReviewIntent(context: Context): Intent = Intent(context, MainActivity::class.java).putExtra(EXTRA_OPEN_REVIEW, true)
     }
 
     @Composable

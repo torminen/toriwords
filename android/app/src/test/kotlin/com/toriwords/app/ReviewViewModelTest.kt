@@ -43,8 +43,15 @@ class ReviewViewModelTest {
         texts.map { s.store.capture(CaptureInput(it, T0, senses = listOf(NewSense("перевод $it", null)))) }
     }
 
-    private suspend fun open(practice: Boolean = false): ReviewViewModel = ReviewViewModel(s.store, deletion, CoroutineScope(Dispatchers.Default), practice, now = { s.ms }, utcOffsetMin = { 0 })
-        .also { vm -> vm.ui.first { it.screen !is ReviewViewModel.Screen.Loading } }
+    /** The device's one-time reminder offer flag. */
+    private var offerShown = false
+
+    private suspend fun open(practice: Boolean = false): ReviewViewModel =
+        ReviewViewModel(
+            s.store, deletion, CoroutineScope(Dispatchers.Default), practice, now = { s.ms }, utcOffsetMin = { 0 },
+            claimReminderOffer = { !offerShown.also { offerShown = true } },
+        )
+            .also { vm -> vm.ui.first { it.screen !is ReviewViewModel.Screen.Loading } }
 
     private val ReviewViewModel.card: ReviewSession.Card get() = (ui.value.screen as ReviewViewModel.Screen.Card).content.card
 
@@ -201,5 +208,50 @@ class ReviewViewModelTest {
         delay(200)
         assertEquals(3L, logs())
         assertTrue(paused in ids)
+    }
+
+    @Test fun reminderOfferAfterTheFirstFinishedSessionOnly() = runBlocking {
+        words("run", "walk")
+        s.store.setNewWordsPerDay(1)
+        val first = open()
+        var ui = first.ui.value
+        while (ui.screen is ReviewViewModel.Screen.Card) ui = first.answer(Rating.REMEMBERED)
+        assertTrue(first.ui.first { it.reminderOffer }.reminderOffer)
+        first.dismissReminderOffer()
+        assertFalse(first.ui.value.reminderOffer)
+
+        // Learn more → a second finished session: no offer again.
+        first.learnMore()
+        ui = first.ui.first { it.screen is ReviewViewModel.Screen.Card }
+        while (ui.screen is ReviewViewModel.Screen.Card) ui = first.answer(Rating.REMEMBERED)
+        delay(100)
+        assertFalse(first.ui.value.reminderOffer)
+    }
+
+    @Test fun noReminderOfferInPracticeOrWithoutAnswers() = runBlocking {
+        val empty = open()
+        delay(100)
+        assertFalse(empty.ui.value.reminderOffer)
+        words("run")
+        val vm = open()
+        var ui = vm.ui.value
+        while (ui.screen is ReviewViewModel.Screen.Card) ui = vm.answer(Rating.REMEMBERED)
+        offerShown = false
+        val practice = open(practice = true)
+        ui = practice.ui.value
+        while (ui.screen is ReviewViewModel.Screen.Card) ui = practice.answer(Rating.REMEMBERED)
+        delay(100)
+        assertFalse(practice.ui.value.reminderOffer)
+    }
+
+    @Test fun restartIfFinishedReopensTodaysQueue() = runBlocking {
+        words("run")
+        val vm = open()
+        var ui = vm.ui.value
+        while (ui.screen is ReviewViewModel.Screen.Card) ui = vm.answer(Rating.REMEMBERED)
+        awaitLogs((ui.screen as ReviewViewModel.Screen.AllDone).summary.reviewed.toLong())
+        words("walk")
+        vm.restartIfFinished()
+        assertTrue(vm.ui.first { it.screen is ReviewViewModel.Screen.Card }.screen is ReviewViewModel.Screen.Card)
     }
 }

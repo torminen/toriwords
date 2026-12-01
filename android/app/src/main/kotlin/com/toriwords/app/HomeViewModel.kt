@@ -10,7 +10,9 @@ import com.toriwords.store.WordRow
 import com.toriwords.store.WordsQuery
 import com.toriwords.store.dailyQueue
 import com.toriwords.store.words
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -49,13 +51,15 @@ data class HomeUi(
 
 class HomeViewModel(
     private val store: ToriStore,
+    /** Today's review day: a 04:00 rollover while Home is open re-reads it. */
+    day: Flow<Int> = flowOf(0),
     private val now: () -> Long = System::currentTimeMillis,
     private val utcOffsetMin: (Long) -> Int = ::localOffsetMin,
 ) : ViewModel() {
     private val resumes = MutableStateFlow(0)
 
     /** Re-read on every committed write and on [refresh], so the day rolls over when Home comes back. */
-    val state: StateFlow<HomeUi?> = combine(store.version, resumes) { _, _ -> }
+    val state: StateFlow<HomeUi?> = combine(store.version, resumes, day) { _, _, _ -> }
         .mapLatest {
             val t = now()
             store.read { HomeUi.read(it, t, utcOffsetMin(t)) }

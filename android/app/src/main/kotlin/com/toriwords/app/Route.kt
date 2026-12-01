@@ -31,4 +31,19 @@ sealed interface Route : NavKey {
     @Serializable data object NewWordsPerDay : Route
 
     @Serializable data object DriveSync : Route
+    @Serializable data object Widget : Route
+}
+
+/**
+ * Widget or reminder tap: back to the top-most normal Review if there is one (everything above it is popped; returns
+ * false so the caller can restart a finished session), else a new Review on top (returns true).
+ */
+fun openReview(stack: MutableList<androidx.navigation3.runtime.NavKey>): Boolean {
+    val i = stack.indexOfLast { it is Route.Review }
+    if (i >= 0 && !(stack[i] as Route.Review).practice) {
+        while (stack.size > i + 1) stack.removeAt(stack.lastIndex)
+        return false
+    }
+    stack.add(Route.Review())
+    return true
 }

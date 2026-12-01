@@ -64,6 +64,8 @@ class ReviewViewModel(
     private val practice: Boolean = false,
     private val now: () -> Long = System::currentTimeMillis,
     private val utcOffsetMin: (Long) -> Int = ::localOffsetMin,
+    /** True exactly once per device: the one-time reminder offer (product.md §5.14). */
+    private val claimReminderOffer: suspend () -> Boolean = { false },
 ) : ViewModel() {
     sealed interface Screen {
         data object Loading : Screen
@@ -82,6 +84,8 @@ class ReviewViewModel(
         val canUndo: Boolean = false,
         val failed: Boolean = false,
         val practice: Boolean = false,
+        /** The reminder offer sheet over All done (first finished session ever). */
+        val reminderOffer: Boolean = false,
     )
 
     private val _ui = MutableStateFlow(Ui(practice = practice))
@@ -213,6 +217,18 @@ class ReviewViewModel(
         val queue = store.read { it.dailyQueue(t, utcOffsetMin(t)) }
         val next = queue.nextDueDay?.let { it - DayModel.dayNumber(t, utcOffsetMin(t)) }
         _ui.update { it.copy(screen = Screen.AllDone(session.summary, next, queue.canLearnMore), flipped = false) }
+        if (session.summary.reviewed > 0 && claimReminderOffer()) _ui.update { it.copy(reminderOffer = true) }
+    }
+
+    fun dismissReminderOffer() = _ui.update { it.copy(reminderOffer = false) }
+
+    /** A widget or reminder tap reached this Review: a finished one starts over with today's queue. */
+    fun restartIfFinished() {
+        val s = _ui.value.screen
+        if (practice || s is Screen.Card || s is Screen.Loading) return
+        extraNewBatches = 0
+        _ui.update { Ui() }
+        perform { start() }
     }
 
     private fun commit(a: ReviewSession.Answer) {

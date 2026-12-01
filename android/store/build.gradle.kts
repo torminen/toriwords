@@ -23,6 +23,7 @@ dependencies {
     implementation(libs.sqlite.bundled)
     ksp(libs.room.compiler)
     implementation(libs.kotlinx.coroutines.core)
+    api(libs.datastore.preferences)
 
     testImplementation(libs.junit4)
     testImplementation(libs.robolectric)

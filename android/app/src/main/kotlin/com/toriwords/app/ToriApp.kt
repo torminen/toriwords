@@ -4,12 +4,16 @@ import android.app.Application
 import android.content.ComponentCallbacks2
 import android.os.Build
 import android.util.Log
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.ProcessLifecycleOwner
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
 import com.toriwords.dictionary.BundledDictionary
 import com.toriwords.enrichment.EnrichmentOrchestrator
 import com.toriwords.enrichment.MlKitTranslator
 import com.toriwords.enrichment.TtsPlayer
+import com.toriwords.store.DeviceSettings
 import com.toriwords.store.ToriStore
 import com.toriwords.store.launch
 import com.toriwords.sync.DriveApi
@@ -45,6 +49,9 @@ class ToriApp : Application() {
     val syncController: SyncController get() = syncEngine
     val syncTriggers: SyncTriggers by lazy { SyncTriggers(this, syncController, appScope) }
     val deletion: PendingDeletion by lazy { PendingDeletion(store, appScope) }
+    val deviceSettings: DeviceSettings by lazy { DeviceSettings(this) }
+    val reminders: Reminders by lazy { Reminders(this) }
+    val today: TodayRefresher by lazy { TodayRefresher(this, store, deviceSettings, reminders, appScope) }
 
     /** The bundled dictionary, once installed and opened; null when there is none (lookups then answer nothing). */
     val dictionary = CompletableDeferred<BundledDictionary?>()
@@ -88,9 +95,13 @@ class ToriApp : Application() {
             }
             ready.complete(Unit)
             // Triggers observe the engine status, so they start once it reflects storage.
+            today.start()
             withContext(Dispatchers.Main) {
                 syncTriggers.start()
                 enrichmentTriggers.start()
+                ProcessLifecycleOwner.get().lifecycle.addObserver(LifecycleEventObserver { _, event ->
+                    if (event == Lifecycle.Event.ON_START) today.recomputeDay()
+                })
             }
         }
     }

@@ -43,7 +43,15 @@ class NewWordsPerDayViewModel(private val store: ToriStore) : ViewModel() {
 }
 
 @Composable
-fun SettingsScreen(newWordsPerDay: Int?, drive: DriveSyncUiState, onNewWordsPerDay: () -> Unit, onDriveSync: () -> Unit, onBack: () -> Unit) {
+fun SettingsScreen(
+    newWordsPerDay: Int?,
+    drive: DriveSyncUiState,
+    reminders: RemindersViewModel,
+    onNewWordsPerDay: () -> Unit,
+    onDriveSync: () -> Unit,
+    onWidget: () -> Unit,
+    onBack: () -> Unit,
+) {
     Scaffold(topBar = { ToriTopBar(stringResource(R.string.settings), onBack, stringResource(R.string.back)) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())) {
             SectionHeader(stringResource(R.string.settings_learning))
@@ -52,6 +60,8 @@ fun SettingsScreen(newWordsPerDay: Int?, drive: DriveSyncUiState, onNewWordsPerD
                 supportingContent = { Text(newWordsPerDay?.toString().orEmpty()) },
                 modifier = Modifier.clickable(onClick = onNewWordsPerDay),
             )
+            SectionHeader(stringResource(R.string.reminders))
+            RemindersSection(reminders, onWidget)
             ListItem(
                 headlineContent = { Text(stringResource(R.string.drive_sync_title)) },
                 supportingContent = {

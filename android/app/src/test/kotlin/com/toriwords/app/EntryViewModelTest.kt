@@ -193,9 +193,9 @@ class EntryViewModelTest {
         val vm = open(word("look"), dictionary = sampleDictionary)
         val related = vm.related
         val items = related.state.first { it.items.isNotEmpty() }.items
-        assertEquals(listOf("so", "see", "well"), items.map { it.text })
+        assertEquals(listOf("so", "see", "well", "look after", "look for"), items.map { it.text })
         related.hide(items[0])
-        assertEquals(listOf("see", "well"), related.state.value.visible.map { it.text })
+        assertEquals(listOf("see", "well", "look after", "look for"), related.state.value.visible.map { it.text })
         related.add(items[1])
         related.state.first { st -> st.items.single { it.text == "see" }.saved }
         val see = s.store.read { r -> r.entry(r.entryId(matching = "see")!!) }!!

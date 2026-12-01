@@ -50,11 +50,21 @@ let sampleDictionary = try! BundledDictionary(path: URL(fileURLWithPath: #filePa
     #expect(DictionarySearch(nil).baseForm(of: "took") == nil)
 }
 
+@Test func relatedByWordMergesAllPartsOfSpeech() {
+    let search = DictionarySearch(sampleDictionary)
+    // "anything": the first headword (adv) has none; noun and verb share "something" and "everything".
+    #expect(search.related(to: "anything").map(\.text) == ["something", "Thing", "nothing", "everything"])
+    // "about": "around" is a synonym of two of its parts of speech and appears once.
+    #expect(search.related(to: "about").map(\.text) == ["on", "around", "bring about"])
+    // A form: the base form's headwords ("looked" → all of "look").
+    #expect(search.related(to: "looked") == search.related(to: "look"))
+}
+
 @Test func relatedRowsAddWithDictionaryProvenance() throws {
     let search = DictionarySearch(sampleDictionary)
-    let related = search.related(to: "Actually", limit: 8)
-    #expect(!related.isEmpty && related.count <= 8)
-    #expect(search.related(to: "zzzz", limit: 8).isEmpty && DictionarySearch(nil).related(to: "actually", limit: 8).isEmpty)
+    let related = search.related(to: "Actually")
+    #expect(!related.isEmpty && related.count <= BundledDictionary.relatedLimit)
+    #expect(search.related(to: "zzzz").isEmpty && DictionarySearch(nil).related(to: "actually").isEmpty)
     let row = try #require(related.first { $0.translation != nil })
     let sense = try #require(search.primarySense(of: row))
     #expect(sense.translation == row.translation && sense.definition != nil)

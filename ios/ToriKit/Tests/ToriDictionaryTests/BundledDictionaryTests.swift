@@ -118,11 +118,11 @@ func textOrderThroughAutocompleteRange(_ c: FixtureCase) throws {
 
 @Test func relatedOrderedByKindThenFrequency() throws {
     let look = try #require(try sample.headwords(key: "look").first { $0.partOfSpeech == "intj" })
-    #expect(try sample.related(to: look.id).map(\.headword.text) == ["so", "see", "well"])
+    #expect(try sample.related(to: [look.id]).map(\.headword.text) == ["so", "see", "well"])
     let verb = try #require(try sample.headwords(key: "look").first { $0.partOfSpeech == "verb" })
-    let related = try sample.related(to: verb.id)
-    #expect(related.count <= 8 && related.allSatisfy { $0.kind == .phrase })
-    #expect(try sample.related(to: -1).isEmpty)
+    let related = try sample.related(to: [verb.id])
+    #expect(related.count <= BundledDictionary.relatedLimit && related.allSatisfy { $0.kind == .phrase })
+    #expect(try sample.related(to: [-1]).isEmpty && sample.related(to: []).isEmpty)
 }
 
 @Test func relatedIsEmptyWhenTheBuildPrunedIt() throws {
@@ -133,7 +133,7 @@ func textOrderThroughAutocompleteRange(_ c: FixtureCase) throws {
     let q = try DatabaseQueue(path: url.path)
     try q.write { try $0.execute(sql: "DELETE FROM related") }
     try q.close()
-    #expect(try BundledDictionary(path: url.path).related(to: 1).isEmpty)
+    #expect(try BundledDictionary(path: url.path).related(to: [1, 2, 3]).isEmpty)
 }
 
 @Test func missingVersionIsAnError() throws {

@@ -238,7 +238,7 @@ The mark and the name in the Home top app bar are one decorative tap target. A t
 
 ### 4.7 Related words
 
-- On the entry and after a save in Add: up to 8 rows. Each row shows the word, its primary translation, **+ Add** and **✕**. TalkBack reads ✕ as "Hide <word>". Words already saved show "✓ In vocabulary" instead of + Add. ✕ hides the row for this screen only. When every related word is saved, the row reads "You have all related words". With none known, the section is hidden.
+- On the entry and after a save in Add: up to 5 rows. Each row shows the word, its primary translation, **+ Add** and **✕**. TalkBack reads ✕ as "Hide <word>". Words already saved show "✓ In vocabulary" instead of + Add. ✕ hides the row for this screen only. When every related word is saved, the row reads "You have all related words". With none known, the section is hidden.
 - A tap on a row opens a bottom sheet with the word, ▶, part of speech, translation, a filled **Add to my words** and a text button **Close**.
 
 ### 4.8 Pronunciation

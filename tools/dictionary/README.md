@@ -101,8 +101,8 @@ key leading to a base headword, with ≥ 1 Russian translation. Target ≥ 90 % 
   only outside parentheses.
 - `related` rows: Wiktionary synonyms, related and derived terms (derived terms with a space become `phrase`) that
   resolve to another headword with ≥ 1 Russian translation (the most frequent headword of that key); per headword only
-  the first 8 in the app's order (kind synonym → related → derived → phrase, then `freq_rank` NULL last, then id), the
-  most the app shows. Table is `WITHOUT ROWID`, primary key `(headword_id, related_headword_id)`.
+  the first 8 in the app's order (kind synonym → related → derived → phrase, then `freq_rank` NULL last, then id); the app
+  merges the word's headwords and shows 5. Table is `WITHOUT ROWID`, primary key `(headword_id, related_headword_id)`.
 - Size budget 61 MiB raw / 25.5 MB gzip (raised from 60 MiB / 25 MB by the owner to fit related rows, ~2.5 MiB).
   Prune ladder: `examples` → `rare-untranslated` (drop headwords without an RU translation and `freq_rank` > 100,000
   or NULL) → the same rule with thresholds 50k → 20k → 10k → `related` (last resort). The first step that fits is used

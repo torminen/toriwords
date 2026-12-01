@@ -263,7 +263,7 @@ Behaviour: [Tags](product.md#511-tags).
 
 Behaviour: [Related words](product.md#513-related-words).
 
-- On the entry and after a save in Add: up to 8 rows. Each row shows the word (semibold), its primary translation, **Add** and **✕**. VoiceOver reads ✕ as "Hide <word>". Words already saved show the badge "✓ In vocabulary" instead of Add and ✕. ✕ hides the row for this screen only. When every related word is saved, the section reads "You have all related words". With none known, the section is hidden.
+- On the entry and after a save in Add: up to 5 rows. Each row shows the word (semibold), its primary translation, **Add** and **✕**. VoiceOver reads ✕ as "Hide <word>". Words already saved show the badge "✓ In vocabulary" instead of Add and ✕. ✕ hides the row for this screen only. When every related word is saved, the section reads "You have all related words". With none known, the section is hidden.
 - A tap on a row opens a sheet (medium detent) with the word and ▶, part of speech, translation, definition, a filled **Add to my words** (or the "✓ In vocabulary" badge) and a text button **Close**.
 
 ### 4.8 Pronunciation

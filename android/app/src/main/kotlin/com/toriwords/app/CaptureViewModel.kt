@@ -21,6 +21,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import java.net.URI
 
@@ -159,14 +160,16 @@ class CaptureViewModel(
     }
 
     fun onTranslation(v: String) = edit { it.copy(translation = v) }
+
+    // The handle key is written first: the sticky-offer coroutine reads it to decide whether the user has edited.
     fun onSourceTitle(v: String) {
-        edit { it.copy(sourceTitle = v) }
         handle[SOURCE_TITLE] = v
+        edit { it.copy(sourceTitle = v) }
     }
 
     fun onTags(v: List<String>) {
-        edit { it.copy(tags = v) }
         handle[TAGS] = v.toTypedArray()
+        edit { it.copy(tags = v) }
     }
     fun onResume(v: Boolean) = edit { it.copy(resume = v) }
 
@@ -326,8 +329,7 @@ class CaptureViewModel(
     }
 
     private fun edit(f: (Ui) -> Ui) {
-        val u = f(_ui.value)
-        _ui.value = u
+        val u = _ui.updateAndGet(f)
         handle[TERM] = u.term
         handle[SENTENCE] = u.sentence
         handle[TRANSLATION] = u.translation

@@ -14,4 +14,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "toriwords"
-include(":core", ":store", ":sync", ":designsystem", ":app")
+include(":core", ":dictionary", ":store", ":sync", ":designsystem", ":app")

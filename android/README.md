@@ -8,7 +8,7 @@ Modules: `core` (pure Kotlin port of ToriCore: IDs, text keys, HLC, merge, FSRS)
 ```sh
 . /home/unc/.cache/toolchain/env.sh   # JDK, Android SDK, Gradle caches (agent environment)
 cd android
-./gradlew :core:test :store:test :sync:test :app:testDebugUnitTest   # JVM unit tests (store on Robolectric, in-memory DB)
+./gradlew :core:test :dictionary:test :store:test :sync:test :app:testDebugUnitTest   # JVM unit tests (store on Robolectric, in-memory DB)
 ./gradlew :sync:testDebugUnitTest --tests '*OkHttpDriveApi*'           # one class (`--tests` needs the variant task)
 ./gradlew assembleDebug
 ```
@@ -18,9 +18,14 @@ cd android
 `store` uses Room 2.8 on `BundledSQLiteDriver` (`androidx.sqlite:sqlite-bundled`), not the framework SQLite:
 
 - one SQLite version (3.50, FTS5 enabled) on every API level, matching the behaviour iOS relies on (unsigned BLOB order,
-  BINARY collation, FTS5 for the dictionary later);
+  BINARY collation, FTS5 for the dictionary's reverse lookup);
 - the same driver runs in JVM unit tests: tests add `sqlite-bundled-jvm` (native library for the host), otherwise the
   driver fails with `UnsatisfiedLinkError: no sqliteJni`.
+
+`dictionary` reads `dictionary.sqlite` with the same driver (read-only, `immutable=1`). The app packs it as a generated
+asset: the full file from `ios/Resources/dictionary.sqlite` when present (`tools/dictionary/fetch.sh`), else the committed
+sample `ios/Resources/dictionary-sample.sqlite` for debug builds; release builds fail without the full file. On start-up
+it is installed into `noBackupFilesDir/dictionary/` when its SHA-256 differs from `installed.sha256`.
 
 Robolectric downloads its android-all jar into `maven.repo.local`; the root build points it at the Gradle user home
 because `~/.m2` is read-only in the agent environment.

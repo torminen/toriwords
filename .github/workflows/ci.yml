@@ -56,7 +56,7 @@ jobs:
           flag ios 'ios/|tools/dictionary/(release\.json|dictionary\.sqlite\.sha256|fetch\.sh)$'
           flag toriKit 'ios/ToriKit/|\.swift-version$'
           flag tools 'tools/'
-          flag android 'android/'
+          flag android 'android/|ios/Resources/dictionary-sample\.sqlite$'
 
   # ToriKit tests run natively on macOS: booting an iOS Simulator on the runner took about 7 of the job's 9-10 minutes,
   # the tests themselves about one. No build cache: a cold `swift test` is quick, and .build is close to 1 GB. The
@@ -240,7 +240,7 @@ jobs:
           distribution: temurin
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v6
-      - run: ./gradlew :core:test :store:test :sync:test :app:testDebugUnitTest
+      - run: ./gradlew :core:test :dictionary:test :store:test :sync:test :app:testDebugUnitTest
 
   gate:
     name: CI gate

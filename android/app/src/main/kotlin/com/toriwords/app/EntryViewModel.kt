@@ -5,16 +5,20 @@ import androidx.lifecycle.viewModelScope
 import com.toriwords.core.Capture
 import com.toriwords.core.DayModel
 import com.toriwords.core.ToriId
+import com.toriwords.dictionary.BundledDictionary
 import com.toriwords.store.EntryDetail
 import com.toriwords.store.EntryDraft
 import com.toriwords.store.EntryStatus
 import com.toriwords.store.KeyEditResult
+import com.toriwords.store.NewSense
 import com.toriwords.store.ToriStore
+import com.toriwords.store.addSense
 import com.toriwords.store.entry
 import com.toriwords.store.markChecked
 import com.toriwords.store.save
 import com.toriwords.store.setStatus
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -30,6 +34,7 @@ class EntryViewModel(
     private val store: ToriStore,
     private val deletion: PendingDeletion,
     private val id: ToriId,
+    private val dictionary: Deferred<BundledDictionary?>,
     private val editOnly: Boolean = false,
     private val now: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
@@ -48,11 +53,21 @@ class EntryViewModel(
         /** The screen should leave (delete, or the editor closed in `editOnly`). */
         val closed: Boolean = false,
         val failed: Boolean = false,
-    )
+        /** Dictionary variants of the word; offered where the word (or the draft) lacks their translation. */
+        val suggestions: List<NewSense> = emptyList(),
+    ) {
+        /** Read mode "Suggested meanings". */
+        val offered: List<NewSense> get() = suggestions.notIn(detail?.senses.orEmpty().mapNotNull { it.translation })
+
+        /** Edit mode ⊕ rows: removing a meaning offers its variant again. */
+        val unused: List<NewSense> get() = suggestions.notIn(draft?.meanings.orEmpty().map { it.translation })
+    }
 
     private val _ui = MutableStateFlow(Ui())
     val ui: StateFlow<Ui> = _ui
+    val related = RelatedWords(store, dictionary, viewModelScope, now)
     private var loaded = false
+    private var suggestedFor: String? = null
     private var deletedHere = false
 
     init {
@@ -76,14 +91,28 @@ class EntryViewModel(
             if (!first) it.copy(detail = detail, today = today)
             else it.copy(detail = detail, today = today, checkBanner = detail.needsCheck, draft = if (editOnly) EntryDraft(detail) else null)
         }
+        if (detail.text != suggestedFor) {
+            suggestedFor = detail.text
+            related.load(detail.text)
+            viewModelScope.launch {
+                val suggestions = dictionary.suggestions(detail.text)
+                _ui.update { it.copy(suggestions = suggestions) }
+            }
+        } else {
+            related.refresh()
+        }
         if (first && detail.needsCheck) store.markChecked(detail.id)
     }
 
-    /** ✎, or Add meaning (a blank row; there are no suggestions in M1). */
+    /** ✎, or Add meaning: suggestions come first, so a blank row only when the form has none to offer. */
     fun edit(addMeaning: Boolean = false) {
         val d = EntryDraft(_ui.value.detail ?: return)
-        _ui.update { it.copy(draft = if (addMeaning) d.copy(meanings = d.meanings + EntryDraft.Meaning()) else d) }
+        _ui.update { it.copy(draft = d) }
+        if (addMeaning && _ui.value.unused.isEmpty()) _ui.update { it.copy(draft = d.copy(meanings = d.meanings + EntryDraft.Meaning())) }
     }
+
+    /** Read mode Add on a suggested meaning: saved at once with its provenance. */
+    fun addSuggested(s: NewSense) = run { store.addSense(id, s) }
 
     fun change(d: EntryDraft) = _ui.update { it.copy(draft = d) }
 

@@ -7,11 +7,23 @@ package com.toriwords.core
 object Capture {
     const val MAX_CHARACTERS = 5000
     const val SENTENCE_WORD_THRESHOLD = 6
+    const val MAX_SENTENCE = 500
 
     enum class Kind { TERM, SENTENCE }
 
     /** Result of steps 1–3. `isSaveable` is false when the text has no Latin letter: the capture is rejected. */
-    data class Cleaned(val text: String, val kind: Kind, val isSaveable: Boolean)
+    data class Cleaned(
+        val text: String,
+        val kind: Kind,
+        val isSaveable: Boolean,
+        /** Code-point offsets in `text` where a line break started a new line (sentence boundaries). */
+        internal val lineStarts: List<Int> = emptyList(),
+    )
+
+    /** A word chip: code-point range `[start, end)` in the cleaned text. */
+    data class Chip(val start: Int, val end: Int)
+
+    data class Extraction(val entryText: String, val sentence: String, val highlight: Highlight)
 
     private val terminals = setOf('.'.code, '!'.code, '?'.code, '…'.code)
     private val closers = setOf('"'.code, '\''.code, 0x201D, 0x2019, 0x00BB, ')'.code, ']'.code)
@@ -22,16 +34,107 @@ object Capture {
     fun clean(text: String): Cleaned {
         val s = stripAnnotations(stripTags(TextKey.codePoints(text)))
         val out = ArrayList<Int>()
+        val starts = ArrayList<Int>()
         for (line in lines(s)) {
             val cleaned = collapse(stripSpeaker(line))
             if (cleaned.isEmpty()) continue
-            if (out.isNotEmpty()) out.add(' '.code)
+            if (out.isNotEmpty()) {
+                starts.add(out.size + 1)
+                out.add(' '.code)
+            }
             out.addAll(cleaned)
         }
         val result = collapse(out.take(MAX_CHARACTERS))
         val words = if (result.isEmpty()) 0 else result.count { it == ' '.code } + 1
         val kind = if (words > SENTENCE_WORD_THRESHOLD || endsSentence(result)) Kind.SENTENCE else Kind.TERM
-        return Cleaned(TextKey.string(result), kind, result.any(::isLatinLetter))
+        return Cleaned(TextKey.string(result), kind, result.any(::isLatinLetter), starts.filter { it < result.size })
+    }
+
+    /** Word chips: space tokens of the cleaned text with edge punctuation (P*) stripped; empty ones dropped. */
+    fun chips(cleaned: String): List<Chip> = chips(TextKey.codePoints(cleaned))
+
+    /** The chips' texts, for display. */
+    fun chipTexts(cleaned: String): List<String> {
+        val s = TextKey.codePoints(cleaned)
+        return chips(s).map { TextKey.string(s.subList(it.start, it.end)) }
+    }
+
+    private fun chips(s: List<Int>): List<Chip> {
+        val out = ArrayList<Chip>()
+        var pos = 0
+        for (len in tokenLengths(s)) {
+            var a = pos
+            var b = pos + len
+            while (a < b && TextKey.isPunctuation(s[a])) a++
+            while (b > a && TextKey.isPunctuation(s[b - 1])) b--
+            if (a < b) out.add(Chip(a, b))
+            pos += len + 1
+        }
+        return out
+    }
+
+    /** Lengths of the ' '-separated tokens, empty ones included. */
+    private fun tokenLengths(s: List<Int>): List<Int> {
+        val out = ArrayList<Int>()
+        var n = 0
+        for (c in s) if (c == ' '.code) { out.add(n); n = 0 } else n++
+        out.add(n)
+        return out
+    }
+
+    /** Entry text, its sentence (cut to ≤ 500 code points) and the highlight, for chips `first..last` of the cleaned text. */
+    fun extract(cleaned: Cleaned, firstChip: Int, lastChip: Int): Extraction {
+        val s = TextKey.codePoints(cleaned.text)
+        val cs = chips(s)
+        val spanStart = cs[firstChip].start
+        val spanEnd = cs[lastChip].end
+        val starts = cleaned.lineStarts.toMutableSet()
+        for (i in s.indices) if (s[i] == ' '.code && endsSentence(s.subList(0, i))) starts.add(i + 1)
+        val sentStart = (starts.filter { it <= spanStart } + 0).max()
+        val sentEnd = starts.filter { it >= spanEnd }.minOrNull() ?: s.size
+        var sentence = s.subList(sentStart, sentEnd).toMutableList()
+        while (sentence.isNotEmpty() && TextKey.isWhitespace(sentence.last())) sentence.removeAt(sentence.size - 1)
+        var hl = (spanStart - sentStart) to (spanEnd - sentStart)
+        if (sentence.size > MAX_SENTENCE) {
+            val (cut, shifted) = cut(sentence, hl)
+            sentence = cut.toMutableList()
+            hl = shifted
+        }
+        return Extraction(
+            TextKey.string(s.subList(spanStart, spanEnd)),
+            TextKey.string(sentence),
+            Highlight(utf16(sentence.subList(0, hl.first)), utf16(sentence.subList(hl.first, hl.second))),
+        )
+    }
+
+    /**
+     * Cuts to ≤ 500 code points around the span at word boundaries, marking cut sides with '…': grows one word left,
+     * then one right, while the result still fits.
+     */
+    private fun cut(s: List<Int>, hl: Pair<Int, Int>): Pair<List<Int>, Pair<Int, Int>> {
+        val words = ArrayList<Pair<Int, Int>>()
+        var pos = 0
+        for (len in tokenLengths(s)) {
+            words.add(pos to pos + len)
+            pos += len + 1
+        }
+        val first = words.indexOfFirst { it.second > hl.first }
+        val last = words.indexOfLast { it.first < hl.second }
+        fun render(a: Int, b: Int): Pair<List<Int>, Int> {
+            val prefix = if (a == 0) emptyList() else listOf('…'.code)
+            val suffix = if (b == words.size - 1) emptyList() else listOf('…'.code)
+            return (prefix + s.subList(words[a].first, words[b].second) + suffix) to (prefix.size - words[a].first)
+        }
+        var a = first
+        var b = last
+        var grew = true
+        while (grew) {
+            grew = false
+            if (a > 0 && render(a - 1, b).first.size <= MAX_SENTENCE) { a--; grew = true }
+            if (b < words.size - 1 && render(a, b + 1).first.size <= MAX_SENTENCE) { b++; grew = true }
+        }
+        val (out, shift) = render(a, b)
+        return out to ((hl.first + shift) to (hl.second + shift))
     }
 
     /**

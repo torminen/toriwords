@@ -180,4 +180,19 @@
     <string name="drive_sync_delete_confirm">Delete</string>
     <string name="drive_sync_offline_title">No internet connection</string>
     <string name="drive_sync_offline_body">Connect to the internet to delete your Drive data. Nothing was changed.</string>
+    <!-- Dictionary: Add, Entry, related words -->
+    <string name="in_vocabulary">✓ In vocabulary</string>
+    <string name="add_meaning_named">Add meaning %1$s</string>
+    <string name="add_to_my_words">Add to my words</string>
+    <string name="hide_word">Hide %1$s</string>
+    <string name="related_to">Related to “%1$s”</string>
+    <string name="related_words">Related words</string>
+    <string name="save_as">Save as</string>
+    <string name="suggested_meanings">Suggested meanings</string>
+    <string name="tap_word_to_save">Tap the word to save</string>
+    <string name="text_kept_as_sentence">The text is kept as the sentence.</string>
+    <string name="type_english_word">Type the English word or phrase</string>
+    <string name="works_offline">Works offline: the dictionary is built in.</string>
+    <string name="all_related_saved">You have all related words</string>
+    <string name="continue_">Continue</string>
 </resources>

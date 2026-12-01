@@ -75,7 +75,7 @@ class MainActivity : ComponentActivity() {
                             HomeScreen(home.state.collectAsStateWithLifecycle().value, hidden, push)
                         }
                         entry<Route.Add> { route ->
-                            val add = viewModel { AddViewModel(app.store, route.text) }
+                            val add = viewModel { AddViewModel(app.store, app.dictionary, route.text) }
                             AddScreen(add, add.ui.collectAsStateWithLifecycle().value, back, openEntry = { push(Route.Entry(it)) })
                         }
                         entry<Route.Words> { route ->
@@ -89,7 +89,7 @@ class MainActivity : ComponentActivity() {
                             )
                         }
                         entry<Route.Entry> { route ->
-                            val entry = viewModel { EntryViewModel(app.store, app.deletion, ToriId.parse(route.id)!!, route.edit) }
+                            val entry = viewModel { EntryViewModel(app.store, app.deletion, ToriId.parse(route.id)!!, app.dictionary, route.edit) }
                             EntryScreen(entry, entry.ui.collectAsStateWithLifecycle().value, back)
                         }
                         entry<Route.Review> {

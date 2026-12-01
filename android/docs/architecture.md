@@ -138,7 +138,7 @@ All paths are app-private.
 |---|---|---|---|---|
 | `databases/user.sqlite` (+ `-wal`, `-shm`) | User data ([data-model.md](data-model.md)). | Yes | Yes | app → app |
 | `no_backup/device-marker` (`Context.noBackupFilesDir`) | The Device ID of this installation (16 bytes). Detects a restore. | No | No (explicit exclude) | app → app |
-| `no_backup/dictionary/dictionary.sqlite` | Installed read-only dictionary ([capture-and-enrichment.md](capture-and-enrichment.md)). | No | No | app → app |
+| `no_backup/dictionary/dictionary.sqlite` (+ `installed.sha256`) | Installed read-only dictionary and the hash of the installed asset ([capture-and-enrichment.md](capture-and-enrichment.md)). | No | No | app → app |
 | `no_backup/widget-snapshot.json` | Widget data ([scheduler.md](scheduler.md)). | No | No | app → widget (same process) |
 | `datastore/device_settings.preferences_pb` | Per-device settings. | Yes | Yes | app → app |
 | `datastore/capture_sticky.preferences_pb` | Sticky capture fields. | No | No | capture sheet → capture sheet |
@@ -317,7 +317,6 @@ android/
   settings.gradle.kts, build.gradle.kts, gradle/libs.versions.toml (version catalog)
   app/                  application: activities, navigation, screens, ViewModels,
                         Glance widget, receivers, workers, app graph, manifest
-    src/main/assets/dictionary/   dictionary.sqlite + manifest.json (build artefacts, not in git)
     src/main/res/xml/             data_extraction_rules.xml, locales_config.xml, file_paths.xml
   core/                 pure Kotlin/JVM (+ fixture tests)
   dictionary/           read-only dictionary access + installer
@@ -331,7 +330,7 @@ tools/dictionary/, tools/fixtures/   dev tools (Python), not app code
 ```
 
 **Dictionary file.** Like iOS, the full `dictionary.sqlite` (about 60 MiB, CC BY-SA 4.0) is not in git.
-- `tools/dictionary/fetch.sh` downloads the GitHub Release asset named in `tools/dictionary/release.json` and checks it against the committed `dictionary.sqlite.sha256`. The Android build copies it into `app/src/main/assets/dictionary/` and generates `manifest.json` (`dictionaryVersion`, `sha256`, `size`).
+- `tools/dictionary/fetch.sh` downloads the GitHub Release asset named in `tools/dictionary/release.json` and checks it against the committed `dictionary.sqlite.sha256`. The Android build packs it as a generated asset (`assets/dictionary/`, from a build directory, not `src/`) with a generated `manifest.json` (`sha256`, `size`).
 - Without the full file, debug builds and CI use the committed sample (`ios/Resources/dictionary-sample.sqlite`, same schema).
 - Release builds fail without the full file.
 

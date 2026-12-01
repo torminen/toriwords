@@ -154,6 +154,25 @@ class ReadsTest {
         assertEquals(listOf("Sport"), after.tags.map { it.name })
     }
 
+    @Test fun pickedSuggestionKeepsProvenanceUnlessEdited() = runBlocking {
+        val s = TestStore()
+        val e = s.store.capture(CaptureInput("run", T0, ipa = "/ɹʌn/"))
+        val before = s.entry(e)
+        val dict = NewSense("бежать", "to move fast", "verb", SenseSource.WIKTIONARY, "2026.11.2", "run", 1)
+        val draft = EntryDraft(before)
+        s.store.save(
+            draft.copy(meanings = listOf(EntryDraft.Meaning(dict), EntryDraft.Meaning(dict.copy(translation = "бегать")).copy(translation = "мчаться"))),
+            before,
+        )
+        val rows = s.rows("SELECT translation, translation_src, definition_src, dict_version, dict_headword_key, dict_sense_ordinal FROM sense ORDER BY position")
+        assertEquals(listOf("бежать", "wiktionary", "wiktionary", "2026.11.2", "run", 1L), rows[0].values.values.toList())
+        assertEquals(listOf("мчаться", "user", "user", null, null, null), rows[1].values.values.toList())
+        // Dictionary IPA: automatic, and only for a new Entry.
+        assertEquals("/ɹʌn/", s.entry(e).ipa)
+        s.store.capture(CaptureInput("run", T0, ipa = "/other/"))
+        assertEquals("/ɹʌn/", s.entry(e).ipa)
+    }
+
     @Test fun versionBumpsAfterLocalAndPulledWrites() = runBlocking {
         val a = TestStore()
         val b = TestStore()

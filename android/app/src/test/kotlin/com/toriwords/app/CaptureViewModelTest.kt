@@ -291,5 +291,27 @@ class CaptureViewModelTest {
         assertNull(vm(CaptureRequest("text_selection", "hello", app = "Chrome")).ui.value.sourceLabel)
     }
 
+    @Test fun saveAsAndResumeSurviveRecreation() = runBlocking {
+        val handle = SavedStateHandle()
+        val typed = vm(CaptureRequest("text_selection", "ran"), handle, sampleDictionary)
+        assertEquals("run", loaded(typed).entryText)
+        typed.useForm("ran")
+        typed.ui.first { it.entryText == "ran" && !it.loading }
+        val again = vm(CaptureRequest("text_selection", "ran"), handle, sampleDictionary)
+        val restored = again.ui.first { it.forms != null && !it.loading }
+        assertEquals("ran", restored.entryText)
+
+        val look = s.store.capture(CaptureInput("look", T0))
+        s.store.setStatus(listOf(look), EntryStatus.PAUSED)
+        val h2 = SavedStateHandle()
+        val paused = vm(CaptureRequest("text_selection", "look"), h2, sampleDictionary)
+        loaded(paused)
+        paused.onResume(true)
+        val back = vm(CaptureRequest("text_selection", "look"), h2, sampleDictionary)
+        assertTrue(back.ui.first { it.existing != null && !it.loading }.resume)
+        save(back)
+        assertEquals(EntryStatus.ACTIVE, entry("look").status)
+    }
+
     private fun NewSense.translationSource() = source
 }

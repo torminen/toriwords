@@ -67,7 +67,7 @@ class CaptureViewModel(
         val linkOnly: Boolean,
         /** The captured word or phrase (chosen chips or the cleaned field), null while there is none. */
         val captured: String? = null,
-        /** The dictionary offer saved instead of [captured]: the base form or a phrase. */
+        /** The chosen "Save as" / phrase text (may equal [captured]); null = [captured] with no choice made yet. */
         val savedAs: String? = null,
         val forms: PreviewLookup.Forms? = null,
         val phrases: List<String> = emptyList(),
@@ -189,13 +189,13 @@ class CaptureViewModel(
 
     /** "Save as": the base form or the captured form. */
     fun useForm(word: String) {
-        edit { it.copy(savedAs = word.takeIf { w -> w != it.captured }) }
+        edit { it.copy(savedAs = word) }
         reload()
     }
 
     /** A Phrases chip: the phrase becomes the saved text; tapping it again reverts to the default offer. */
     fun togglePhrase(phrase: String) {
-        edit { it.copy(savedAs = if (it.entryText == phrase) it.forms?.base else phrase) }
+        edit { it.copy(savedAs = if (it.entryText == phrase) it.forms?.base ?: it.captured else phrase) }
         reload()
     }
 
@@ -222,7 +222,7 @@ class CaptureViewModel(
             val offers = lookup.offers(captured)
             _ui.update { it.copy(forms = offers.forms, phrases = offers.phrases, savedAs = if (keep) it.savedAs else offers.forms?.base) }
             handle[SAVED_AS] = _ui.value.savedAs
-            load()
+            load(keepResume = restoring)
         }
     }
 
@@ -231,14 +231,18 @@ class CaptureViewModel(
         looking = viewModelScope.launch { load() }
     }
 
-    private suspend fun load() {
+    /** [keepResume]: a restored draft keeps its Resume learning choice; a new term starts with it off. */
+    private suspend fun load(keepResume: Boolean = false) {
         val term = _ui.value.entryText ?: return
         _ui.update { it.copy(loading = true) }
         val l = lookup.load(term)
         _ui.update {
-            it.copy(existing = l.existing, choices = l.choices.filterNot { c -> c.existing }, ipa = l.ipa, resume = false, loading = false)
+            it.copy(
+                existing = l.existing, choices = l.choices.filterNot { c -> c.existing }, ipa = l.ipa,
+                resume = keepResume && it.resume, loading = false,
+            )
         }
-        handle[RESUME] = false
+        handle[RESUME] = _ui.value.resume
     }
 
     private fun help(sentence: String, debounce: Boolean) {

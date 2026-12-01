@@ -285,6 +285,37 @@ suspend fun ToriStore.fillAutomaticSense(entry: ToriId, sense: NewSense) {
     }
 }
 
+/** A failed or empty machine translation: `enrich_attempts + 1` (local); the third → `unavailable`, rank 0. */
+suspend fun ToriStore.recordEnrichmentFailure(entry: ToriId) {
+    write { tx ->
+        tx.sql.exec("UPDATE entry SET enrich_attempts = enrich_attempts + 1 WHERE id = ?", entry)
+        if ((tx.sql.long("SELECT enrich_attempts FROM entry WHERE id = ?", entry) ?: 0L) >= 3) {
+            tx.set(RecordType.ENTRY, entry, mapOf("enrichment_status" to JsonPrimitive("unavailable")), AuthorRank.AUTOMATIC)
+        }
+    }
+}
+
+/** No dictionary hit and no machine translation on this device (no Google Play services): `unavailable` at once. */
+suspend fun ToriStore.markEnrichmentUnavailable(entry: ToriId) {
+    write { tx -> tx.set(RecordType.ENTRY, entry, mapOf("enrichment_status" to JsonPrimitive("unavailable")), AuthorRank.AUTOMATIC) }
+}
+
+/** "Try again" / a new enrichment source: back to `pending` with a fresh attempt count. */
+suspend fun ToriStore.retryEnrichment(entry: ToriId) {
+    write { tx ->
+        tx.sql.exec("UPDATE entry SET enrich_attempts = 0 WHERE id = ?", entry)
+        tx.set(RecordType.ENTRY, entry, mapOf("enrichment_status" to JsonPrimitive("pending")), AuthorRank.AUTOMATIC)
+    }
+}
+
+/** Live Entries waiting for enrichment, oldest first. */
+suspend fun StoreReader.pendingEnrichment(): List<ToriId> =
+    sql.ids("SELECT id FROM entry e WHERE $LIVE_ENTRY AND e.enrichment_status = 'pending' ORDER BY e.created_at, e.id")
+
+/** Live Entries enrichment gave up on; re-run when a new source appears. */
+suspend fun StoreReader.unavailableEnrichment(): List<ToriId> =
+    sql.ids("SELECT id FROM entry e WHERE $LIVE_ENTRY AND e.enrichment_status = 'unavailable' ORDER BY e.created_at, e.id")
+
 // Settings
 
 suspend fun ToriStore.setNewWordsPerDay(n: Int) {

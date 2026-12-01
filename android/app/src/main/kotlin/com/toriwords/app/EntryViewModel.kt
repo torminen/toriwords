@@ -36,6 +36,9 @@ class EntryViewModel(
     private val id: ToriId,
     private val dictionary: Deferred<BundledDictionary?>,
     private val editOnly: Boolean = false,
+    /** Entries whose Try again is running, and the action itself (enrichment, app scope). */
+    private val retrying: StateFlow<Set<ToriId>> = MutableStateFlow(emptySet()),
+    private val tryAgain: (ToriId) -> Unit = {},
     private val now: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
     data class Ui(
@@ -55,6 +58,8 @@ class EntryViewModel(
         val failed: Boolean = false,
         /** Dictionary variants of the word; offered where the word (or the draft) lacks their translation. */
         val suggestions: List<NewSense> = emptyList(),
+        /** Try again is running: the button is disabled. */
+        val retrying: Boolean = false,
     ) {
         /** Read mode "Suggested meanings". */
         val offered: List<NewSense> get() = suggestions.notIn(detail?.senses.orEmpty().mapNotNull { it.translation })
@@ -76,6 +81,7 @@ class EntryViewModel(
                 .mapLatest { hidden -> hidden to if (hidden) null else store.read { it.entry(id) } }
                 .collect { (hidden, detail) -> if (hidden) _ui.update { it.copy(detail = null) } else onRead(detail) }
         }
+        viewModelScope.launch { retrying.collect { ids -> _ui.update { it.copy(retrying = id in ids) } } }
     }
 
     private suspend fun onRead(detail: EntryDetail?) {
@@ -113,6 +119,11 @@ class EntryViewModel(
 
     /** Read mode Add on a suggested meaning: saved at once with its provenance. */
     fun addSuggested(s: NewSense) = run { store.addSense(id, s) }
+
+    /** Try again on "No translation found". */
+    fun tryAgain() {
+        if (!_ui.value.retrying) tryAgain(id)
+    }
 
     fun change(d: EntryDraft) = _ui.update { it.copy(draft = d) }
 

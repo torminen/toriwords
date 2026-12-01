@@ -1,9 +1,15 @@
 package com.toriwords.app
 
 import android.app.Application
+import android.content.ComponentCallbacks2
 import android.os.Build
 import android.util.Log
 import com.toriwords.dictionary.BundledDictionary
+import com.google.android.gms.common.ConnectionResult
+import com.google.android.gms.common.GoogleApiAvailability
+import com.toriwords.enrichment.EnrichmentOrchestrator
+import com.toriwords.enrichment.MlKitTranslator
+import com.toriwords.enrichment.TtsPlayer
 import com.toriwords.store.ToriStore
 import com.toriwords.store.launch
 import com.toriwords.sync.DriveApi
@@ -46,6 +52,17 @@ class ToriApp : Application() {
     /** Review session on the back stack, if any; MainActivity.onStop commits its undoable answer. */
     var activeReview: ReviewViewModel? = null
 
+    /** ML Kit translation; null without Google Play services (the device can never translate). */
+    val translator: MlKitTranslator? by lazy {
+        val gms = GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(this) == ConnectionResult.SUCCESS
+        if (gms) MlKitTranslator(appScope) else null
+    }
+
+    // TODO(task 60): plug `dictionary` in through a DictionaryLookup adapter.
+    val enrichment: EnrichmentOrchestrator by lazy { EnrichmentOrchestrator(store, dictionary = null, translator) }
+    val enrichmentTriggers: EnrichmentTriggers by lazy { EnrichmentTriggers(this, enrichment, translator, appScope) }
+    val tts: TtsPlayer by lazy { TtsPlayer(this) }
+
     /** Completes once the store is launched and the engine status reflects storage; workers await it. */
     val ready = CompletableDeferred<Unit>()
 
@@ -58,8 +75,16 @@ class ToriApp : Application() {
             syncEngine.start()
             ready.complete(Unit)
             // Triggers observe the engine status, so they start once it reflects storage.
-            withContext(Dispatchers.Main) { syncTriggers.start() }
+            withContext(Dispatchers.Main) {
+                syncTriggers.start()
+                enrichmentTriggers.start()
+            }
         }
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) translator?.let { appScope.launch { it.close() } }
     }
 
     private fun appVersion(): String =

@@ -240,7 +240,7 @@ jobs:
           distribution: temurin
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v6
-      - run: ./gradlew :core:test :dictionary:test :store:test :sync:test :app:testDebugUnitTest
+      - run: ./gradlew :core:test :dictionary:test :store:test :sync:test :enrichment:testDebugUnitTest :app:testDebugUnitTest
 
   gate:
     name: CI gate

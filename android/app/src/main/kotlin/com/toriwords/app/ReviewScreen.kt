@@ -79,6 +79,7 @@ private const val GRADE_DEGREES = 10f
 fun ReviewScreen(vm: ReviewViewModel, ui: ReviewViewModel.Ui, onClose: () -> Unit, onEdit: (String) -> Unit, onAddWord: () -> Unit) {
     val close = { vm.close(); onClose() }
     BackHandler(onBack = close)
+    SpeechLifecycle()
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp).padding(bottom = 16.dp)) {
         Header(vm, ui, close, onEdit)
         when (val s = ui.screen) {
@@ -186,6 +187,8 @@ private fun androidx.compose.foundation.layout.ColumnScope.CardSession(
     val x = remember(content.card) { Animatable(0f) }
     val grow = remember(content.card) { Animatable(0.9f) }
     var flying by remember(content.card) { mutableStateOf(false) }
+    val tts = LocalTts.current
+    LaunchedEffect(content.card) { tts.stop() }
     LaunchedEffect(content.card) { grow.animateTo(1f, spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMediumLow)) }
     val rotation by animateFloatAsState(if (flipped) 180f else 0f, tween(350), label = "flip")
     val tapToShow = stringResource(R.string.tap_to_show_answer)
@@ -299,7 +302,10 @@ private fun CardFront(content: CardContent) {
         when (content.direction) {
             CardDirection.RECOGNITION -> {
                 Spacer(Modifier.weight(1f))
-                Text(content.word, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(content.word, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+                    SpeakerButton(content.word, s?.text)
+                }
                 s?.let { Text(sentenceText(it, blank = false, c.accent), color = c.textSecondary, textAlign = TextAlign.Center) }
                 Spacer(Modifier.weight(1f))
             }
@@ -329,7 +335,10 @@ private fun CardFront(content: CardContent) {
 private fun CardBack(content: CardContent) {
     val c = LocalToriColors.current
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(content.word, style = MaterialTheme.typography.headlineMedium)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(content.word, style = MaterialTheme.typography.headlineMedium)
+            SpeakerButton(content.word, content.backSentence?.text)
+        }
         listOfNotNull(content.ipa, content.partOfSpeech).filter { it.isNotEmpty() }.takeIf { it.isNotEmpty() }?.let {
             Text(it.joinToString(" · "), color = c.textSecondary)
         }
@@ -337,7 +346,10 @@ private fun CardBack(content: CardContent) {
         content.definitions.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = c.textSecondary) }
         content.backSentence?.let { s ->
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
-            Text(sentenceText(s, blank = false, c.accent))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(sentenceText(s, blank = false, c.accent), Modifier.weight(1f))
+                SpeakerButton(s.text, label = R.string.play_sentence)
+            }
             s.source?.let { Text("— $it", style = MaterialTheme.typography.bodyMedium, color = c.textSecondary) }
         }
     }

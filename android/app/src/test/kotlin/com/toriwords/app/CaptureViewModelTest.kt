@@ -7,13 +7,13 @@ import com.toriwords.enrichment.MachineTranslator
 import com.toriwords.store.CaptureInput
 import com.toriwords.store.EntryStatus
 import com.toriwords.store.NewSense
+import com.toriwords.store.Row
 import com.toriwords.store.SenseSource
 import com.toriwords.store.capture
 import com.toriwords.store.entry
 import com.toriwords.store.entryId
 import com.toriwords.store.setStatus
 import kotlinx.coroutines.CompletableDeferred
-import com.toriwords.store.Row
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -28,8 +28,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
-import org.junit.rules.TemporaryFolder
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.io.File
@@ -42,6 +42,7 @@ class CaptureViewModelTest {
     private val main = UnconfinedTestDispatcher()
 
     @Before fun setUp() = Dispatchers.setMain(main)
+
     @After fun tearDown() = Dispatchers.resetMain()
 
     @get:Rule val tmp = TemporaryFolder()
@@ -104,7 +105,9 @@ class CaptureViewModelTest {
 
     @Test fun chipTaps() {
         val vm = vm(CaptureRequest("text_selection", "one two three four five six seven"))
-        vm.tapChip(2); vm.tapChip(3); vm.tapChip(4)
+        vm.tapChip(2)
+        vm.tapChip(3)
+        vm.tapChip(4)
         assertEquals(2..4, vm.ui.value.chosen)
         vm.tapChip(2)
         assertEquals(3..4, vm.ui.value.chosen)
@@ -157,7 +160,10 @@ class CaptureViewModelTest {
     @Test fun draftSurvivesRecreation() {
         val handle = SavedStateHandle()
         val r = CaptureRequest("text_selection", "one two three four five six seven")
-        vm(r, handle).apply { tapChip(1); onTranslation("два") }
+        vm(r, handle).apply {
+            tapChip(1)
+            onTranslation("два")
+        }
         val again = vm(r, handle).ui.value
         assertEquals(1..1, again.chosen)
         assertEquals("два", again.translation)

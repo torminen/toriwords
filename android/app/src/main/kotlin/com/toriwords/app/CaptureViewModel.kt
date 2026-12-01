@@ -89,6 +89,7 @@ class CaptureViewModel(
         val entryText: String? get() = savedAs ?: captured
         val latin: Boolean get() = chips != null || Capture.clean(term).isSaveable
         val canSave: Boolean get() = !saved && entryText != null
+
         /** Nothing picked and nothing typed: saved as "Translation pending". */
         val pending: Boolean get() = choices.none { it.checked } && translation.isBlank()
     }
@@ -140,7 +141,11 @@ class CaptureViewModel(
             }
         }
         refresh(debounce = false, restoring = true)
-        if (chipRanges != null) help(cleaned.text, debounce = false) else if (_ui.value.sentence.isNotBlank()) help(_ui.value.sentence, debounce = false)
+        if (chipRanges != null) {
+            help(cleaned.text, debounce = false)
+        } else if (_ui.value.sentence.isNotBlank()) {
+            help(_ui.value.sentence, debounce = false)
+        }
     }
 
     fun onTerm(v: String) {
@@ -165,8 +170,7 @@ class CaptureViewModel(
     }
     fun onResume(v: Boolean) = edit { it.copy(resume = v) }
 
-    fun toggle(choice: PreviewLookup.Choice) =
-        _ui.update { u -> u.copy(choices = u.choices.map { if (it == choice) it.copy(checked = !it.checked) else it }) }
+    fun toggle(choice: PreviewLookup.Choice) = _ui.update { u -> u.copy(choices = u.choices.map { if (it == choice) it.copy(checked = !it.checked) else it }) }
 
     /** One chip, or adjacent chips for a phrase: adjacent extends, an end chip shrinks, the only chip clears. */
     fun tapChip(i: Int) {
@@ -211,8 +215,14 @@ class CaptureViewModel(
         }
         val keep = restoring && u.savedAs != null
         _ui.value = u.copy(
-            captured = captured, forms = if (keep) u.forms else null, phrases = if (keep) u.phrases else emptyList(),
-            savedAs = if (keep) u.savedAs else null, existing = null, choices = emptyList(), ipa = null, loading = captured != null,
+            captured = captured,
+            forms = if (keep) u.forms else null,
+            phrases = if (keep) u.phrases else emptyList(),
+            savedAs = if (keep) u.savedAs else null,
+            existing = null,
+            choices = emptyList(),
+            ipa = null,
+            loading = captured != null,
         )
         if (!keep) handle[SAVED_AS] = null
         looking?.cancel()
@@ -238,8 +248,11 @@ class CaptureViewModel(
         val l = lookup.load(term)
         _ui.update {
             it.copy(
-                existing = l.existing, choices = l.choices.filterNot { c -> c.existing }, ipa = l.ipa,
-                resume = keepResume && it.resume, loading = false,
+                existing = l.existing,
+                choices = l.choices.filterNot { c -> c.existing },
+                ipa = l.ipa,
+                resume = keepResume && it.resume,
+                loading = false,
             )
         }
         handle[RESUME] = _ui.value.resume
@@ -335,10 +348,8 @@ class CaptureViewModel(
         const val TERM_DEBOUNCE_MS = 300L
         const val HELP_DEBOUNCE_MS = 600L
 
-        fun String.codePointSlice(start: Int, end: Int): String =
-            substring(offsetByCodePoints(0, start), offsetByCodePoints(0, end))
+        fun String.codePointSlice(start: Int, end: Int): String = substring(offsetByCodePoints(0, start), offsetByCodePoints(0, end))
 
-        fun domain(url: String): String? =
-            runCatching { URI(url).host }.getOrNull()?.removePrefix("www.")?.ifEmpty { null }
+        fun domain(url: String): String? = runCatching { URI(url).host }.getOrNull()?.removePrefix("www.")?.ifEmpty { null }
     }
 }

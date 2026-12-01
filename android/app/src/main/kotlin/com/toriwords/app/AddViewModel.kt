@@ -169,7 +169,12 @@ class AddViewModel(
         _ui.update { u ->
             u.copy(
                 preview = u.preview?.copy(
-                    existing = l.existing, resume = false, loading = false, choices = l.choices, ipa = l.ipa, partOfSpeech = l.partOfSpeech,
+                    existing = l.existing,
+                    resume = false,
+                    loading = false,
+                    choices = l.choices,
+                    ipa = l.ipa,
+                    partOfSpeech = l.partOfSpeech,
                 ),
             )
         }

@@ -26,8 +26,14 @@ class CaptureActivity : ComponentActivity() {
         viewModelFactory {
             initializer {
                 CaptureViewModel(
-                    app.store, request(intent), createSavedStateHandle(), app.dictionary, app.translator, app.captureSticky,
-                    ready = { app.ready.await() }, fillPending = app.enrichmentTriggers::fillPending,
+                    app.store,
+                    request(intent),
+                    createSavedStateHandle(),
+                    app.dictionary,
+                    app.translator,
+                    app.captureSticky,
+                    ready = { app.ready.await() },
+                    fillPending = app.enrichmentTriggers::fillPending,
                 )
             }
         }

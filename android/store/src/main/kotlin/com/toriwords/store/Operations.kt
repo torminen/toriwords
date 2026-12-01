@@ -270,6 +270,26 @@ suspend fun ToriStore.untag(entry: ToriId, tag: ToriId) {
     write { tx -> setMembership(tx, entry, tag, present = false) }
 }
 
+/**
+ * Rename (Settings → Data → Tags). A name whose tag key equals another live Tag's returns [KeyEditResult.Duplicate]
+ * before anything is written; with `mergeIfDuplicate` the rename goes through and duplicate merge joins the two.
+ */
+suspend fun ToriStore.renameTag(id: ToriId, name: String, mergeIfDuplicate: Boolean = false): KeyEditResult = write { tx ->
+    val other = tx.sql.id(
+        "SELECT id FROM tag WHERE ${DuplicateMerge.LIVE} AND name_key = ? AND id <> ? ORDER BY id LIMIT 1",
+        TextKey.tagKey(name),
+        id,
+    )
+    if (other != null && !mergeIfDuplicate) return@write KeyEditResult.Duplicate(other)
+    tx.set(RecordType.TAG, id, mapOf("name" to JsonPrimitive(name)), AuthorRank.USER)
+    KeyEditResult.Saved
+}
+
+/** Delete a Tag: tombstoned, so it leaves every Entry; the Entries stay. */
+suspend fun ToriStore.deleteTag(id: ToriId) {
+    write { tx -> tx.delete(RecordType.TAG, id) }
+}
+
 internal suspend fun tagId(tx: Tx, name: String): ToriId {
     tx.sql.id("SELECT id FROM tag WHERE ${DuplicateMerge.LIVE} AND name_key = ? ORDER BY id LIMIT 1", TextKey.tagKey(name))?.let { return it }
     val id = tx.newId()

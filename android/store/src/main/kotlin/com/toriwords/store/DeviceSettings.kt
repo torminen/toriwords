@@ -7,14 +7,21 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
+/** Pronunciation accent (per device); `key` is the stored value. */
+enum class Accent(val key: String) { US("us"), UK("uk") }
+
 private val Context.deviceSettingsStore: DataStore<Preferences> by preferencesDataStore("device_settings")
 
-/** Per-device settings, never synced (data-model.md §8.2). */
+/**
+ * Per-device settings, never synced (data-model.md §8.2). Exactly one instance per process (`ToriApp.deviceSettings`):
+ * a second DataStore on the same file fails.
+ */
 class DeviceSettings(private val store: DataStore<Preferences>) {
     constructor(context: Context) : this(context.applicationContext.deviceSettingsStore)
 
@@ -24,6 +31,18 @@ class DeviceSettings(private val store: DataStore<Preferences>) {
 
     /** Epoch seconds; the Add screen's widget hint stays hidden until then. */
     val widgetHintSnoozedUntil: Flow<Long> = store.data.map { it[WIDGET_HINT_SNOOZED_UNTIL] ?: 0 }
+
+    val accent: Flow<Accent> = store.data.map { p -> Accent.entries.firstOrNull { it.key == p[ACCENT] } ?: Accent.US }
+
+    val autoPlayOnReveal: Flow<Boolean> = store.data.map { it[AUTO_PLAY_ON_REVEAL] ?: false }
+
+    suspend fun setAccent(accent: Accent) {
+        store.edit { it[ACCENT] = accent.key }
+    }
+
+    suspend fun setAutoPlayOnReveal(on: Boolean) {
+        store.edit { it[AUTO_PLAY_ON_REVEAL] = on }
+    }
 
     suspend fun reminderNow(): Reminder = reminder.first()
 
@@ -58,5 +77,7 @@ class DeviceSettings(private val store: DataStore<Preferences>) {
         private val REMINDER_OFFER_SHOWN = booleanPreferencesKey("reminderOfferShown")
         private val SWIPE_DEMO_SHOWN = booleanPreferencesKey("swipeDemoShown")
         private val WIDGET_HINT_SNOOZED_UNTIL = longPreferencesKey("widgetHintSnoozedUntil")
+        private val ACCENT = stringPreferencesKey("accent")
+        private val AUTO_PLAY_ON_REVEAL = booleanPreferencesKey("autoPlayOnReveal")
     }
 }

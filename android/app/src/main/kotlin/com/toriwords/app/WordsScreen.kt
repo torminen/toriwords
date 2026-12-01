@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -446,7 +447,7 @@ private fun NoResults(text: String, onAdd: () -> Unit) {
     }
 }
 
-private class SwipeAction(val label: String, val color: Color, val run: () -> Unit)
+internal class SwipeAction(val label: String, val color: Color, val run: () -> Unit)
 
 /** A row with swipe-left actions (ui.md §4.5); the same actions are TalkBack custom actions. */
 @Composable
@@ -470,6 +471,27 @@ private fun SwipeRow(
         }
         add(SwipeAction(stringResource(R.string.delete), c.danger, onDelete))
     }
+    SwipeActionsRow(actions, open, onOpen, onTap, onSelect = onSelect) {
+        Column(Modifier.weight(1f)) {
+            Text(row.text, fontWeight = FontWeight.SemiBold)
+            Text(translationLine(row.translation), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        StageBadge(row.stage)
+    }
+}
+
+/** A list row that slides left to reveal [actions]; the same actions are TalkBack custom actions. */
+@Composable
+internal fun SwipeActionsRow(
+    actions: List<SwipeAction>,
+    open: Boolean,
+    onOpen: (Boolean) -> Unit,
+    onTap: () -> Unit,
+    onTapLabel: String? = null,
+    /** Long press and the TalkBack "Select" action; none when null. */
+    onSelect: (() -> Unit)? = null,
+    content: @Composable RowScope.() -> Unit,
+) {
     val selectLabel = stringResource(R.string.select)
     val actionWidth = 88.dp
     val revealPx = with(LocalDensity.current) { (actionWidth * actions.size).toPx() }
@@ -503,28 +525,27 @@ private fun SwipeRow(
                         onHorizontalDrag = { _, dx -> scope.launch { offset.snapTo((offset.value + dx).coerceIn(-revealPx, 0f)) } },
                     )
                 }
-                .combinedClickable(onClick = onTap, onLongClick = onSelect)
+                .combinedClickable(onClickLabel = onTapLabel, onClick = onTap, onLongClick = onSelect)
                 .semantics {
                     customActions = actions.map { a ->
                         CustomAccessibilityAction(a.label) {
                             a.run()
                             true
                         }
-                    } + CustomAccessibilityAction(selectLabel) {
-                        onSelect()
-                        true
-                    }
+                    } + listOfNotNull(
+                        onSelect?.let {
+                            CustomAccessibilityAction(selectLabel) {
+                                it()
+                                true
+                            }
+                        },
+                    )
                 }
                 .heightIn(min = 56.dp)
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(row.text, fontWeight = FontWeight.SemiBold)
-                Text(translationLine(row.translation), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            StageBadge(row.stage)
-        }
+            content = content,
+        )
     }
 }
 

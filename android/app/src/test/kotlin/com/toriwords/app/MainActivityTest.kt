@@ -4,6 +4,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -18,7 +19,8 @@ class MainActivityTest {
         compose.onNodeWithText("Build your vocabulary").assertExists() // empty vocabulary: the first-run card
         compose.onNodeWithContentDescription("Settings").performClick()
         compose.onNodeWithText("New words per day").assertExists()
-        compose.onNodeWithText("Google Drive sync").performClick()
+        compose.onNodeWithText("Google Drive sync").performScrollTo().performClick()
+        compose.onNodeWithText("Data").assertDoesNotExist() // left Settings for the sync screen
         compose.onNodeWithText("Status").assertDoesNotExist() // sync is off: the explainer, no status row
         compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         compose.onNodeWithText("New words per day").assertExists()

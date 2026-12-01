@@ -16,6 +16,7 @@ import com.toriwords.enrichment.EnrichmentOrchestrator
 import com.toriwords.enrichment.MlKitTranslator
 import com.toriwords.enrichment.TtsPlayer
 import com.toriwords.store.DeviceSettings
+import com.toriwords.store.ExportFile
 import com.toriwords.store.ToriStore
 import com.toriwords.store.launch
 import com.toriwords.sync.DriveApi
@@ -38,6 +39,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import java.io.File
+import java.time.LocalDate
 
 /** Manual DI: one instance of each long-lived component per process. */
 class ToriApp : Application() {
@@ -88,6 +90,18 @@ class ToriApp : Application() {
         CaptureSticky(PreferenceDataStoreFactory.create { preferencesDataStoreFile(CaptureSticky.FILE) })
     }
 
+    val dataActions: DataActions by lazy {
+        DataActions(
+            store,
+            syncController,
+            appScope,
+            exportsDir = File(cacheDir, "exports"),
+            attribution = { dictionary.await()?.meta()?.get("licence_text") ?: ExportFile.DEFAULT_ATTRIBUTION },
+            utcOffsetMin = { localOffsetMin(System.currentTimeMillis()) },
+            today = { LocalDate.now() },
+        )
+    }
+
     /** Completes once the store is launched and the engine status reflects storage; workers await it. */
     val ready = CompletableDeferred<Unit>()
 
@@ -101,6 +115,7 @@ class ToriApp : Application() {
         super.onCreate()
         store.onLocalChange = { syncTriggers.onLocalChange() }
         appScope.launch(Dispatchers.IO) { dictionary.complete(openDictionary(this@ToriApp)) }
+        appScope.launch(Dispatchers.Main) { deviceSettings.accent.collect { tts.accent = it } }
         appScope.launch {
             try {
                 store.launch(File(noBackupFilesDir, "device-marker"), Build.MODEL ?: "Android")

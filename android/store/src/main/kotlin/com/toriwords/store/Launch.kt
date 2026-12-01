@@ -83,7 +83,14 @@ internal object Account {
         for (type in RecordType.ALL) if (type !== RecordType.DEVICE) tx.sql.exec("DELETE FROM ${type.name}")
         Defaults.create(tx)
         tx.sql.exec("DELETE FROM pending_changes")
-        SyncStateStore.reset(tx.sql)
+        // data-model.md §11: `driveAccount`, `driveDeleted` and `hlc` are kept.
+        SyncStateStore.reset(
+            tx.sql,
+            SyncStateKey.GENERATION,
+            SyncStateKey.GENERATION_CREATED_TIME,
+            SyncStateKey.DEVICE_SEQ,
+            SyncStateKey.SNAPSHOT_N,
+        )
     }
 
     /** Restored install: token and index cleared, every record pending; `driveDeleted` untouched. */

@@ -16,4 +16,7 @@ interface SyncController {
     suspend fun turnOff()
     suspend fun deleteDriveData(): Boolean // false = offline, nothing changed
     suspend fun backUpAgain()
+
+    /** Settings → Data → Remove all data from this device (data-model.md §11); a running cycle is superseded. */
+    suspend fun removeAllDataFromDevice()
 }

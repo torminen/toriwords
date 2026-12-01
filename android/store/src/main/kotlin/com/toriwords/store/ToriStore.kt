@@ -24,6 +24,9 @@ class ToriStore private constructor(val database: ToriDatabase, private val cloc
     /** Called after a committed local write that queued outbox rows (not for applied cloud pages). */
     @Volatile var onLocalChange: (() -> Unit)? = null
 
+    /** Unix ms from the injected clock. */
+    internal val now: Long get() = clock()
+
     private val _version = MutableStateFlow(0L)
 
     /** Bumped after every committed [write] (local edits and applied cloud pages): UI re-reads on change. */

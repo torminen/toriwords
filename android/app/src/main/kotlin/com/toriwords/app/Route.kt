@@ -33,6 +33,22 @@ sealed interface Route : NavKey {
     @Serializable data object DriveSync : Route
 
     @Serializable data object Widget : Route
+
+    @Serializable data object Accent : Route
+
+    @Serializable data object Translation : Route
+
+    @Serializable data object Language : Route
+
+    @Serializable data object Data : Route
+
+    @Serializable data object Export : Route
+
+    @Serializable data object Tags : Route
+
+    @Serializable data object About : Route
+
+    @Serializable data object Licences : Route
 }
 
 /**

@@ -407,7 +407,7 @@ Offered again for **30 minutes** after `updatedAt`. Written and read **only by t
 
 Settings → Data → Export, offline, no Drive needed. Disabled with a note when the vocabulary is empty. The file is built in the application scope with progress and cancel, streamed and never held whole in memory. Two destinations:
 - **Share:** written to `cacheDir/exports/<name>` and offered with `Intent.ACTION_SEND` through a `FileProvider` content URI (`FLAG_GRANT_READ_URI_PERMISSION`) in the system share sheet. Old export files are deleted at the next export and when the cache is trimmed.
-- **Save to device:** `Intent.ACTION_CREATE_DOCUMENT` (Storage Access Framework) with the proposed file name and MIME type. The export streams directly into the returned URI. No storage permission. Cancelling the picker does nothing.
+- **Save to device:** `Intent.ACTION_CREATE_DOCUMENT` (Storage Access Framework) with the proposed file name and MIME type. Both buttons are offered once the file is prepared, so the prepared file in `cacheDir/exports` is copied into the returned URI. No storage permission. Cancelling the picker does nothing.
 
 ### 9.3 Restore
 
@@ -415,7 +415,7 @@ Settings → Data → Restore from backup. `Intent.ACTION_OPEN_DOCUMENT` with MI
 
 1. **Validate the header:** if `format` ≠ `toriwords-backup`, or `version`/`protocol` are missing → "This is not a ToriWords backup", nothing changes. If `version` or `protocol` is higher than the app supports (both 1 in v1) → "Update the app", nothing changes.
 2. **Pre-sync:** if sync is active, run one sync cycle first, so Entries deleted on other devices are local tombstones. If that cycle fails or sync is inactive, restore runs against local tombstones only. An Entry deleted elsewhere but not yet fetched is then counted as imported and disappears at the next sync (delete wins).
-3. **Apply:** parse the file as a stream (kotlinx.serialization `decodeToSequence` over `records`) and apply the records **as if pulled** ([sync.md](sync.md)), in pages of 1,000 records, one transaction each. Unknown fields are kept in `extra`. While sync is active, each inserted or updated record gets a `*` outbox row. Records whose Entry is tombstoned locally are not restored.
+3. **Apply:** stream the file (`android.util.JsonReader`) twice, re-opening the picked URI: the first pass checks the header (step 1, in any key order: iOS writes `records` before `version`) and collects Entry IDs, so nothing is written before it passes; the second applies the records **as if pulled** ([sync.md](sync.md)), in pages of 1,000 records, one transaction each. Unknown fields are kept in `extra`. While sync is active, each inserted or updated record gets a `*` outbox row. Records whose Entry is tombstoned locally are not restored.
 4. **Then:** duplicate merge, replay, and one more sync cycle if sync is active.
 5. **Summary counts:**
    - imported = new canonical Entry IDs;

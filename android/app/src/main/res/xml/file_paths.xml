@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Export files offered with the share sheet (data-model.md §9.2). -->
+<paths>
+    <cache-path name="exports" path="exports/" />
+</paths>

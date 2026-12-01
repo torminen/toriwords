@@ -20,10 +20,10 @@ ksp { arg("room.schemaLocation", "$projectDir/schemas") }
 dependencies {
     api(project(":core"))
     api(libs.room.runtime)
+    api(libs.datastore.preferences)
     implementation(libs.sqlite.bundled)
     ksp(libs.room.compiler)
     implementation(libs.kotlinx.coroutines.core)
-    api(libs.datastore.preferences)
 
     testImplementation(libs.junit4)
     testImplementation(libs.robolectric)

@@ -7,6 +7,7 @@ import com.toriwords.store.backUpAgain
 import com.toriwords.store.markDriveDeleted
 import com.toriwords.store.pendingRecordCount
 import com.toriwords.store.recoverClockAhead
+import com.toriwords.store.removeAllDataFromDevice
 import com.toriwords.store.setSyncState
 import com.toriwords.store.syncState
 import com.toriwords.store.thisDeviceId
@@ -141,6 +142,22 @@ class SyncEngine(
         store.markDriveDeleted()
         set(SyncPhase.DriveDeleted)
         return true
+    }
+
+    override suspend fun removeAllDataFromDevice() {
+        epoch++ // a suspended cycle must not mark records saved or show "Synced" afterwards
+        retryJob?.cancel()
+        store.removeAllDataFromDevice()
+        store.setSyncState(mapOf(SyncStateKey.LAST_SYNC_AT to null)) // nothing on the device is synced any more
+        // Stored states as `start()` reads them; a superseded cycle's Syncing ends as Idle; user-facing problems stay.
+        val phase = when {
+            store.syncState(SyncStateKey.DRIVE_ACCOUNT) == null -> SyncPhase.Off
+            store.syncState(SyncStateKey.DRIVE_DELETED) != null -> SyncPhase.DriveDeleted
+            _status.value.phase == SyncPhase.Syncing || _status.value.phase == SyncPhase.ClockWarning -> SyncPhase.Idle
+            else -> _status.value.phase
+        }
+        _status.update { it.copy(lastSyncAt = null, firstDownload = null) }
+        set(phase)
     }
 
     override suspend fun backUpAgain() {

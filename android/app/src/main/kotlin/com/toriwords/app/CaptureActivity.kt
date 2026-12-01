@@ -4,10 +4,10 @@ import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.createSavedStateHandle
@@ -19,7 +19,7 @@ import com.toriwords.designsystem.ToriTheme
  * Text selection (`PROCESS_TEXT`) and Share (`SEND text/plain`) capture: a sheet over the source app, in the app
  * process. It never returns replaced text; Save and dismiss finish back to the source app.
  */
-class CaptureActivity : ComponentActivity() {
+class CaptureActivity : AppCompatActivity() {
     private val app get() = application as ToriApp
 
     private val vm: CaptureViewModel by viewModels {

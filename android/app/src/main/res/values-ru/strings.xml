@@ -260,4 +260,51 @@
     <string name="widget_hint_text">Карточки на сегодня — прямо на главном экране: нажмите и удерживайте пустое место, выберите «Виджеты» и найдите ToriWords.</string>
     <string name="add_widget">Добавить виджет</string>
     <string name="add_widget_a11y">Размещает виджет ToriWords на главном экране</string>
+    <string name="select">Выбрать</string>
+    <string name="select_all">Выбрать все</string>
+    <string name="deselect_all">Снять выбор</string>
+    <string name="tag">Тег</string>
+    <string name="tag_plus_n">%1$s +%2$d</string>
+    <plurals name="n_selected">
+        <item quantity="one">Выбрано: %d</item>
+        <item quantity="few">Выбрано: %d</item>
+        <item quantity="many">Выбрано: %d</item>
+        <item quantity="other">Выбрано: %d</item>
+    </plurals>
+    <plurals name="delete_n_words_title">
+        <item quantity="one">Удалить %d слово?</item>
+        <item quantity="few">Удалить %d слова?</item>
+        <item quantity="many">Удалить %d слов?</item>
+        <item quantity="other">Удалить %d слов?</item>
+    </plurals>
+    <plurals name="delete_n_words">
+        <item quantity="one">Удалить %d слово</item>
+        <item quantity="few">Удалить %d слова</item>
+        <item quantity="many">Удалить %d слов</item>
+        <item quantity="other">Удалить %d слов</item>
+    </plurals>
+    <string name="delete_words_body">Они будут удалены вместе с историей повторений на всех ваших устройствах.</string>
+    <plurals name="words_deleted">
+        <item quantity="one">%d слово удалено</item>
+        <item quantity="few">%d слова удалены</item>
+        <item quantity="many">%d слов удалено</item>
+        <item quantity="other">%d слов удалено</item>
+    </plurals>
+    <string name="add_tags">Добавить теги</string>
+    <plurals name="adds_tags_to_n_words">
+        <item quantity="one">Теги добавятся к %d слову. Уже имеющиеся теги останутся.</item>
+        <item quantity="few">Теги добавятся к %d словам. Уже имеющиеся теги останутся.</item>
+        <item quantity="many">Теги добавятся к %d словам. Уже имеющиеся теги останутся.</item>
+        <item quantity="other">Теги добавятся к %d словам. Уже имеющиеся теги останутся.</item>
+    </plurals>
+    <string name="create_tag">Создать тег «%1$s»</string>
+    <string name="filter_by_tag">Фильтр по тегам</string>
+    <string name="clear">Сбросить</string>
+    <string name="no_tags_yet_hint">Тегов пока нет. Добавляйте теги при добавлении слова или при его редактировании.</string>
+    <plurals name="show_n_words">
+        <item quantity="one">Показать %d слово</item>
+        <item quantity="few">Показать %d слова</item>
+        <item quantity="many">Показать %d слов</item>
+        <item quantity="other">Показать %d слов</item>
+    </plurals>
 </resources>

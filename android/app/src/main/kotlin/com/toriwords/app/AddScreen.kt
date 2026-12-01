@@ -17,6 +17,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -25,6 +26,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -303,13 +305,17 @@ private fun Field(value: String, label: Int, singleLine: Boolean = true, onChang
     OutlinedTextField(value, onChange, label = { Text(stringResource(label)) }, singleLine = singleLine, modifier = Modifier.fillMaxWidth())
 }
 
-/** Tag editor (ui.md §4.6), M1 cut: input chips with ✕ and an "Add tag" field; no existing-tag suggestions yet. */
+/**
+ * Tag editor (ui.md §4.6): input chips with ✕, an "Add tag" field, and while typing the matching existing tags with their
+ * counts plus Create tag "…". Suggestions come from [LocalTagChoices].
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TagEditor(tags: List<String>, onChange: (List<String>) -> Unit) {
+    val choices = LocalTagChoices.current
     var input by rememberSaveable { mutableStateOf("") }
-    fun add() {
-        val name = input.trim()
+    fun add(text: String) {
+        val name = text.trim()
         if (TextKey.tagKey(name).isNotEmpty() && tags.none { TextKey.tagKey(it) == TextKey.tagKey(name) }) onChange(tags + name)
         input = ""
     }
@@ -330,7 +336,22 @@ fun TagEditor(tags: List<String>, onChange: (List<String>) -> Unit) {
         label = { Text(stringResource(R.string.add_tag)) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-        keyboardActions = KeyboardActions(onDone = { add() }),
+        keyboardActions = KeyboardActions(onDone = { add(input) }),
         modifier = Modifier.fillMaxWidth(),
     )
+    val suggestions = tagSuggestions(input, tags, choices.tags)
+    suggestions.matches.forEach { tag ->
+        ListItem(
+            headlineContent = { Text(tag.name) },
+            trailingContent = { Text((choices.counts[tag.id] ?: 0).toString()) },
+            modifier = Modifier.clickable { add(tag.name) },
+        )
+    }
+    if (suggestions.canCreate) {
+        ListItem(
+            headlineContent = { Text(stringResource(R.string.create_tag, input.trim())) },
+            leadingContent = { Icon(Icons.Filled.Add, contentDescription = null) },
+            modifier = Modifier.clickable { add(input) },
+        )
+    }
 }

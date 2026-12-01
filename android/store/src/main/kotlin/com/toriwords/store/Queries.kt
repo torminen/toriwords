@@ -119,6 +119,12 @@ suspend fun StoreReader.tags(of: ToriId): List<TagRow> = sql.rows(
 /** All live canonical Tags by tag key. */
 suspend fun StoreReader.allTags(): List<TagRow> = sql.rows("SELECT id, name FROM tag WHERE deleted = 0 AND merged_into IS NULL ORDER BY name_key, id").map { TagRow(it.id("id")!!, it.str("name") ?: "") }
 
+/** Live Entries per live canonical Tag (tag editor suggestions, Filter by tag). */
+suspend fun StoreReader.tagCounts(): Map<ToriId, Int> = sql.rows(
+    """SELECT et.canonical_tag_id AS tag, COUNT(DISTINCT e.id) AS n FROM entry_tag et JOIN entry e ON e.id = et.canonical_entry_id
+    WHERE et.present = 1 AND $LIVE_ENTRY GROUP BY et.canonical_tag_id""",
+).associate { it.id("tag")!! to it.int("n")!! }
+
 /** One synced record as an envelope (what a push would send), or null. */
 suspend fun StoreReader.record(type: RecordType, id: ToriId): SyncRecord? = RecordIO.load(sql, type, id)
 

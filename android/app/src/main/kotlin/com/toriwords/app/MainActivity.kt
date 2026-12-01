@@ -73,7 +73,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) handleOpenReview(intent)
         setContent {
             ToriTheme {
-                CompositionLocalProvider(LocalTts provides app.tts) {
+                CompositionLocalProvider(LocalTts provides app.tts, LocalTagChoices provides app.tagChoices.collectAsStateWithLifecycle().value) {
                     val stack = rememberNavBackStack(Route.Home)
                     val back: () -> Unit = { stack.removeLastOrNull() }
                     val push: (Route) -> Unit = { stack.add(it) }
@@ -122,6 +122,8 @@ class MainActivity : ComponentActivity() {
                                             words,
                                             words.query.collectAsStateWithLifecycle().value,
                                             words.rows.collectAsStateWithLifecycle().value,
+                                            words.selection.collectAsStateWithLifecycle().value,
+                                            words.tags.collectAsStateWithLifecycle().value,
                                             back,
                                             push,
                                         )

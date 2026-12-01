@@ -27,6 +27,11 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -52,6 +57,14 @@ class ToriApp : Application() {
     val deviceSettings: DeviceSettings by lazy { DeviceSettings(this) }
     val reminders: Reminders by lazy { Reminders(this) }
     val today: TodayRefresher by lazy { TodayRefresher(this, store, deviceSettings, reminders, appScope) }
+
+    /** Tag editor suggestions for every screen, read once the store is launched and only while a screen shows. */
+    val tagChoices: StateFlow<TagChoices> by lazy {
+        flow {
+            ready.await()
+            emitAll(store.tagChoices())
+        }.stateIn(appScope, SharingStarted.WhileSubscribed(5_000), TagChoices())
+    }
 
     /** The bundled dictionary, once installed and opened; null when there is none (lookups then answer nothing). */
     val dictionary = CompletableDeferred<BundledDictionary?>()

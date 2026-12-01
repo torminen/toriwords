@@ -247,4 +247,39 @@
     <string name="widget_hint_text">Today\'s cards on your home screen: touch and hold an empty area, tap Widgets, then find ToriWords.</string>
     <string name="add_widget">Add widget</string>
     <string name="add_widget_a11y">Places the ToriWords widget on your home screen</string>
+    <string name="select">Select</string>
+    <string name="select_all">Select all</string>
+    <string name="deselect_all">Deselect all</string>
+    <string name="tag">Tag</string>
+    <string name="tag_plus_n">%1$s +%2$d</string>
+    <plurals name="n_selected">
+        <item quantity="one">%d selected</item>
+        <item quantity="other">%d selected</item>
+    </plurals>
+    <plurals name="delete_n_words_title">
+        <item quantity="one">Delete %d word?</item>
+        <item quantity="other">Delete %d words?</item>
+    </plurals>
+    <plurals name="delete_n_words">
+        <item quantity="one">Delete %d word</item>
+        <item quantity="other">Delete %d words</item>
+    </plurals>
+    <string name="delete_words_body">They are removed with their review history on all your devices.</string>
+    <plurals name="words_deleted">
+        <item quantity="one">%d word deleted</item>
+        <item quantity="other">%d words deleted</item>
+    </plurals>
+    <string name="add_tags">Add tags</string>
+    <plurals name="adds_tags_to_n_words">
+        <item quantity="one">Adds tags to %d word. Tags it already has stay.</item>
+        <item quantity="other">Adds tags to %d words. Tags they already have stay.</item>
+    </plurals>
+    <string name="create_tag">Create tag “%1$s”</string>
+    <string name="filter_by_tag">Filter by tag</string>
+    <string name="clear">Clear</string>
+    <string name="no_tags_yet_hint">No tags yet. Add tags to words in Add or when editing a word.</string>
+    <plurals name="show_n_words">
+        <item quantity="one">Show %d word</item>
+        <item quantity="other">Show %d words</item>
+    </plurals>
 </resources>

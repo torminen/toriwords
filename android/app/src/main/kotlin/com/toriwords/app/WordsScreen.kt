@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -23,27 +25,38 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -56,6 +69,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -86,19 +101,49 @@ private val filters: List<Pair<WordsQuery.Filter, Int>> = listOf(
 )
 
 @Composable
-fun WordsScreen(vm: WordsViewModel, query: WordsQuery, rows: List<WordRow>?, onBack: () -> Unit, push: (Route) -> Unit) {
+fun WordsScreen(
+    vm: WordsViewModel,
+    query: WordsQuery,
+    rows: List<WordRow>?,
+    selection: Set<ToriId>?,
+    tags: TagChoices?,
+    onBack: () -> Unit,
+    push: (Route) -> Unit,
+) {
     var openRow by remember { mutableStateOf<ToriId?>(null) }
     var confirmDelete by remember { mutableStateOf<WordRow?>(null) }
+    var confirmBulkDelete by rememberSaveable { mutableStateOf(false) }
+    var bulkTagging by rememberSaveable { mutableStateOf(false) }
+    var filteringTags by rememberSaveable { mutableStateOf(false) }
     val list = rememberLazyListState()
-    // Back, scrolling and a tap elsewhere close an open row first.
+    val selecting = selection != null
+    val selected = if (selection == null) emptyList() else rows.orEmpty().filter { it.id in selection }
+    // Back, scrolling and a tap elsewhere close an open row first; Back leaves select mode.
     BackHandler(enabled = openRow != null) { openRow = null }
+    BackHandler(enabled = selecting) { vm.stopSelecting() }
     LaunchedEffect(list.isScrollInProgress) { if (list.isScrollInProgress) openRow = null }
+    LaunchedEffect(selecting) { if (selecting) openRow = null }
 
     Scaffold(
         topBar = {
-            ToriTopBar(stringResource(R.string.words), onBack, stringResource(R.string.back)) {
-                SortMenu(query.sort, vm::sort)
-                IconButton(onClick = { push(Route.Add()) }) { Icon(Icons.Filled.Add, stringResource(R.string.add_a_word)) }
+            if (selecting) {
+                SelectTopBar(selected.size, allSelected = rows.orEmpty().isNotEmpty() && selected.size == rows.orEmpty().size, vm)
+            } else {
+                ToriTopBar(stringResource(R.string.words), onBack, stringResource(R.string.back)) {
+                    SortMenu(query.sort, vm::sort)
+                    MoreMenu { vm.startSelecting() }
+                    IconButton(onClick = { push(Route.Add()) }) { Icon(Icons.Filled.Add, stringResource(R.string.add_a_word)) }
+                }
+            }
+        },
+        bottomBar = {
+            if (selecting) {
+                SelectBottomBar(
+                    selected,
+                    onTag = { bulkTagging = true },
+                    onStatus = vm::setSelectedStatus,
+                    onDelete = { confirmBulkDelete = true },
+                )
             }
         },
     ) { padding ->
@@ -115,6 +160,9 @@ fun WordsScreen(vm: WordsViewModel, query: WordsQuery, rows: List<WordRow>?, onB
             LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(filters) { (filter, label) ->
                     FilterChip(selected = query.filter == filter, onClick = { vm.filter(filter) }, label = { Text(stringResource(label)) })
+                }
+                item {
+                    FilterChip(selected = query.tags.isNotEmpty(), onClick = { filteringTags = true }, label = { Text(tagChipLabel(query.tags, tags)) })
                 }
             }
             if (rows == null) return@Column
@@ -139,11 +187,16 @@ fun WordsScreen(vm: WordsViewModel, query: WordsQuery, rows: List<WordRow>?, onB
             }
             LazyColumn(state = list, modifier = Modifier.fillMaxSize()) {
                 items(rows, key = { it.id.toString() }) { row ->
+                    if (selection != null) {
+                        SelectRow(row, row.id in selection) { vm.toggle(row.id) }
+                        return@items
+                    }
                     SwipeRow(
                         row = row,
                         open = openRow == row.id,
                         onOpen = { openRow = if (it) row.id else null },
                         onTap = { if (openRow != null) openRow = null else push(Route.Entry(row.id.toString())) },
+                        onSelect = { vm.startSelecting(row.id) },
                         onStatus = {
                             openRow = null
                             vm.setStatus(row, it)
@@ -172,6 +225,190 @@ fun WordsScreen(vm: WordsViewModel, query: WordsQuery, rows: List<WordRow>?, onB
             },
             dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text(stringResource(R.string.cancel)) } },
         )
+    }
+    if (confirmBulkDelete) {
+        val n = selected.size
+        AlertDialog(
+            onDismissRequest = { confirmBulkDelete = false },
+            title = { Text(pluralStringResource(R.plurals.delete_n_words_title, n, n)) },
+            text = { Text(stringResource(R.string.delete_words_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmBulkDelete = false
+                    vm.deleteSelected()
+                }) {
+                    Text(pluralStringResource(R.plurals.delete_n_words, n, n), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirmBulkDelete = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+    if (bulkTagging) {
+        AddTagsSheet(selected.size, onDismiss = { bulkTagging = false }) {
+            bulkTagging = false
+            vm.tagSelected(it)
+        }
+    }
+    if (filteringTags) {
+        TagFilterSheet(tags ?: TagChoices(), query.tags, vm::count, onDismiss = { filteringTags = false }) {
+            filteringTags = false
+            vm.filterTags(it)
+        }
+    }
+}
+
+/** "Tag", "work", "work +1". */
+@Composable
+private fun tagChipLabel(ids: Set<ToriId>, tags: TagChoices?): String {
+    val names = tags?.tags.orEmpty().filter { it.id in ids }.map { it.name }
+    return when (names.size) {
+        0 -> stringResource(R.string.tag)
+        1 -> names[0]
+        else -> stringResource(R.string.tag_plus_n, names[0], names.size - 1)
+    }
+}
+
+@Composable
+private fun MoreMenu(onSelect: () -> Unit) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    IconButton(onClick = { expanded = true }) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more)) }
+    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        DropdownMenuItem(text = { Text(stringResource(R.string.select)) }, onClick = {
+            expanded = false
+            onSelect()
+        })
+    }
+}
+
+/** Contextual top app bar: Cancel · N selected · Select all / Deselect all. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SelectTopBar(count: Int, allSelected: Boolean, vm: WordsViewModel) {
+    TopAppBar(
+        navigationIcon = { TextButton(onClick = vm::stopSelecting) { Text(stringResource(R.string.cancel)) } },
+        title = { Text(pluralStringResource(R.plurals.n_selected, count, count)) },
+        actions = {
+            TextButton(onClick = vm::toggleAll) { Text(stringResource(if (allSelected) R.string.deselect_all else R.string.select_all)) }
+        },
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = LocalToriColors.current.background),
+    )
+}
+
+/** Tag · Known · Pause · Delete; Resume learning replaces Known and Pause when every selected word is Known or Paused. */
+@Composable
+private fun SelectBottomBar(selected: List<WordRow>, onTag: () -> Unit, onStatus: (EntryStatus) -> Unit, onDelete: () -> Unit) {
+    val enabled = selected.isNotEmpty()
+    val resumable = enabled && selected.all { it.stage == WordStage.KNOWN || it.stage == WordStage.PAUSED }
+    val knownLabel = stringResource(R.string.i_already_know_this)
+    BottomAppBar {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+            TextButton(onClick = onTag, enabled = enabled) { Text(stringResource(R.string.tag)) }
+            if (resumable) {
+                TextButton(onClick = { onStatus(EntryStatus.ACTIVE) }) { Text(stringResource(R.string.resume_learning)) }
+            } else {
+                TextButton(
+                    onClick = { onStatus(EntryStatus.KNOWN) },
+                    enabled = enabled,
+                    modifier = Modifier.semantics { contentDescription = knownLabel },
+                ) { Text(stringResource(R.string.stage_known)) }
+                TextButton(onClick = { onStatus(EntryStatus.PAUSED) }, enabled = enabled) { Text(stringResource(R.string.pause)) }
+            }
+            TextButton(onClick = onDelete, enabled = enabled) {
+                Text(stringResource(R.string.delete), color = if (enabled) LocalToriColors.current.danger else Color.Unspecified)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SelectRow(row: WordRow, checked: Boolean, onToggle: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .toggleable(value = checked, role = Role.Checkbox, onValueChange = { onToggle() })
+            .heightIn(min = 56.dp)
+            .padding(start = 4.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(checked = checked, onCheckedChange = null, modifier = Modifier.padding(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(row.text, fontWeight = FontWeight.SemiBold)
+            Text(translationLine(row.translation), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        StageBadge(row.stage)
+    }
+}
+
+/** Bulk Tag: the tag editor; it only adds tags. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AddTagsSheet(count: Int, onDismiss: () -> Unit, onAdd: (List<String>) -> Unit) {
+    var names by rememberSaveable { mutableStateOf(listOf<String>()) }
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).imePadding(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SheetHeader(
+                R.string.add_tags,
+                start = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+                end = { TextButton(onClick = { onAdd(names) }, enabled = names.isNotEmpty()) { Text(stringResource(R.string.add)) } },
+            )
+            TagEditor(names) { names = it }
+            Text(
+                pluralStringResource(R.plurals.adds_tags_to_n_words, count, count),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 16.dp),
+            )
+        }
+    }
+}
+
+/** "Filter by tag": checkable tags with counts, Clear · Done, Show N words. Several tags match any of them. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TagFilterSheet(
+    tags: TagChoices,
+    selected: Set<ToriId>,
+    count: suspend (Set<ToriId>) -> Int,
+    onDismiss: () -> Unit,
+    onApply: (Set<ToriId>) -> Unit,
+) {
+    var draft by remember { mutableStateOf(selected) }
+    val matching by produceState<Int?>(null, draft) { value = count(draft) }
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+            SheetHeader(
+                R.string.filter_by_tag,
+                start = { TextButton(onClick = { draft = emptySet() }) { Text(stringResource(R.string.clear)) } },
+                end = { TextButton(onClick = { onApply(draft) }) { Text(stringResource(R.string.done)) } },
+            )
+            if (tags.tags.isEmpty()) {
+                Text(stringResource(R.string.no_tags_yet_hint), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 16.dp))
+            }
+            LazyColumn(Modifier.weight(1f, fill = false)) {
+                items(tags.tags, key = { it.id.toString() }) { tag ->
+                    val checked = tag.id in draft
+                    ListItem(
+                        headlineContent = { Text(tag.name) },
+                        leadingContent = { Checkbox(checked = checked, onCheckedChange = null) },
+                        trailingContent = { Text((tags.counts[tag.id] ?: 0).toString()) },
+                        modifier = Modifier.toggleable(value = checked, role = Role.Checkbox) { draft = if (it) draft + tag.id else draft - tag.id },
+                    )
+                }
+            }
+            Button(onClick = { onApply(draft) }, modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp)) {
+                val n = matching ?: 0
+                Text(pluralStringResource(R.plurals.show_n_words, n, n))
+            }
+        }
+    }
+}
+
+@Composable
+private fun SheetHeader(title: Int, start: @Composable () -> Unit, end: @Composable () -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        start()
+        Text(stringResource(title), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+        end()
     }
 }
 
@@ -218,6 +455,7 @@ private fun SwipeRow(
     open: Boolean,
     onOpen: (Boolean) -> Unit,
     onTap: () -> Unit,
+    onSelect: () -> Unit,
     onStatus: (EntryStatus) -> Unit,
     onDelete: () -> Unit,
 ) {
@@ -232,6 +470,7 @@ private fun SwipeRow(
         }
         add(SwipeAction(stringResource(R.string.delete), c.danger, onDelete))
     }
+    val selectLabel = stringResource(R.string.select)
     val actionWidth = 88.dp
     val revealPx = with(LocalDensity.current) { (actionWidth * actions.size).toPx() }
     val offset = remember { Animatable(0f) }
@@ -264,13 +503,16 @@ private fun SwipeRow(
                         onHorizontalDrag = { _, dx -> scope.launch { offset.snapTo((offset.value + dx).coerceIn(-revealPx, 0f)) } },
                     )
                 }
-                .clickable(onClick = onTap)
+                .combinedClickable(onClick = onTap, onLongClick = onSelect)
                 .semantics {
                     customActions = actions.map { a ->
                         CustomAccessibilityAction(a.label) {
                             a.run()
                             true
                         }
+                    } + CustomAccessibilityAction(selectLabel) {
+                        onSelect()
+                        true
                     }
                 }
                 .heightIn(min = 56.dp)

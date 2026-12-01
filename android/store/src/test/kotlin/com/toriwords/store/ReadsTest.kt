@@ -124,6 +124,17 @@ class ReadsTest {
         assertEquals(listOf("rest"), s.words(WordsQuery(filter = WordsQuery.Filter.Stage(WordStage.KNOWN))))
     }
 
+    @Test fun tagCountsLiveEntriesPerTag() = runBlocking {
+        val s = TestStore()
+        val a = s.store.capture(CaptureInput("a", T0, tags = listOf("work", "home")))
+        s.store.capture(CaptureInput("b", T0, tags = listOf("Work ")))
+        val c = s.store.capture(CaptureInput("c", T0, tags = listOf("home")))
+        s.store.deleteEntries(listOf(c))
+        val tags = s.store.read { it.allTags() }.associate { it.name to it.id }
+        s.store.untag(a, tags.getValue("home"))
+        assertEquals(mapOf(tags.getValue("work") to 2), s.store.read { it.tagCounts() })
+    }
+
     @Test fun addMatches() = runBlocking {
         val s = TestStore()
         val run = s.store.capture(CaptureInput("run", T0, senses = listOf(tr("бежать"))))

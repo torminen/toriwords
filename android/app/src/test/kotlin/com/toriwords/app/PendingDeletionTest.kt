@@ -71,6 +71,22 @@ class PendingDeletionTest {
         awaitWords(s.store, emptySet())
     }
 
+    @Test fun bulkDeleteIsOneUndo() {
+        val run = capture(s.store, "run")
+        val walk = capture(s.store, "walk")
+        capture(s.store, "swim")
+        showSnackbars()
+        deletion.schedule(listOf(run, walk), null)
+        assertEquals(setOf(run, walk), deletion.hidden.value)
+        compose.onNodeWithText("2 words deleted").assertExists()
+        compose.onNodeWithText("Undo").performClick()
+        compose.waitForIdle()
+        assertEquals(emptySet<ToriId>(), deletion.hidden.value)
+        deletion.schedule(listOf(run, walk), null)
+        deletion.commit()
+        awaitWords(s.store, setOf("swim"))
+    }
+
     @Test fun secondDeleteCommitsTheFirst() {
         val run = capture(s.store, "run")
         val walk = capture(s.store, "walk")

@@ -24,7 +24,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 /**
  * Background fills of pending Entries: dictionary first, ML Kit fallback, three ML Kit failures → `unavailable`.
  * Triggers (the app calls them): foreground / Add without a translation → [runPending]; model downloaded →
- * [retryUnavailable]; dictionary replaced → [updateDictionary]; Try again → [tryAgain]. Overlapping calls coalesce
+ * [retryUnavailable]; dictionary replaced → [retryUnavailable]; Try again → [tryAgain]. Overlapping calls coalesce
  * into one more pass of the running one.
  *
  * `translator == null` means this device can never translate (no Google Play services): a pending Entry without a
@@ -32,7 +32,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  */
 class EnrichmentOrchestrator(
     private val store: ToriStore,
-    @Volatile private var dictionary: DictionaryLookup?,
+    private val dictionary: DictionaryLookup?,
     private val translator: MachineTranslator?,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
@@ -81,13 +81,7 @@ class EnrichmentOrchestrator(
         return total
     }
 
-    /** A new dictionary build was installed: `unavailable` Entries get another chance. */
-    suspend fun updateDictionary(dictionary: DictionaryLookup?): RunSummary {
-        this.dictionary = dictionary
-        return retryUnavailable()
-    }
-
-    /** A new source appeared (the model was downloaded): `unavailable` → `pending`, then fill. */
+    /** A new source appeared (the model was downloaded, a new dictionary build installed): `unavailable` → `pending`, then fill. */
     suspend fun retryUnavailable(): RunSummary {
         for (id in store.read { it.unavailableEnrichment() }) reset(id)
         return runPending()
@@ -111,13 +105,12 @@ class EnrichmentOrchestrator(
         var deferred = 0
         val ids = store.read { it.pendingEnrichment() }
         if (ids.isEmpty()) return RunSummary()
-        val dict = dictionary
         var mtReady: Boolean? = null
         for (id in ids) {
             // No status check: a fill writes rank 0 only, so fields the user wrote (rank 1) stay as they are.
             val entry = store.read { it.entry(id) } ?: continue
-            val headwords = lookup(dict, entry.text)
-            val first = Suggestions.build(headwords, dict?.version, machine = null).firstOrNull()
+            val headwords = lookup(entry.text)
+            val first = if (headwords.isEmpty()) null else Suggestions.build(headwords, dictionary?.version(), machine = null).firstOrNull()
             if (first != null) {
                 store.fillAutomaticSense(entry.id, first)
                 val ipa = headwords.firstOrNull { it.key == first.dictHeadwordKey }?.ipa
@@ -160,8 +153,8 @@ class EnrichmentOrchestrator(
     }
 
     /** A dictionary that cannot be read counts as "no hit": ML Kit still gets its chance. */
-    private suspend fun lookup(dict: DictionaryLookup?, text: String): List<DictionaryHeadword> = try {
-        dict?.lookup(TextKey.matchKey(text)).orEmpty()
+    private suspend fun lookup(text: String): List<DictionaryHeadword> = try {
+        dictionary?.lookup(TextKey.matchKey(text)).orEmpty()
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {

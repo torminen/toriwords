@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.toriwords.core.Capture
 import com.toriwords.core.TextKey
 import com.toriwords.dictionary.BundledDictionary
+import com.toriwords.enrichment.MachineTranslator
 import com.toriwords.store.CaptureInput
 import com.toriwords.store.NewSense
 import com.toriwords.store.SourceInput
@@ -15,6 +16,9 @@ import com.toriwords.store.vocabularyMatches
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -30,6 +34,8 @@ class AddViewModel(
     initialText: String = "",
     /** A word saved without a translation: the background fill picks it up. */
     private val fillPending: () -> Unit = {},
+    /** ML Kit; null = this device can never translate. Used only once its model is downloaded. */
+    private val translator: MachineTranslator? = null,
     private val now: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
     data class Preview(
@@ -52,6 +58,10 @@ class AddViewModel(
         /** Dictionary phrases contained in the typed multi-word term; `phraseOf` is that term while one is picked. */
         val phrases: List<String> = emptyList(),
         val phraseOf: String? = null,
+        /** ML Kit's variant is still being read: the progress indicator stays and the no-suggestions line waits. */
+        val machinePending: Boolean = false,
+        /** "In this sentence: …": the sentence's machine translation, never saved. */
+        val sentenceHelp: String? = null,
     ) {
         /** Definitions of the checked variants, each once. */
         val definitions: List<String> get() = choices.filter { it.checked }.mapNotNull { it.sense.definition }.distinct()
@@ -77,7 +87,8 @@ class AddViewModel(
     val related = RelatedWords(store, dictionary, viewModelScope, now)
     private var typing: Job? = null
     private var loading: Job? = null
-    private val lookup = PreviewLookup(store, dictionary)
+    private var help: Job? = null
+    private val lookup = PreviewLookup(store, dictionary, translator)
 
     init {
         if (initialText.isNotEmpty()) onText(initialText)
@@ -139,6 +150,7 @@ class AddViewModel(
 
     private fun open(word: String, sentence: String = "") {
         _ui.update { it.copy(preview = Preview(word, sentence = sentence)) }
+        helpFor(sentence)
         loading?.cancel()
         loading = viewModelScope.launch {
             val offers = lookup.offers(word)
@@ -163,9 +175,10 @@ class AddViewModel(
         loading = viewModelScope.launch { load(term) }
     }
 
-    private suspend fun load(term: String) {
-        _ui.update { u -> u.copy(preview = u.preview?.copy(term = term, loading = true)) }
-        val l = lookup.load(term)
+    private suspend fun load(term: String) = coroutineScope {
+        _ui.update { u -> u.copy(preview = u.preview?.copy(term = term, loading = true, machinePending = translator != null)) }
+        val machine = async { lookup.machine(term) }
+        val l = lookup.loadDictionary(term)
         _ui.update { u ->
             u.copy(
                 preview = u.preview?.copy(
@@ -178,6 +191,9 @@ class AddViewModel(
                 ),
             )
         }
+        // Dictionary choices show at once; ML Kit's variant follows (the user's toggles meanwhile are kept).
+        val added = l.withMachine(machine.await()).choices.drop(l.choices.size)
+        _ui.update { u -> u.copy(preview = u.preview?.let { p -> p.copy(machinePending = false, choices = p.choices + added) }) }
     }
 
     fun toggle(choice: PreviewLookup.Choice) {
@@ -185,11 +201,45 @@ class AddViewModel(
         _ui.update { u -> u.copy(preview = u.preview?.let { p -> p.copy(choices = p.choices.map { if (it == choice) it.copy(checked = !it.checked) else it }) }) }
     }
 
-    fun edit(p: Preview) = _ui.update { it.copy(preview = p) }
+    /**
+     * A field edit from the screen: only the user's fields are taken, so a screen copy that predates a load (choices,
+     * ML Kit's variant, the sentence help) never overwrites it. A changed sentence restarts its help.
+     */
+    fun edit(p: Preview) {
+        val before = _ui.value.preview ?: return
+        val changed = Capture.clean(p.sentence).text != Capture.clean(before.sentence).text
+        _ui.update { u ->
+            u.copy(
+                preview = u.preview?.copy(
+                    translation = p.translation,
+                    definition = p.definition,
+                    sentence = p.sentence,
+                    source = p.source,
+                    tags = p.tags,
+                    resume = p.resume,
+                    sentenceHelp = if (changed) null else u.preview.sentenceHelp,
+                ),
+            )
+        }
+        if (changed) helpFor(p.sentence)
+    }
+
+    /** Every preview change cancels the running sentence translation; a non-empty sentence starts a new one after 600 ms. */
+    private fun helpFor(sentence: String) {
+        help?.cancel()
+        val requested = Capture.clean(sentence).text
+        if (requested.isEmpty() || translator == null) return
+        help = viewModelScope.launch {
+            delay(SENTENCE_HELP_DELAY_MS)
+            val mt = translator.machine(requested) ?: return@launch
+            _ui.update { u -> u.copy(preview = u.preview?.takeIf { Capture.clean(it.sentence).text == requested }?.copy(sentenceHelp = mt) ?: u.preview) }
+        }
+    }
 
     /** ← from the preview: back to typing with the text kept. */
     fun closePreview() {
         loading?.cancel()
+        help?.cancel()
         _ui.update { it.copy(preview = null) }
     }
 
@@ -201,6 +251,7 @@ class AddViewModel(
             try {
                 val input = p.captureInput(now())
                 store.capture(input)
+                help?.cancel()
                 if (input.senses.none { it.translation != null }) fillPending()
                 _ui.value = Ui(saved = p.term)
                 related.load(p.term)
@@ -216,6 +267,7 @@ class AddViewModel(
         const val MIN_CHARACTERS = 2
         const val VOCABULARY = 3
         const val TOTAL = 8
+        const val SENTENCE_HELP_DELAY_MS = 600L
     }
 }
 

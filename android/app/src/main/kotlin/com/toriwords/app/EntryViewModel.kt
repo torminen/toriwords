@@ -6,6 +6,8 @@ import com.toriwords.core.Capture
 import com.toriwords.core.DayModel
 import com.toriwords.core.ToriId
 import com.toriwords.dictionary.BundledDictionary
+import com.toriwords.enrichment.MachineTranslator
+import com.toriwords.enrichment.Suggestions
 import com.toriwords.store.EntryDetail
 import com.toriwords.store.EntryDraft
 import com.toriwords.store.EntryStatus
@@ -19,6 +21,7 @@ import com.toriwords.store.save
 import com.toriwords.store.setStatus
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -39,6 +42,8 @@ class EntryViewModel(
     /** Entries whose Try again is running, and the action itself (enrichment, app scope). */
     private val retrying: StateFlow<Set<ToriId>> = MutableStateFlow(emptySet()),
     private val tryAgain: (ToriId) -> Unit = {},
+    /** ML Kit; its variant joins the suggestions once the model is downloaded. */
+    private val translator: MachineTranslator? = null,
     private val now: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
     data class Ui(
@@ -56,7 +61,7 @@ class EntryViewModel(
         /** The screen should leave (delete, or the editor closed in `editOnly`). */
         val closed: Boolean = false,
         val failed: Boolean = false,
-        /** Dictionary variants of the word; offered where the word (or the draft) lacks their translation. */
+        /** Dictionary variants of the word, then ML Kit's if new; offered where the word (or the draft) lacks their translation. */
         val suggestions: List<NewSense> = emptyList(),
         /** Try again is running: the button is disabled. */
         val retrying: Boolean = false,
@@ -104,7 +109,8 @@ class EntryViewModel(
             suggestedFor = detail.text
             related.load(detail.text)
             viewModelScope.launch {
-                val suggestions = dictionary.suggestions(detail.text)
+                val machine = async { translator.machine(detail.text) }
+                val suggestions = Suggestions.withMachine(dictionary.suggestions(detail.text), machine.await())
                 _ui.update { it.copy(suggestions = suggestions) }
             }
         } else {

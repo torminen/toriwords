@@ -58,6 +58,9 @@
     <string name="open_word">Open word</string>
     <string name="translation">Translation</string>
     <string name="type_a_translation">Type a translation (optional)</string>
+    <string name="machine_translation">Machine translation</string>
+    <string name="in_this_sentence">In this sentence: %1$s</string>
+    <string name="no_suggestions">No suggestions: the word is not in the dictionary, and on-device translation isn\'t available. Type a translation (optional).</string>
     <string name="definition">Definition</string>
     <string name="sentence_optional">Sentence (optional)</string>
     <string name="source_optional">Source (optional)</string>

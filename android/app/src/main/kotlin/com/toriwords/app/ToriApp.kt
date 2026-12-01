@@ -82,8 +82,7 @@ class ToriApp : Application() {
         if (gms) MlKitTranslator(appScope) else null
     }
 
-    // TODO(task 60): plug `dictionary` in through a DictionaryLookup adapter.
-    val enrichment: EnrichmentOrchestrator by lazy { EnrichmentOrchestrator(store, dictionary = null, translator) }
+    val enrichment: EnrichmentOrchestrator by lazy { EnrichmentOrchestrator(store, BundledLookup(dictionary), translator) }
     val enrichmentTriggers: EnrichmentTriggers by lazy { EnrichmentTriggers(this, enrichment, translator, appScope) }
     val tts: TtsPlayer by lazy { TtsPlayer(this) }
     val captureSticky: CaptureSticky by lazy {
@@ -137,6 +136,9 @@ class ToriApp : Application() {
                         if (event == Lifecycle.Event.ON_START) today.recomputeDay()
                     },
                 )
+            }
+            dictionary.await()?.let { d ->
+                retryIfDictionaryChanged(getSharedPreferences("enrichment", MODE_PRIVATE), d.version) { enrichment.retryUnavailable() }
             }
         }
     }

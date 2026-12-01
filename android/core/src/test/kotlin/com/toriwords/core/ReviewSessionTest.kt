@@ -11,7 +11,7 @@ class ReviewSessionTest {
     private fun card(n: Int, entry: Int = n) = ReviewSession.Card(id(n), id(100 + entry))
     private val cards = (1..5).map { card(it) }
 
-    private fun ReviewSession.answer(r: Rating) = answer(r, now = 10_000, utcOffsetMin = 0, shownAt = 4_000)
+    private fun ReviewSession.answer(r: Rating) = answer(r, now = 10_000, utcOffsetMin = 0, answerMs = 6_000)
 
     @Test
     fun forgotComesBackThreeCardsLater() {
@@ -109,5 +109,14 @@ class ReviewSessionTest {
         assertEquals(listOf(id(1), id(2), id(3), id(1)), (0..3).map { SentenceRotation.pick(ctx, it, needsHighlight = false) })
         assertEquals(listOf(id(2), id(3), id(2)), (0..2).map { SentenceRotation.pick(ctx, it, needsHighlight = true) })
         assertNull(SentenceRotation.pick(ctx.take(0), 0, needsHighlight = false))
+    }
+
+    @Test
+    fun answerMsIsCappedAndNeverNegative() {
+        val s = ReviewSession(cards, emptySet())
+        s.answer(Rating.REMEMBERED, now = 0, utcOffsetMin = 0, answerMs = 700_000)
+        assertEquals(ReviewSession.MAX_ANSWER_MS, s.pending!!.answerMs)
+        s.answer(Rating.REMEMBERED, now = 0, utcOffsetMin = 0, answerMs = -5)
+        assertEquals(0, s.pending!!.answerMs)
     }
 }

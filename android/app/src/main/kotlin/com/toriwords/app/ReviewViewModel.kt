@@ -1,5 +1,6 @@
 package com.toriwords.app
 
+import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.toriwords.core.CardDirection
@@ -56,6 +57,9 @@ data class CardContent(
  *
  * [practice] (scheduler.md §Practice): today's answered cards, shuffled, each once; answers are never committed. ⋮ actions
  * still change the word and drop its cards from the session.
+ *
+ * `answerMs` is measured on [elapsed] (monotonic, scheduler.md); [now] gives only `reviewedAt`. [Ui.swipeDemo] asks the
+ * screen to play the once-ever swipe demo on the flipped card (ui.md §5.3); the flag is read before the first card shows.
  */
 class ReviewViewModel(
     private val store: ToriStore,
@@ -63,9 +67,13 @@ class ReviewViewModel(
     private val commits: CoroutineScope,
     private val practice: Boolean = false,
     private val now: () -> Long = System::currentTimeMillis,
+    private val elapsed: () -> Long = SystemClock::elapsedRealtime,
     private val utcOffsetMin: (Long) -> Int = ::localOffsetMin,
     /** True exactly once per device: the one-time reminder offer (product.md §5.14). */
     private val claimReminderOffer: suspend () -> Boolean = { false },
+    /** The once-ever Review swipe demo already played on this device; [markSwipeDemoShown] records that it did. */
+    private val swipeDemoShown: suspend () -> Boolean = { true },
+    private val markSwipeDemoShown: suspend () -> Unit = {},
 ) : ViewModel() {
     sealed interface Screen {
         data object Loading : Screen
@@ -86,6 +94,8 @@ class ReviewViewModel(
         val practice: Boolean = false,
         /** The reminder offer sheet over All done (first finished session ever). */
         val reminderOffer: Boolean = false,
+        /** The swipe demo has never been played on this device. */
+        val swipeDemo: Boolean = false,
     )
 
     private val _ui = MutableStateFlow(Ui(practice = practice))
@@ -107,6 +117,8 @@ class ReviewViewModel(
     }
 
     private suspend fun start() {
+        val demo = !swipeDemoShown()
+        _ui.update { it.copy(swipeDemo = demo) }
         val t = now()
         val (queue, fresh) = store.read { r -> r.dailyQueue(t, utcOffsetMin(t)) to newEntries(r) }
         if (practice) {
@@ -133,7 +145,7 @@ class ReviewViewModel(
     fun grade(rating: Rating) {
         if (_ui.value.screen !is Screen.Card || !_ui.value.flipped) return
         val t = now()
-        session.answer(rating, t, utcOffsetMin(t), shownAt)?.let(::commit)
+        session.answer(rating, t, utcOffsetMin(t), elapsed() - shownAt)?.let(::commit)
         perform { showCurrent() }
     }
 
@@ -182,6 +194,12 @@ class ReviewViewModel(
         }
     }
 
+    /** The screen started the swipe demo: it never plays again on this device. */
+    fun swipeDemoStarted() {
+        _ui.update { it.copy(swipeDemo = false) }
+        commits.launch { markSwipeDemoShown() }
+    }
+
     fun dismissError() = _ui.update { it.copy(failed = false) }
 
     private suspend fun showCurrent(resetTimer: Boolean = true, keepFlip: Boolean = false) {
@@ -194,7 +212,7 @@ class ReviewViewModel(
                 session.remove(card.entry)
                 continue
             }
-            if (resetTimer) shownAt = now()
+            if (resetTimer) shownAt = elapsed()
             val sameCard = (_ui.value.screen as? Screen.Card)?.content?.card == card
             _ui.update {
                 it.copy(

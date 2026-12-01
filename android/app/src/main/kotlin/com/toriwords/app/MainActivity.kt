@@ -149,6 +149,8 @@ class MainActivity : ComponentActivity() {
                                                 tori.appScope,
                                                 route.practice,
                                                 claimReminderOffer = tori.deviceSettings::claimReminderOffer,
+                                                swipeDemoShown = tori.deviceSettings::swipeDemoShown,
+                                                markSwipeDemoShown = tori.deviceSettings::setSwipeDemoShown,
                                             ).also { vm ->
                                                 // Outlives the activity like the ViewModel (rotation, ⋮ Edit on top); cleared when popped.
                                                 tori.activeReview = vm

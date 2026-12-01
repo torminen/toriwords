@@ -12,15 +12,15 @@ class ProgressStatsTest {
     private fun at(day: Int, hour: Int = 10) = (day * 86_400L + hour * 3_600L - offset * 60L) * 1000
     private fun id(n: Int) = ToriId.parse("00000000-0000-7000-8000-%012d".format(n))!!
     private fun review(card: QueueCard, day: Int, r: Rating, n: Int) = ReviewLogInput(id(1000 + n), card.id, at(day), offset, r)
-    private fun entry(n: Int, vararg dirs: CardDirection = arrayOf(CardDirection.RECOGNITION)) =
-        QueueEntry(id(n), at(today - 5), true, dirs.mapIndexed { i, d -> QueueCard(id(n * 10 + i), d) })
+    private fun entry(n: Int, vararg dirs: CardDirection = arrayOf(CardDirection.RECOGNITION)) = QueueEntry(id(n), at(today - 5), true, dirs.mapIndexed { i, d -> QueueCard(id(n * 10 + i), d) })
 
     @Test
     fun today() {
         val e1 = entry(1)
         val e2 = entry(2, CardDirection.RECOGNITION, CardDirection.RECALL)
         val logs = listOf(
-            review(e1.cards[0], today - 3, Rating.REMEMBERED, 1), review(e1.cards[0], today, Rating.REMEMBERED, 2),
+            review(e1.cards[0], today - 3, Rating.REMEMBERED, 1),
+            review(e1.cards[0], today, Rating.REMEMBERED, 2),
             review(e2.cards[0], today, Rating.FORGOT, 3),
         )
         val t = ProgressStats.today(DailyQueue.build(listOf(e1, e2), logs, today, 10))
@@ -32,7 +32,9 @@ class ProgressStatsTest {
     fun activityUsesEachLogsOwnReviewDay() {
         val card = QueueCard(id(1), CardDirection.RECOGNITION)
         val logs = listOf(
-            review(card, today, Rating.REMEMBERED, 1), review(card, today - 29, Rating.HARD, 2), review(card, today - 30, Rating.EASY, 3),
+            review(card, today, Rating.REMEMBERED, 1),
+            review(card, today - 29, Rating.HARD, 2),
+            review(card, today - 30, Rating.EASY, 3),
             // 02:00 UTC on `today` is still yesterday at UTC+0 (before 04:00), but today at UTC+3.
             ReviewLogInput(id(9), card.id, at(today, hour = 5), 0, Rating.REMEMBERED),
             ReviewLogInput(id(10), card.id, at(today), offset, null),
@@ -50,12 +52,17 @@ class ProgressStatsTest {
 
     @Test
     fun topSources() {
-        fun s(n: Int, title: String?, url: String?, count: Int, suggested: Boolean = false) =
-            ProgressStats.SourceUsage(id(n), title, url, suggested, count)
+        fun s(n: Int, title: String?, url: String?, count: Int, suggested: Boolean = false) = ProgressStats.SourceUsage(id(n), title, url, suggested, count)
         val top = ProgressStats.topSources(
             listOf(
-                s(1, "The Bear S2", null, 3), s(2, null, "https://www.nytimes.com/2026/x", 5), s(3, "Suggested", null, 9, suggested = true),
-                s(5, "b", null, 3), s(4, "b", null, 3), s(6, "z", null, 1), s(7, "zz", null, 1), s(8, "none", null, 0),
+                s(1, "The Bear S2", null, 3),
+                s(2, null, "https://www.nytimes.com/2026/x", 5),
+                s(3, "Suggested", null, 9, suggested = true),
+                s(5, "b", null, 3),
+                s(4, "b", null, 3),
+                s(6, "z", null, 1),
+                s(7, "zz", null, 1),
+                s(8, "none", null, 0),
             ),
         )
         assertEquals(listOf("nytimes.com", "The Bear S2", "b", "b", "z"), top.map { it.label })

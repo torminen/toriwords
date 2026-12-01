@@ -101,7 +101,10 @@ fun ReviewScreen(vm: ReviewViewModel, ui: ReviewViewModel.Ui, onClose: () -> Uni
             is ReviewViewModel.Screen.PracticeDone -> Finished(
                 stringResource(R.string.practice_done),
                 stringResource(R.string.practice_summary, s.summary.reviewed, s.summary.remembered),
-                null, false, {}, close,
+                null,
+                false,
+                {},
+                close,
             )
             is ReviewViewModel.Screen.NothingDue ->
                 Finished(stringResource(R.string.nothing_to_review_today), null, s.nextDueInDays, s.canLearnMore, vm::learnMore, close)

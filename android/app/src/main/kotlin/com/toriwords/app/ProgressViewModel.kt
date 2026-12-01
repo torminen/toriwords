@@ -22,7 +22,10 @@ class ProgressViewModel(
 
     /** Null until the first read. */
     val state: StateFlow<ProgressSummary?> = combine(store.version, resumes) { _, _ -> }
-        .mapLatest { val t = now(); store.read { it.progress(t, utcOffsetMin(t)) } }
+        .mapLatest {
+            val t = now()
+            store.read { it.progress(t, utcOffsetMin(t)) }
+        }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     fun refresh() {

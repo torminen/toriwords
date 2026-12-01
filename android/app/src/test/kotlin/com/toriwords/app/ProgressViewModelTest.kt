@@ -32,10 +32,10 @@ class ProgressViewModelTest {
     private val vm by lazy { ProgressViewModel(s.store, now = { s.ms }, utcOffsetMin = { 0 }) } // after setMain
 
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
     @After fun tearDown() = Dispatchers.resetMain()
 
-    private suspend fun await(p: (ProgressSummary) -> Boolean): ProgressSummary =
-        withTimeoutOrNull(5_000) { vm.state.first { it != null && p(it) }!! } ?: throw AssertionError("still ${vm.state.value}")
+    private suspend fun await(p: (ProgressSummary) -> Boolean): ProgressSummary = withTimeoutOrNull(5_000) { vm.state.first { it != null && p(it) }!! } ?: throw AssertionError("still ${vm.state.value}")
 
     @Test fun followsWritesAndEmptiesWithTheVocabulary(): Unit = runBlocking {
         await { it.isEmpty }

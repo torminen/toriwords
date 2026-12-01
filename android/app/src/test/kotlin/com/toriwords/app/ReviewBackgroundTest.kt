@@ -1,6 +1,7 @@
 package com.toriwords.app
 
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -30,8 +31,11 @@ class ReviewBackgroundTest {
     private lateinit var scenario: ActivityScenario<MainActivity>
     private val app get() = ApplicationProvider.getApplicationContext<ToriApp>()
 
+    /** Enabled only: a flipped card keeps the label on its disabled click, so the next card may not be on screen yet. */
     private val tapToShow = SemanticsMatcher("tap to show answer") {
-        SemanticsActions.OnClick in it.config && it.config[SemanticsActions.OnClick].label == "Tap to show answer"
+        SemanticsActions.OnClick in it.config &&
+            it.config[SemanticsActions.OnClick].label == "Tap to show answer" &&
+            SemanticsProperties.Disabled !in it.config
     }
 
     private fun flipCard() {

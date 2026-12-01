@@ -46,7 +46,10 @@ class EnrichmentOrchestratorTest {
     }
 
     private val run = DictionaryHeadword(
-        "run", "run", "verb", "/rʌn/",
+        "run",
+        "run",
+        "verb",
+        "/rʌn/",
         listOf(DictionarySense(0, "move fast", listOf("бежать", "бегать")), DictionarySense(1, "manage", listOf("управлять"))),
     )
 
@@ -122,7 +125,10 @@ class EnrichmentOrchestratorTest {
         val e = save("thorough")
         val mt = Mt(ready = true, answer = { null })
         val o = EnrichmentOrchestrator(store, null, mt) { ms }
-        repeat(3) { o.runPending(); ms += 3_600_000 }
+        repeat(3) {
+            o.runPending()
+            ms += 3_600_000
+        }
         assertEquals("unavailable", status(e))
         mt.answer = { "тщательный" }
         o.retryUnavailable()

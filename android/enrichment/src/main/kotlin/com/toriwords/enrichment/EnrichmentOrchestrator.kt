@@ -1,8 +1,8 @@
 package com.toriwords.enrichment
 
+import com.toriwords.core.AuthorRank
 import com.toriwords.core.TextKey
 import com.toriwords.core.ToriId
-import com.toriwords.core.AuthorRank
 import com.toriwords.store.NewSense
 import com.toriwords.store.SenseSource
 import com.toriwords.store.ToriStore
@@ -160,14 +160,13 @@ class EnrichmentOrchestrator(
     }
 
     /** A dictionary that cannot be read counts as "no hit": ML Kit still gets its chance. */
-    private suspend fun lookup(dict: DictionaryLookup?, text: String): List<DictionaryHeadword> =
-        try {
-            dict?.lookup(TextKey.matchKey(text)).orEmpty()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            emptyList()
-        }
+    private suspend fun lookup(dict: DictionaryLookup?, text: String): List<DictionaryHeadword> = try {
+        dict?.lookup(TextKey.matchKey(text)).orEmpty()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        emptyList()
+    }
 
     companion object {
         const val BACKOFF_BASE_MS = 60_000L

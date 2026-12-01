@@ -7,8 +7,7 @@ import org.junit.Test
 import java.util.Locale
 
 class VoicePickerTest {
-    private fun v(name: String, locale: Locale, quality: Int = 300, latency: Int = 300, installed: Boolean = true, network: Boolean = false) =
-        Candidate(name, locale, quality, latency, installed, network)
+    private fun v(name: String, locale: Locale, quality: Int = 300, latency: Int = 300, installed: Boolean = true, network: Boolean = false) = Candidate(name, locale, quality, latency, installed, network)
 
     @Test fun highestQualityThenLowestLatency() {
         val voices = listOf(v("a", Locale.US, 400, 300), v("b", Locale.US, 500, 400), v("c", Locale.US, 500, 200), v("uk", Locale.UK, 500, 100))

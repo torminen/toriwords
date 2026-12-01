@@ -328,12 +328,10 @@ suspend fun ToriStore.retryEnrichment(entry: ToriId) {
 }
 
 /** Live Entries waiting for enrichment, oldest first. */
-suspend fun StoreReader.pendingEnrichment(): List<ToriId> =
-    sql.ids("SELECT id FROM entry e WHERE $LIVE_ENTRY AND e.enrichment_status = 'pending' ORDER BY e.created_at, e.id")
+suspend fun StoreReader.pendingEnrichment(): List<ToriId> = sql.ids("SELECT id FROM entry e WHERE $LIVE_ENTRY AND e.enrichment_status = 'pending' ORDER BY e.created_at, e.id")
 
 /** Live Entries enrichment gave up on; re-run when a new source appears. */
-suspend fun StoreReader.unavailableEnrichment(): List<ToriId> =
-    sql.ids("SELECT id FROM entry e WHERE $LIVE_ENTRY AND e.enrichment_status = 'unavailable' ORDER BY e.created_at, e.id")
+suspend fun StoreReader.unavailableEnrichment(): List<ToriId> = sql.ids("SELECT id FROM entry e WHERE $LIVE_ENTRY AND e.enrichment_status = 'unavailable' ORDER BY e.created_at, e.id")
 
 // Settings
 

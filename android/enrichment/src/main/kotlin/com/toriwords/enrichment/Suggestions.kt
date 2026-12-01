@@ -18,8 +18,12 @@ object Suggestions {
                     val text = ru.trim()
                     if (text.isEmpty() || !seen.add(TextKey.translationKey(text))) continue
                     out += NewSense(
-                        translation = text, definition = sense.glossEn, partOfSpeech = hw.partOfSpeech,
-                        source = SenseSource.WIKTIONARY, dictVersion = dictVersion, dictHeadwordKey = hw.key,
+                        translation = text,
+                        definition = sense.glossEn,
+                        partOfSpeech = hw.partOfSpeech,
+                        source = SenseSource.WIKTIONARY,
+                        dictVersion = dictVersion,
+                        dictHeadwordKey = hw.key,
                         dictSenseOrdinal = sense.ordinal,
                     )
                 }

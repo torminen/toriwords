@@ -95,7 +95,10 @@ class EntryViewModelTest {
         val walk = word("walk")
         val retrying = MutableStateFlow(emptySet<ToriId>())
         val calls = mutableListOf<ToriId>()
-        val vm = EntryViewModel(s.store, deletion, walk, CompletableDeferred(null), retrying = retrying, tryAgain = { calls += it; retrying.value = setOf(it) }, now = { s.ms })
+        val vm = EntryViewModel(s.store, deletion, walk, CompletableDeferred(null), retrying = retrying, tryAgain = {
+            calls += it
+            retrying.value = setOf(it)
+        }, now = { s.ms })
         vm.ui.first { it.detail != null }
         vm.tryAgain()
         vm.ui.first { it.retrying }

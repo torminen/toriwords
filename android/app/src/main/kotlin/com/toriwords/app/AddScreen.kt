@@ -57,11 +57,11 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.toriwords.core.Capture
 import com.toriwords.core.TextKey
 import com.toriwords.designsystem.LocalToriColors
 import com.toriwords.designsystem.ToriBadge
 import com.toriwords.designsystem.ToriTopBar
-import com.toriwords.core.Capture
 import com.toriwords.store.EntryStatus
 
 /** Typing and the preview on top of it; Back from the preview returns to typing with the text kept. */

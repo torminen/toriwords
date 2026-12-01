@@ -81,7 +81,7 @@ data class DailyQueue(
             }.sorted()
 
             // Normal load and catch-up.
-            val activeDays = history.values.flatMap { it.days }.filter { it < today }.toSortedSet().reversed().take(14).toSet()
+            val activeDays = history.values.flatMap { it.days }.filter { it < today }.distinct().sortedDescending().take(14).toSet()
             val pairCount = history.entries.sumOf { (id, h) -> h.days.filter { it in activeDays && hasBefore(id, it) }.toSet().size }
             val normalLoad = if (activeDays.isEmpty()) 50 else maxOf(50, ceilDiv(pairCount, activeDays.size))
             val load = waiting.size + reviewedToday

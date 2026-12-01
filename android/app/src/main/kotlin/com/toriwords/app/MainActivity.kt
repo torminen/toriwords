@@ -17,6 +17,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.runtime.remember
@@ -68,7 +69,10 @@ class MainActivity : ComponentActivity() {
                 val snackbars = remember { SnackbarHostState() }
                 UndoSnackbar(app.deletion, snackbars)
                 Box(Modifier.fillMaxSize()) {
-                NavDisplay(
+                // Screens exist only once the data has opened: until then (and after a failed launch) the launch overlay is
+                // all there is, also for TalkBack and keyboard focus.
+                val dataReady by produceState(app.launchPlayed) { value = runCatching { app.ready.await() }.isSuccess }
+                if (dataReady) NavDisplay(
                     backStack = stack,
                     onBack = back,
                     entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),

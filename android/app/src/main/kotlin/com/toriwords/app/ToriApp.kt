@@ -66,13 +66,26 @@ class ToriApp : Application() {
     /** Completes once the store is launched and the engine status reflects storage; workers await it. */
     val ready = CompletableDeferred<Unit>()
 
+    /** Launch overlay (architecture.md §8): uptime ms of its first frame, so a recreated activity resumes it. */
+    var launchStartedAt: Long? = null
+
+    /** The launch overlay has finished in this process: later activities (warm start, rotation) skip it. */
+    var launchPlayed = false
+
     override fun onCreate() {
         super.onCreate()
         store.onLocalChange = { syncTriggers.onLocalChange() }
         appScope.launch(Dispatchers.IO) { dictionary.complete(openDictionary(this@ToriApp)) }
         appScope.launch {
-            store.launch(File(noBackupFilesDir, "device-marker"), Build.MODEL ?: "Android")
-            syncEngine.start()
+            try {
+                store.launch(File(noBackupFilesDir, "device-marker"), Build.MODEL ?: "Android")
+                syncEngine.start()
+            } catch (e: Exception) {
+                // The launch overlay shows "could not open its data"; awaiting workers fail rather than hang.
+                Log.e("Toriwords", "launch failed", e)
+                ready.completeExceptionally(e)
+                return@launch
+            }
             ready.complete(Unit)
             // Triggers observe the engine status, so they start once it reflects storage.
             withContext(Dispatchers.Main) {

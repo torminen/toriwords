@@ -37,6 +37,7 @@ dependencies {
     implementation(libs.play.services.base)
     implementation(project(":designsystem"))
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.core.splashscreen)
     implementation(libs.activity.compose)
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)

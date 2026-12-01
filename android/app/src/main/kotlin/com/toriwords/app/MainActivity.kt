@@ -1,6 +1,8 @@
 package com.toriwords.app
 
+import android.animation.ValueAnimator
 import android.os.Bundle
+import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -14,6 +16,10 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.setValue
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,6 +57,8 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // The system splash shows only the background colour and leaves at once; LaunchOverlay draws the mark.
+        installSplashScreen().setOnExitAnimationListener { it.remove() }
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContent {
@@ -61,7 +69,10 @@ class MainActivity : ComponentActivity() {
                 val snackbars = remember { SnackbarHostState() }
                 UndoSnackbar(app.deletion, snackbars)
                 Box(Modifier.fillMaxSize()) {
-                NavDisplay(
+                // Screens exist only once the data has opened: until then (and after a failed launch) the launch overlay is
+                // all there is, also for TalkBack and keyboard focus.
+                val dataReady by produceState(app.launchPlayed) { value = runCatching { app.ready.await() }.isSuccess }
+                if (dataReady) NavDisplay(
                     backStack = stack,
                     onBack = back,
                     entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
@@ -148,6 +159,14 @@ class MainActivity : ComponentActivity() {
                     },
                 )
                 SnackbarHost(snackbars, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding())
+                var launching by remember { mutableStateOf(!app.launchPlayed) }
+                if (launching) {
+                    val startedAt = remember { app.launchStartedAt ?: SystemClock.uptimeMillis().also { app.launchStartedAt = it } }
+                    LaunchOverlay(app.ready, startedAt, reduced = !ValueAnimator.areAnimatorsEnabled()) {
+                        app.launchPlayed = true
+                        launching = false
+                    }
+                }
                 }
             } }
         }

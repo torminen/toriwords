@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Brand colours that resources need (splash, launcher icon); Compose uses designsystem tokens. Night values in values-night. -->
+<resources>
+    <color name="background">#F2F2F7</color>
+    <color name="mark_text">#000000</color>
+    <color name="accent">#12875A</color>
+</resources>

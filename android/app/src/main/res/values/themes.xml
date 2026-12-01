@@ -1,5 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Cold start (architecture.md §8): the system splash shows only the background colour; LaunchOverlay draws the mark. -->
+    <style name="Theme.Toriwords.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/background</item>
+        <item name="windowSplashScreenAnimatedIcon">@android:color/transparent</item>
+        <item name="postSplashScreenTheme">@style/Theme.Toriwords</item>
+    </style>
+
+    <style name="Theme.Toriwords" parent="android:Theme.DeviceDefault.DayNight">
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowBackground">@color/background</item>
+    </style>
+
     <!-- CaptureActivity: transparent window over the source app; the sheet draws its own scrim. -->
     <style name="Theme.ToriWords.Capture" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowIsTranslucent">true</item>

@@ -8,7 +8,7 @@ Modules: `core` (pure Kotlin port of ToriCore: IDs, text keys, HLC, merge, FSRS)
 ```sh
 . /home/unc/.cache/toolchain/env.sh   # JDK, Android SDK, Gradle caches (agent environment)
 cd android
-./gradlew :core:test :dictionary:test :store:test :sync:test :app:testDebugUnitTest   # JVM unit tests (store on Robolectric, in-memory DB)
+./gradlew :core:test :dictionary:test :store:test :sync:test :enrichment:testDebugUnitTest :app:testDebugUnitTest   # JVM unit tests (store on Robolectric, in-memory DB)
 ./gradlew :sync:testDebugUnitTest --tests '*OkHttpDriveApi*'           # one class (`--tests` needs the variant task)
 ./gradlew assembleDebug
 ```

@@ -58,7 +58,7 @@ class ToriApp : Application() {
         if (gms) MlKitTranslator(appScope) else null
     }
 
-    // TODO(task 50): pass the bundled dictionary once the dictionary module exists.
+    // TODO(task 60): plug `dictionary` in through a DictionaryLookup adapter.
     val enrichment: EnrichmentOrchestrator by lazy { EnrichmentOrchestrator(store, dictionary = null, translator) }
     val enrichmentTriggers: EnrichmentTriggers by lazy { EnrichmentTriggers(this, enrichment, translator, appScope) }
     val tts: TtsPlayer by lazy { TtsPlayer(this) }

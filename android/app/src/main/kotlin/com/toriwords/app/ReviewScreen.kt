@@ -247,8 +247,18 @@ private fun androidx.compose.foundation.layout.ColumnScope.CardSession(
     var flying by remember(content.card) { mutableStateOf(false) }
     val tts = LocalTts.current
     LaunchedEffect(content.card) { tts.stop() }
-    // Auto-play on reveal (product.md §5.12): once per flip, silent while the ringer is on silent or vibrate.
-    LaunchedEffect(content.card, flipped) { if (flipped && autoPlay) tts.speakOnReveal(content.word) }
+    // Auto-play on reveal (product.md §5.12): once per flip, silent while the ringer is on silent or vibrate. Saveable, so
+    // showing the revealed card again (rotation, back from Edit) does not speak again.
+    var spokenFlip by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(content.card, flipped) {
+        val key = content.card.toString()
+        if (!flipped) {
+            spokenFlip = null
+        } else if (spokenFlip != key) {
+            spokenFlip = key
+            if (autoPlay) tts.speakOnReveal(content.word)
+        }
+    }
     LaunchedEffect(content.card) { grow.animateTo(1f, spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMediumLow)) }
     // Keyed on the flip only: starting the demo clears [swipeDemo], which must not cancel it.
     val demo = remember(content.card) { arrayOfNulls<Job>(1) }

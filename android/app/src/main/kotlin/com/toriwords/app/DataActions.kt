@@ -11,10 +11,13 @@ import com.toriwords.sync.SyncController
 import com.toriwords.sync.SyncTrigger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import java.io.File
 import java.io.InputStream
@@ -56,6 +59,7 @@ class DataActions(
     private val _export = MutableStateFlow<ExportState>(ExportState.Idle)
     val export: StateFlow<ExportState> = _export
     private var exportJob: Job? = null
+    private val lock = Any()
 
     private val _restoring = MutableStateFlow(false)
     val restoring: StateFlow<Boolean> = _restoring
@@ -69,31 +73,45 @@ class DataActions(
     val failed: StateFlow<Boolean> = _failed
 
     fun startExport(format: ExportFormat) {
+        synchronized(lock) { startExportLocked(format) }
+    }
+
+    private fun startExportLocked(format: ExportFormat) {
         if (_export.value is ExportState.Preparing) return
+        val previous = exportJob
         _export.value = ExportState.Preparing(format)
-        exportJob = scope.launch(Dispatchers.IO) {
+        // Lazy, so the job is current before it can publish.
+        exportJob = scope.launch(Dispatchers.IO, start = CoroutineStart.LAZY) {
+            previous?.cancelAndJoin() // a cancelled export deletes its file by name; let it finish first
+            val me = coroutineContext.job
             val file = File(exportsDir, ExportFile.name(format, today()))
             try {
                 exportsDir.mkdirs()
                 exportsDir.listFiles()?.forEach { it.delete() } // one export at a time; older ones are stale
                 file.outputStream().buffered().use { ExportFile.write(format, store, it, attribution(), utcOffsetMin()) }
-                _export.value = ExportState.Ready(file, format)
+                if (!publish(me, ExportState.Ready(file, format))) file.delete()
             } catch (e: CancellationException) {
                 file.delete()
                 throw e
             } catch (_: Exception) {
                 file.delete()
-                _export.value = ExportState.Idle
-                _failed.value = true
+                if (publish(me, ExportState.Idle)) _failed.value = true
             }
-        }
+        }.also { it.start() }
+    }
+
+    /** Sets [state] only while [job] is the current export, so a cancelled export never shows up. */
+    private fun publish(job: Job, state: ExportState): Boolean = synchronized(lock) {
+        (exportJob === job).also { if (it) _export.value = state }
     }
 
     /** Cancel while preparing: stops, and no file is left. */
     fun cancelExport() {
-        exportJob?.cancel()
-        exportJob = null
-        _export.value = ExportState.Idle
+        synchronized(lock) {
+            exportJob?.cancel()
+            exportJob = null
+            _export.value = ExportState.Idle
+        }
     }
 
     /** The ready sheet was closed. */

@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -94,6 +95,32 @@ class DataActionsTest {
         actions.cancelExport()
         assertEquals(ExportState.Idle, actions.export.value)
         Thread.sleep(200)
+        assertTrue(dir.listFiles().isNullOrEmpty())
+    }
+
+    @Test fun exportAgainRightAfterCancelKeepsTheNewFileAndNeverShowsTheCancelledOne() = runBlocking {
+        val s = TestStore()
+        s.store.capture(CaptureInput("run", T0))
+        var calls = 0
+        // The first export ignores cancellation until it has written its file (same name as the second one).
+        val actions = actions(s, attribution = { if (++calls == 1) Thread.sleep(500).let { "slow" } else "attr" })
+        actions.startExport(ExportFormat.CSV)
+        Thread.sleep(100)
+        actions.cancelExport()
+        actions.startExport(ExportFormat.CSV)
+        val ready = withTimeout(10_000) { actions.export.first { it is ExportState.Ready } } as ExportState.Ready
+        Thread.sleep(200)
+        assertEquals(ready, actions.export.value)
+        assertTrue(ready.file.exists())
+        assertFalse(ready.file.readText().contains("slow"))
+
+        actions.dismissExport()
+        calls = 0
+        actions.startExport(ExportFormat.CSV)
+        Thread.sleep(100)
+        actions.cancelExport()
+        Thread.sleep(700) // the cancelled export finishes writing but must not show up or leave its file
+        assertEquals(ExportState.Idle, actions.export.value)
         assertTrue(dir.listFiles().isNullOrEmpty())
     }
 

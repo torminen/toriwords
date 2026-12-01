@@ -233,4 +233,9 @@
     <string name="practice_position">Тренировка · %1$d / %2$d</string>
     <string name="practice_done">Тренировка завершена</string>
     <string name="practice_summary">Карточек: %1$d · Помню: %2$d</string>
+    <!-- Capture sheet -->
+    <string name="saves_english_only">ToriWords сохраняет английские слова и фразы</string>
+    <string name="translation_optional">Перевод (необязательно)</string>
+    <string name="saved_as_pending">Без перевода слово сохранится с пометкой «Перевод ожидается».</string>
+    <string name="source_title">Название источника</string>
 </resources>

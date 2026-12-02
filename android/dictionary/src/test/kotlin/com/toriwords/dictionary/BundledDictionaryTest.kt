@@ -97,21 +97,29 @@ class BundledDictionaryTest {
 
     @Test fun relatedOrderedByKindThenFrequency() {
         val look = sample.headwords("look").first { it.partOfSpeech == "intj" }
-        assertEquals(listOf("so", "see", "well"), sample.related(look.id).map { it.headword.text })
+        assertEquals(listOf("so", "see", "well"), sample.related(listOf(look.id)).map { it.headword.text })
         val verb = sample.headwords("look").first { it.partOfSpeech == "verb" }
-        val related = sample.related(verb.id)
-        assertTrue(related.size <= 8 && related.all { it.kind == "phrase" })
-        assertTrue(sample.related(-1L).isEmpty())
-        // By word: its first headword, or the base form's.
-        assertEquals(sample.related(sample.headwords("look").first().id), sample.related("look"))
-        assertEquals(sample.related(sample.baseForms("looked").first().headword.id), sample.related("looked"))
+        val related = sample.related(listOf(verb.id))
+        assertTrue(related.size <= BundledDictionary.RELATED_LIMIT && related.all { it.kind == "phrase" })
+        assertTrue(sample.related(listOf(-1L)).isEmpty() && sample.related(emptyList<Long>()).isEmpty())
+        // By word: all its headwords, or else the base form's.
+        val lookIds = sample.headwords("look").map { it.id }
+        assertEquals(sample.related(lookIds), sample.related("look"))
+        assertEquals(sample.related(lookIds), sample.related("looked"))
+    }
+
+    @Test fun relatedByWordMergesAllPartsOfSpeech() {
+        // "anything": the first headword (adv) has none; noun and verb share "something" and "everything".
+        assertEquals(listOf("something", "Thing", "nothing", "everything"), sample.related("anything").map { it.headword.text })
+        // "about": "around" is a synonym of two of its parts of speech and appears once.
+        assertEquals(listOf("on", "around", "bring about"), sample.related("about").map { it.headword.text })
     }
 
     @Test fun relatedIsEmptyWhenTheBuildPrunedIt() {
         val file = File(Files.createTempDirectory("dict").toFile(), "d.sqlite")
         sampleFile.copyTo(file)
         BundledSQLiteDriver().open(file.path).apply { execSQL("DELETE FROM related") }.close()
-        assertTrue(BundledDictionary.open(file).use { it.related(1L) }.isEmpty())
+        assertTrue(BundledDictionary.open(file).use { it.related("anything") }.isEmpty())
     }
 
     @Test(expected = IllegalStateException::class)

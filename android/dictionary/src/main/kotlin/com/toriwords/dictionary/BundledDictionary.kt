@@ -147,25 +147,34 @@ class BundledDictionary private constructor(private val conn: SQLiteConnection) 
     // Related words
 
     /**
-     * Up to `limit` related headwords: kind (`synonym`, `related`, `derived`, `phrase`), then `freq_rank` NULL last, then
-     * `related_headword_id`. Empty when the build pruned `related`.
+     * Up to `limit` words related to any of `headwordIds`: kind (`synonym`, `related`, `derived`, `phrase`), then
+     * `freq_rank` NULL last, then `related_headword_id`; a word related to several of them appears once, at its best
+     * place. Empty when the build pruned `related`.
      */
-    fun related(headwordId: Long, limit: Int = 8): List<RelatedWord> = query(
-        """
-        SELECT $SUMMARY, r.kind FROM related r JOIN headword h ON h.id = r.related_headword_id WHERE r.headword_id = ?
-        ORDER BY CASE r.kind WHEN 'synonym' THEN 0 WHEN 'related' THEN 1 WHEN 'derived' THEN 2 ELSE 3 END,
-          h.freq_rank IS NULL, h.freq_rank, r.related_headword_id
-        LIMIT ?
-        """,
-        listOf(headwordId, limit),
-    ).map { RelatedWord(completion(it), it.str("kind")!!) }
+    fun related(headwordIds: List<Long>, limit: Int = RELATED_LIMIT): List<RelatedWord> {
+        if (headwordIds.isEmpty()) return emptyList()
+        return query(
+            """
+            SELECT $SUMMARY, r.kind FROM related r JOIN headword h ON h.id = r.related_headword_id
+            WHERE r.headword_id IN (${headwordIds.joinToString { "?" }})
+            ORDER BY CASE r.kind WHEN 'synonym' THEN 0 WHEN 'related' THEN 1 WHEN 'derived' THEN 2 ELSE 3 END,
+              h.freq_rank IS NULL, h.freq_rank, r.related_headword_id
+            """,
+            headwordIds,
+        ).map { RelatedWord(completion(it), it.str("kind")!!) }.distinctBy { it.headword.id }.take(limit)
+    }
 
-    /** Related words of the word's headword, or else of its base form (single words only). */
-    fun related(word: String, limit: Int = 8): List<RelatedWord> {
+    /**
+     * Related words of all the word's headwords (every part of speech: relations hang on one of them, often not the
+     * first), or else of its base form's headwords (single words only).
+     */
+    fun related(word: String, limit: Int = RELATED_LIMIT): List<RelatedWord> {
         val key = TextKey.matchKey(word)
         if (key.isEmpty()) return emptyList()
-        val id = headwords(key).firstOrNull()?.id ?: if (' ' in key) null else baseForms(key).firstOrNull()?.headword?.id
-        return id?.let { related(it, limit) } ?: emptyList()
+        val ids = headwords(key).ifEmpty {
+            if (' ' in key) emptyList() else baseForms(key).firstOrNull()?.headword?.key?.let(::headwords).orEmpty()
+        }.map { it.id }
+        return related(ids, limit)
     }
 
     /** The RU variants for the text's exact headwords (capture-and-enrichment.md "Suggestions per sense"). */
@@ -223,6 +232,9 @@ class BundledDictionary private constructor(private val conn: SQLiteConnection) 
         const val MAX_PHRASE_WORDS = 6
         const val MAX_VARIANTS = 16
         const val REVERSE_MIN_LETTERS = 2
+
+        /** Related words shown for one word (product.md §5.13). */
+        const val RELATED_LIMIT = 5
 
         /** Opens the file read-only and immutable (`file:…?immutable=1`), with a page cache of ≤ 2 MB. */
         fun open(file: File): BundledDictionary {

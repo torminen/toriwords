@@ -10,19 +10,13 @@ import com.toriwords.store.capture
 import com.toriwords.store.commitAnswer
 import com.toriwords.store.dailyQueue
 import com.toriwords.store.setStatus
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeoutOrNull
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -31,16 +25,14 @@ import org.robolectric.RobolectricTestRunner
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class HomeViewModelTest {
+    @get:Rule val main = MainRule()
+
     private val s = TestStore()
-    private val vm by lazy { HomeViewModel(s.store, now = { s.ms }, utcOffsetMin = { 0 }) } // after setMain
-
-    @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
-
-    @After fun tearDown() = Dispatchers.resetMain()
+    private val vm by lazy { main.track(HomeViewModel(s.store, now = { s.ms }, utcOffsetMin = { 0 })) } // after setMain
 
     private suspend fun await(p: (HomeUi) -> Boolean): HomeUi = withTimeoutOrNull(5_000) { vm.state.first { it != null && p(it) }!! } ?: throw AssertionError("still ${vm.state.value}")
 
-    @Test fun everyDueTodayState() = runBlocking {
+    @Test fun everyDueTodayState() = runTimed {
         assertTrue(await { it.state == HomeState.EMPTY }.recent.isEmpty())
 
         // Every word paused: nothing due, nothing scheduled.

@@ -15,15 +15,10 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -33,9 +28,7 @@ import java.nio.file.Files
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class SettingsTest {
-    @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
-
-    @After fun tearDown() = Dispatchers.resetMain()
+    @get:Rule val main = MainRule()
 
     @Test fun modelStatusForEveryState() {
         fun status(available: Boolean = true, ready: Boolean = false, state: WorkInfo.State? = null, wifiOnly: Boolean = true) = translationModelStatus(available, ready, state, wifiOnly)
@@ -61,12 +54,12 @@ class SettingsTest {
         assertTrue(EnrichmentTriggers.TAG_ANY_NETWORK in mobile.tags)
     }
 
-    @Test fun failedSettingsWriteShowsTheError() = runBlocking {
+    @Test fun failedSettingsWriteShowsTheError() = runTimed {
         val broken = object : DataStore<Preferences> {
             override val data: Flow<Preferences> = flowOf(emptyPreferences())
             override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences = throw IOException("disk full")
         }
-        val vm = PronunciationViewModel(DeviceSettings(broken))
+        val vm = main.track(PronunciationViewModel(DeviceSettings(broken)))
         assertEquals(Accent.US, vm.accent.first { it != null })
         assertFalse(vm.writes.failed.value)
         vm.setAccent(Accent.UK)
@@ -75,9 +68,9 @@ class SettingsTest {
         assertFalse(vm.writes.failed.value)
     }
 
-    @Test fun removeAllWarningVariants() = runBlocking {
+    @Test fun removeAllWarningVariants() = runTimed {
         val s = TestStore()
-        val vm = DataViewModel(s.store, dataActions(s))
+        val vm = main.track(DataViewModel(s.store, dataActions(s)))
         suspend fun warning(): RemoveAllWarning {
             vm.onRemoveAllClicked()
             return vm.removeAll.first { it != null }!!.also { vm.onRemoveAllDismissed() }

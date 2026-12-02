@@ -14,19 +14,12 @@ import com.toriwords.store.entry
 import com.toriwords.store.entryId
 import com.toriwords.store.setStatus
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -39,11 +32,7 @@ import java.io.File
 class CaptureViewModelTest {
     private val s = TestStore()
 
-    private val main = UnconfinedTestDispatcher()
-
-    @Before fun setUp() = Dispatchers.setMain(main)
-
-    @After fun tearDown() = Dispatchers.resetMain()
+    @get:Rule val main = MainRule()
 
     @get:Rule val tmp = TemporaryFolder()
     private val sticky by lazy { CaptureSticky(PreferenceDataStoreFactory.create { File(tmp.root, "capture_sticky.preferences_pb") }) }
@@ -60,7 +49,7 @@ class CaptureViewModelTest {
         handle: SavedStateHandle = SavedStateHandle(),
         dictionary: BundledDictionary? = null,
         mt: MachineTranslator? = null,
-    ) = CaptureViewModel(s.store, r, handle, CompletableDeferred(dictionary), mt, sticky, fillPending = { fills++ }, now = { s.ms })
+    ) = main.track(CaptureViewModel(s.store, r, handle, CompletableDeferred(dictionary), mt, sticky, fillPending = { fills++ }, now = { s.ms }))
 
     private suspend fun loaded(vm: CaptureViewModel) = vm.ui.first { it.entryText != null && !it.loading }
 
@@ -80,7 +69,7 @@ class CaptureViewModelTest {
         ).single()
     }
 
-    @Test fun selectedSentenceSavesChosenChipsWithSentenceAndApp() = runBlocking {
+    @Test fun selectedSentenceSavesChosenChipsWithSentenceAndApp() = runTimed {
         val vm = vm(CaptureRequest("text_selection", "I was running late.\nThen the bus broke down and we had to walk.", app = "Chrome"))
         val ui = vm.ui.value
         assertEquals(listOf("I", "was", "running", "late", "Then", "the", "bus", "broke", "down", "and", "we", "had", "to", "walk"), ui.chips)
@@ -117,7 +106,7 @@ class CaptureViewModelTest {
         assertNull(vm.ui.value.chosen)
     }
 
-    @Test fun shortSelectionIsTheTermWithTranslationAndTypedSentence() = runBlocking {
+    @Test fun shortSelectionIsTheTermWithTranslationAndTypedSentence() = runTimed {
         val vm = vm(CaptureRequest("text_selection", " <i>serendipity</i> "))
         assertNull(vm.ui.value.chips)
         assertEquals("serendipity", vm.ui.value.term)
@@ -132,7 +121,7 @@ class CaptureViewModelTest {
         assertNull(r.str("kind")) // no app, no title: no Source
     }
 
-    @Test fun linkOnlyShareKeepsWebSourceAndSourceOnlyContext() = runBlocking {
+    @Test fun linkOnlyShareKeepsWebSourceAndSourceOnlyContext() = runTimed {
         val vm = vm(CaptureRequest("shared", "", url = "https://ex.com/a", title = null, app = "Chrome"))
         val ui = vm.ui.value
         assertTrue(ui.linkOnly)
@@ -169,7 +158,7 @@ class CaptureViewModelTest {
         assertEquals("два", again.translation)
     }
 
-    @Test fun dictionaryVariantIsPreselectedAndSavedWithProvenance() = runBlocking {
+    @Test fun dictionaryVariantIsPreselectedAndSavedWithProvenance() = runTimed {
         val vm = vm(CaptureRequest("text_selection", "look"), dictionary = sampleDictionary)
         val ui = loaded(vm)
         assertTrue(ui.choices.size > 1)
@@ -183,7 +172,7 @@ class CaptureViewModelTest {
         assertEquals(0, fills)
     }
 
-    @Test fun machineVariantIsTheMainSuggestionOnAMiss() = runBlocking {
+    @Test fun machineVariantIsTheMainSuggestionOnAMiss() = runTimed {
         val vm = vm(CaptureRequest("text_selection", "flibbertigibbet"), dictionary = sampleDictionary, mt = Mt())
         val ui = loaded(vm)
         assertEquals(listOf("перевод"), ui.choices.map { it.sense.translation })
@@ -192,7 +181,7 @@ class CaptureViewModelTest {
         assertEquals(listOf(SenseSource.MT_MLKIT), entry("flibbertigibbet").senses.map { it.translationSource })
     }
 
-    @Test fun machineVariantOnAHitOnlyWhenItDiffers() = runBlocking {
+    @Test fun machineVariantOnAHitOnlyWhenItDiffers() = runTimed {
         val first = loaded(vm(CaptureRequest("text_selection", "look"), dictionary = sampleDictionary)).choices
         val extra = loaded(vm(CaptureRequest("text_selection", "look"), dictionary = sampleDictionary, mt = Mt(answer = { "новое" }))).choices
         assertEquals(first.map { it.sense } + NewSense("новое", source = SenseSource.MT_MLKIT), extra.map { it.sense })
@@ -201,7 +190,7 @@ class CaptureViewModelTest {
         assertEquals(first, loaded(vm(CaptureRequest("text_selection", "look"), dictionary = sampleDictionary, mt = Mt(answer = { same }))).choices)
     }
 
-    @Test fun noMachineTranslationWhenTheModelIsMissingOrFails() = runBlocking {
+    @Test fun noMachineTranslationWhenTheModelIsMissingOrFails() = runTimed {
         s.store.capture(CaptureInput("look", T0))
         for (mt in listOf(Mt(ready = false), Mt(fail = true))) {
             val vm = vm(CaptureRequest("text_selection", "I look at the sea every morning."), dictionary = sampleDictionary, mt = mt)
@@ -214,16 +203,16 @@ class CaptureViewModelTest {
         }
     }
 
-    @Test fun sentenceHelpForChipsAndTypedSentence() = runBlocking {
+    @Test fun sentenceHelpForChipsAndTypedSentence() = runTimed {
         val chips = vm(CaptureRequest("text_selection", "I look at the sea every morning."), mt = Mt(answer = { "помощь: $it" }))
         assertEquals("помощь: I look at the sea every morning.", chips.ui.first { it.help != null }.help)
         val field = vm(CaptureRequest("text_selection", "look"), mt = Mt(answer = { "помощь: $it" }))
         field.onSentence("Look at me.")
-        main.scheduler.advanceUntilIdle() // the 600 ms debounce
+        main.dispatcher.scheduler.advanceUntilIdle() // the 600 ms debounce
         assertEquals("помощь: Look at me.", field.ui.first { it.help != null }.help)
     }
 
-    @Test fun saveAsBaseFormKeepsTheSentenceHighlight() = runBlocking {
+    @Test fun saveAsBaseFormKeepsTheSentenceHighlight() = runTimed {
         val vm = vm(CaptureRequest("text_selection", "She ran to the station yesterday."), dictionary = sampleDictionary)
         vm.tapChip(1)
         val ui = loaded(vm)
@@ -241,7 +230,7 @@ class CaptureViewModelTest {
         assertEquals("ran", typed.ui.first { it.entryText == "ran" && !it.loading }.entryText)
     }
 
-    @Test fun existingWordShowsTheBannerAndSaveAddsTheSentence() = runBlocking {
+    @Test fun existingWordShowsTheBannerAndSaveAddsTheSentence() = runTimed {
         val look = s.store.capture(CaptureInput("look", T0, senses = listOf(NewSense("смотреть"))))
         val vm = vm(CaptureRequest("text_selection", "Look"), dictionary = sampleDictionary)
         val ui = loaded(vm)
@@ -262,7 +251,7 @@ class CaptureViewModelTest {
         assertEquals(EntryStatus.ACTIVE, entry("look").status)
     }
 
-    @Test fun stickyTitleAndTagsAreOfferedFor30Minutes() = runBlocking {
+    @Test fun stickyTitleAndTagsAreOfferedFor30Minutes() = runTimed {
         val first = vm(CaptureRequest("text_selection", "serendipity", app = "Netflix"))
         first.onSourceTitle("The Bear S2E3")
         first.onTags(listOf("tv"))
@@ -284,7 +273,7 @@ class CaptureViewModelTest {
         assertTrue(expired.tags.isEmpty())
     }
 
-    @Test fun tagSuggestionsIncludeLiveTags() = runBlocking {
+    @Test fun tagSuggestionsIncludeLiveTags() = runTimed {
         s.store.capture(CaptureInput("walk", T0, tags = listOf("Work")))
         val vm = vm(CaptureRequest("text_selection", "hello"))
         assertEquals(listOf("Work"), vm.ui.first { it.tagSuggestions.isNotEmpty() }.tagSuggestions)
@@ -297,7 +286,7 @@ class CaptureViewModelTest {
         assertNull(vm(CaptureRequest("text_selection", "hello", app = "Chrome")).ui.value.sourceLabel)
     }
 
-    @Test fun saveAsAndResumeSurviveRecreation() = runBlocking {
+    @Test fun saveAsAndResumeSurviveRecreation() = runTimed {
         val handle = SavedStateHandle()
         val typed = vm(CaptureRequest("text_selection", "ran"), handle, sampleDictionary)
         assertEquals("run", loaded(typed).entryText)

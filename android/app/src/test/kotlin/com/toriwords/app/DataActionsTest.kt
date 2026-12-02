@@ -17,7 +17,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -54,7 +53,7 @@ class DataActionsTest {
 
     private suspend fun DataActions.awaitResult(): RestoreResult = withTimeout(10_000) { restoreResult.first { it != null }!! }
 
-    @Test fun exportThenRestoreMapsResults() = runBlocking {
+    @Test fun exportThenRestoreMapsResults() = runTimed {
         val a = TestStore()
         a.store.capture(CaptureInput("run", T0))
         val export = actions(a)
@@ -85,7 +84,7 @@ class DataActionsTest {
         assertEquals(false, restore.restoring.value)
     }
 
-    @Test fun cancelledExportLeavesNoFile() = runBlocking {
+    @Test fun cancelledExportLeavesNoFile() = runTimed {
         val s = TestStore()
         s.store.capture(CaptureInput("run", T0))
         val gate = CompletableDeferred<String>()
@@ -98,7 +97,7 @@ class DataActionsTest {
         assertTrue(dir.listFiles().isNullOrEmpty())
     }
 
-    @Test fun exportAgainRightAfterCancelKeepsTheNewFileAndNeverShowsTheCancelledOne() = runBlocking {
+    @Test fun exportAgainRightAfterCancelKeepsTheNewFileAndNeverShowsTheCancelledOne() = runTimed {
         val s = TestStore()
         s.store.capture(CaptureInput("run", T0))
         var calls = 0
@@ -124,7 +123,7 @@ class DataActionsTest {
         assertTrue(dir.listFiles().isNullOrEmpty())
     }
 
-    @Test fun restorePreSyncsOnlyWhileSyncIsActive() = runBlocking {
+    @Test fun restorePreSyncsOnlyWhileSyncIsActive() = runTimed {
         val s = TestStore()
         val sync = FakeSync()
         val actions = actions(s, sync)

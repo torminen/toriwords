@@ -1,6 +1,5 @@
 package com.toriwords.app
 
-import androidx.lifecycle.viewModelScope
 import com.toriwords.core.ToriId
 import com.toriwords.dictionary.BundledDictionary
 import com.toriwords.store.CaptureInput
@@ -15,23 +14,16 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.job
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -39,27 +31,17 @@ import org.robolectric.RobolectricTestRunner
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class EntryViewModelTest {
+    @get:Rule val main = MainRule()
+
     private val s = TestStore()
     private val deletion = PendingDeletion(s.store, CoroutineScope(Dispatchers.Default))
 
-    private val vms = mutableListOf<EntryViewModel>()
-
-    @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
-
-    /** VM work (store reads, dictionary lookups) resumes on Main: finish it before Main is swapped back. */
-    @After fun tearDown() {
-        runBlocking { vms.forEach { it.viewModelScope.coroutineContext.job.cancelAndJoin() } }
-        Dispatchers.resetMain()
-    }
-
-    private fun EntryViewModel.tracked() = also { vms += it }
-
-    private fun word(text: String, translation: String? = null): ToriId = runBlocking {
+    private fun word(text: String, translation: String? = null): ToriId = runTimed {
         s.store.capture(CaptureInput(text, T0, senses = listOfNotNull(translation?.let { NewSense(it, null) })))
     }
 
     /** No dictionary unless a test needs it: its lookups run on IO and could outlive the test. */
-    private suspend fun open(id: ToriId, editOnly: Boolean = false, dictionary: BundledDictionary? = null): EntryViewModel = EntryViewModel(s.store, deletion, id, CompletableDeferred(dictionary), editOnly, now = { s.ms }).tracked().also { vm -> vm.ui.first { it.detail != null } }
+    private suspend fun open(id: ToriId, editOnly: Boolean = false, dictionary: BundledDictionary? = null): EntryViewModel = main.track(EntryViewModel(s.store, deletion, id, CompletableDeferred(dictionary), editOnly, now = { s.ms })).also { vm -> vm.ui.first { it.detail != null } }
 
     private suspend fun EntryViewModel.edit(f: (EntryDraft) -> EntryDraft) {
         edit()
@@ -67,7 +49,7 @@ class EntryViewModelTest {
         save()
     }
 
-    @Test fun editSavesTextMeaningsSentenceAndTags() = runBlocking {
+    @Test fun editSavesTextMeaningsSentenceAndTags() = runTimed {
         val run = word("run", "бежать")
         val vm = open(run)
         vm.edit { d ->
@@ -87,7 +69,7 @@ class EntryViewModelTest {
         assertTrue(!vm.ui.value.closed)
     }
 
-    @Test fun duplicateTextAsksToMerge() = runBlocking {
+    @Test fun duplicateTextAsksToMerge() = runTimed {
         val run = word("run", "бежать")
         word("walk", "ходить")
         val vm = open(run)
@@ -102,14 +84,16 @@ class EntryViewModelTest {
         assertNull(vm.ui.value.mergeTarget)
     }
 
-    @Test fun tryAgainRunsOnceAndFollowsRetrying() = runBlocking {
+    @Test fun tryAgainRunsOnceAndFollowsRetrying() = runTimed {
         val walk = word("walk")
         val retrying = MutableStateFlow(emptySet<ToriId>())
         val calls = mutableListOf<ToriId>()
-        val vm = EntryViewModel(s.store, deletion, walk, CompletableDeferred(null), retrying = retrying, tryAgain = {
-            calls += it
-            retrying.value = setOf(it)
-        }, now = { s.ms }).tracked()
+        val vm = main.track(
+            EntryViewModel(s.store, deletion, walk, CompletableDeferred(null), retrying = retrying, tryAgain = {
+                calls += it
+                retrying.value = setOf(it)
+            }, now = { s.ms }),
+        )
         vm.ui.first { it.detail != null }
         vm.tryAgain()
         vm.ui.first { it.retrying }
@@ -120,7 +104,7 @@ class EntryViewModelTest {
         Unit
     }
 
-    @Test fun statusChanges() = runBlocking {
+    @Test fun statusChanges() = runTimed {
         val run = word("run", "бежать")
         val vm = open(run)
         vm.setStatus(EntryStatus.KNOWN)
@@ -132,7 +116,7 @@ class EntryViewModelTest {
         Unit
     }
 
-    @Test fun deleteHidesClosesAndUndoKeeps() = runBlocking {
+    @Test fun deleteHidesClosesAndUndoKeeps() = runTimed {
         val run = word("run")
         val vm = open(run)
         vm.delete()
@@ -151,7 +135,7 @@ class EntryViewModelTest {
         assertTrue(!vm.ui.value.deletedElsewhere)
     }
 
-    @Test fun editOnlyOpensInEditAndClosesOnCancel() = runBlocking {
+    @Test fun editOnlyOpensInEditAndClosesOnCancel() = runTimed {
         val vm = open(word("run"), editOnly = true)
         assertNotNull(vm.ui.value.draft)
         vm.change(vm.ui.value.draft!!.copy(note = "x"))
@@ -161,7 +145,7 @@ class EntryViewModelTest {
         assertTrue(vm.ui.value.closed)
     }
 
-    @Test fun suggestedMeaningsAreOfferedUntilTheWordHasThem() = runBlocking {
+    @Test fun suggestedMeaningsAreOfferedUntilTheWordHasThem() = runTimed {
         val look = word("look")
         val vm = open(look, dictionary = sampleDictionary)
         val offered = vm.ui.first { it.suggestions.isNotEmpty() }.offered
@@ -183,13 +167,13 @@ class EntryViewModelTest {
         assertEquals(offered.drop(1), vm.ui.value.unused)
     }
 
-    @Test fun addMeaningAddsABlankRowWithoutSuggestions() = runBlocking {
+    @Test fun addMeaningAddsABlankRowWithoutSuggestions() = runTimed {
         val vm = open(word("walk"), dictionary = sampleDictionary)
         vm.edit(addMeaning = true)
         assertEquals(listOf(EntryDraft.Meaning()), vm.ui.value.draft!!.meanings)
     }
 
-    @Test fun relatedWordsAddAndHide() = runBlocking {
+    @Test fun relatedWordsAddAndHide() = runTimed {
         val vm = open(word("look"), dictionary = sampleDictionary)
         val related = vm.related
         val items = related.state.first { it.items.isNotEmpty() }.items

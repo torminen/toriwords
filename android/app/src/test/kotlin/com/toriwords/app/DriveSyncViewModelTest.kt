@@ -9,40 +9,33 @@ import com.toriwords.sync.SyncController
 import com.toriwords.sync.SyncPhase
 import com.toriwords.sync.SyncStatus
 import com.toriwords.sync.SyncTrigger
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DriveSyncViewModelTest {
-    private val dispatcher = UnconfinedTestDispatcher()
-    private val actions = TestScope(dispatcher)
+    @get:Rule val main = MainRule()
+    private val actions = TestScope(main.dispatcher)
     private val controller = FakeController()
     private val revoked = mutableListOf<String?>()
 
-    @Before fun setUp() = Dispatchers.setMain(dispatcher)
-
-    @After fun tearDown() = Dispatchers.resetMain()
-
-    private fun vm(driveAvailable: Boolean = true) = DriveSyncViewModel(
-        controller,
-        FakeApi,
-        driveAvailable,
-        actions,
-        revokeAccess = { revoked += it },
-        accountEmail = { "ann@example.com" },
+    private fun vm(driveAvailable: Boolean = true) = main.track(
+        DriveSyncViewModel(
+            controller,
+            FakeApi,
+            driveAvailable,
+            actions,
+            revokeAccess = { revoked += it },
+            accountEmail = { "ann@example.com" },
+        ),
     )
 
     private fun DriveSyncViewModel.ui() = state.value

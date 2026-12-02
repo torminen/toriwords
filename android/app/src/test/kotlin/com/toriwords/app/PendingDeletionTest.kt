@@ -17,7 +17,6 @@ import com.toriwords.store.capture
 import com.toriwords.store.words
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -31,15 +30,15 @@ class PendingDeletionTest {
     private val s = TestStore()
     private val deletion = PendingDeletion(s.store, CoroutineScope(Dispatchers.Default))
 
-    private fun capture(store: ToriStore, text: String): ToriId = runBlocking { store.capture(CaptureInput(text, T0)) }
+    private fun capture(store: ToriStore, text: String): ToriId = runTimed { store.capture(CaptureInput(text, T0)) }
 
-    private fun awaitWords(store: ToriStore, texts: Set<String>) = runBlocking {
+    private fun awaitWords(store: ToriStore, texts: Set<String>) = runTimed {
         withTimeoutOrNull(5_000) {
             while (store.read { r -> r.words(WordsQuery()).map { it.text }.toSet() } != texts) kotlinx.coroutines.delay(10)
         } ?: throw AssertionError("words never became $texts")
     }
 
-    private fun awaitHidden(ids: Set<ToriId>, d: PendingDeletion = deletion) = runBlocking {
+    private fun awaitHidden(ids: Set<ToriId>, d: PendingDeletion = deletion) = runTimed {
         withTimeoutOrNull(5_000) { while (d.hidden.value != ids) kotlinx.coroutines.delay(10) }
             ?: throw AssertionError("hidden never became $ids")
     }
@@ -101,7 +100,7 @@ class PendingDeletionTest {
 
     @Test fun leavingTheForegroundAppliesButRotationDoesNot() {
         val app = ApplicationProvider.getApplicationContext<ToriApp>()
-        runBlocking { app.ready.await() }
+        runTimed { app.ready.await() }
         val run = capture(app.store, "run")
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             app.deletion.schedule(listOf(run), "run")
@@ -114,7 +113,7 @@ class PendingDeletionTest {
     }
 
     /** Validation 127/2: the row must not reappear between commit and the delete being written. */
-    @Test fun committedWordStaysHiddenUntilDeleted() = runBlocking {
+    @Test fun committedWordStaysHiddenUntilDeleted() = runTimed {
         val run = capture(s.store, "run")
         deletion.schedule(listOf(run), "run")
         deletion.commit()

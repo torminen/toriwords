@@ -116,7 +116,7 @@ func textOrderThroughAutocompleteRange(_ c: FixtureCase) throws {
     #expect(BundledDictionary.isRussianInput("ёж") && !BundledDictionary.isRussianInput("ёж é"))
 }
 
-@Test func relatedOrderedByKindThenFrequency() throws {
+@Test func relatedInRankOrder() throws {
     let look = try #require(try sample.headwords(key: "look").first { $0.partOfSpeech == "intj" })
     #expect(try sample.related(to: [look.id]).map(\.headword.text) == ["so", "see", "well"])
     let verb = try #require(try sample.headwords(key: "look").first { $0.partOfSpeech == "verb" })

@@ -14,7 +14,10 @@ ORIGIN_ORDER = {"enwikt": 0, "ruwikt": 1}
 # needs them, so they outlive rare headwords.
 PRUNE_STEPS = ["none", "examples", "rare-untranslated", "untranslated-50k", "untranslated-20k", "untranslated-10k",
                "related"]
-RELATED_LIMIT = 8  # the app shows the first 8 related headwords; rows past that are never read
+# Related words of a key (all its headwords), best first: synonyms and related terms by the source sense's ordinal
+# (headword-level last), then derived terms and phrases; then kind, the target's freq_rank NULL last, target id.
+# A related word (target key) appears once, at its best place.
+RELATED_LIMIT = 5  # the app shows them all
 UNTRANSLATED_MAX_RANK = {"rare-untranslated": 100_000, "untranslated-50k": 50_000, "untranslated-20k": 20_000,
                          "untranslated-10k": 10_000}
 
@@ -169,20 +172,28 @@ def lay_out(lex: Lexicon, prune: str = "none", keep_keys: set[str] | None = None
     rows.form = [(fk, i, tags or None) for (fk, i), tags in sorted(forms.items())]
 
     if prune != "related":
-        kinds = {v: k for k, v in RELATED_ORDER.items()}
-        for h in hws:
-            best: dict[int, tuple[int, Headword]] = {}
-            for word, kind in h.related:
-                # Targets need a Russian translation: the app's Add saves the suggestion with it.
-                targets = [t for t in by_key.get(match_key(word), ()) if t.key != h.key and t.translations]
-                if not targets:
-                    continue
-                t = min(targets, key=lambda t: (_null_last(t.freq_rank), hid[id(t)]))
-                j = hid[id(t)]
-                best[j] = (min(best.get(j, (9,))[0], RELATED_ORDER[kind]), t)
-            # Keep the first RELATED_LIMIT in the app's order: kind, freq_rank NULL last, target id.
-            top = sorted(best.items(), key=lambda jk: (jk[1][0], _null_last(jk[1][1].freq_rank), jk[0]))[:RELATED_LIMIT]
-            rows.related += [(hid[id(h)], j, kinds[k]) for j, (k, _) in sorted(top)]
+        for key, group in by_key.items():
+            best: dict[str, tuple[tuple, int, int, str]] = {}  # target key -> (order, source id, target id, kind)
+            for h in group:
+                if h.pos == "name":
+                    continue  # proper names: no related words, and none suggested
+                ordinal = {id(s): i for i, s in enumerate(h.senses)}
+                for word, kind, sense in h.related:
+                    # Targets need a Russian translation: the app's Add saves the suggestion with it.
+                    targets = [t for t in by_key.get(match_key(word), ()) if t.key != key and t.translations
+                               and t.pos != "name" and (h.text[:1].isupper() or not t.text[:1].isupper())]
+                    if not targets:
+                        continue
+                    t = next((t for t in targets if t.pos == h.pos),
+                             min(targets, key=lambda t: (_null_last(t.freq_rank), hid[id(t)])))
+                    j = hid[id(t)]
+                    tier = RELATED_ORDER[kind] >= RELATED_ORDER["derived"]  # derived terms and phrases: by frequency only
+                    in_sense = (False, 0) if tier else (sense is None, ordinal.get(id(sense), 0))
+                    order = (tier, in_sense, RELATED_ORDER[kind], _null_last(t.freq_rank), j)
+                    if t.key not in best or order < best[t.key][0]:
+                        best[t.key] = (order, hid[id(h)], j, kind)
+            top = sorted(best.values())[:RELATED_LIMIT]
+            rows.related += sorted((i, j, kind, rank) for rank, (_, i, j, kind) in enumerate(top, 1))
     return rows
 
 

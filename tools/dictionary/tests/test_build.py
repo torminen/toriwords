@@ -65,20 +65,35 @@ def _tr(text):
     return build.Translation(text, None, "enwikt")
 
 
-def test_related_capped_to_app_order_and_needs_translated_targets():
-    words = {f"w{i}": i * 10 for i in range(1, 12)}  # w1 most frequent
-    src = build.Headword("base", "base", "noun", None, translations=[_tr("база")], freq_rank=5)
-    src.related = [(w, "derived") for w in words] + [("rare", "synonym"), ("bare", "synonym"), ("w11", "synonym")]
-    targets = [build.Headword(w, w, "noun", None, translations=[_tr("x")], freq_rank=r) for w, r in words.items()]
-    targets += [build.Headword("rare", "rare", "noun", None, translations=[_tr("редкий")]),  # freq_rank NULL
-                build.Headword("bare", "bare", "noun", None, freq_rank=1)]  # no RU translation: never offered
-    rows = build.lay_out(build.Lexicon([src, *targets], []))
-    ids = {r[1]: r[0] for r in rows.headword}
-    got = {r[1]: r[2] for r in rows.related if r[0] == ids["base"]}
-    # synonyms first (w11 by freq, then rare with NULL rank), then derived by freq_rank; 8 in total
-    assert got == {ids["w11"]: "synonym", ids["rare"]: "synonym", **{ids[f"w{i}"]: "derived" for i in range(1, 7)}}
-    assert [r[1] for r in rows.related if r[0] == ids["base"]] == sorted(got)  # insert order: (headword_id, target id)
-    assert build.RELATED_LIMIT == 8
+def _hw(text, pos, rank=None, translated=True):
+    return build.Headword(text, text.lower(), pos, None, translations=[_tr("x")] if translated else [], freq_rank=rank)
+
+
+def test_related_ranked_per_key_by_sense_kind_frequency():
+    s0, s1 = build.Sense("first", ""), build.Sense("second", "")
+    noun, verb = _hw("book", "noun", 5), _hw("book", "verb", 5)
+    noun.senses, verb.senses = [s0], [s1, build.Sense("other", "")]
+    verb_s0 = verb.senses[1]  # ordinal 1 of the verb
+    noun.related = [("w2", "derived", s0), ("w1", "synonym", s0), ("late", "synonym", None), ("Fairbanks", "derived", s0)]
+    verb.related = [("w1", "synonym", s1),  # also related to the noun: listed once, at its best place
+                    ("w1", "related", s1),  # a w1 headword of another POS: the same word, still once
+                    ("record", "synonym", s1), ("tome", "synonym", verb_s0), ("Dexter", "synonym", s1),
+                    ("bare", "synonym", s1), ("w3", "related", s1)]
+    targets = [_hw("w1", "noun", 10), _hw("w1", "verb", 10), _hw("w2", "noun", 20), _hw("w3", "noun", 30), _hw("late", "noun", 1),
+               _hw("tome", "noun"), _hw("record", "adj", 3), _hw("record", "verb", 3), _hw("Dexter", "name"),
+               _hw("bare", "noun", 1, translated=False),  # no RU translation: never offered
+               _hw("Fairbanks", "noun", 1)]  # capitalised: only for a capitalised word
+    rows = build.lay_out(build.Lexicon([noun, verb, *targets], []))
+    ids = {(r[1], r[3]): r[0] for r in rows.headword}
+    got = sorted((r for r in rows.related if r[0] in (ids["book", "noun"], ids["book", "verb"])), key=lambda r: r[3])
+    # synonyms and related terms by sense: ordinal 0 of either POS (kind, then freq_rank), ordinal 1, headword-level;
+    # derived terms after them (w2 is 6th, cut); the same POS as the source when the key has it ("record" verb, not adj);
+    # no proper names, no capitalised targets; capped to 5
+    assert [(r[1], r[2], r[3]) for r in got] == [
+        (ids["record", "verb"], "synonym", 1), (ids["w1", "noun"], "synonym", 2), (ids["w3", "noun"], "related", 3),
+        (ids["tome", "noun"], "synonym", 4), (ids["late", "noun"], "synonym", 5)]
+    assert got[1][0] == ids["book", "noun"]  # w1: the noun's row (same order, lower target id)
+    assert build.RELATED_LIMIT == 5
 
 
 def test_keep_keys_selects_a_subset(lexicon):

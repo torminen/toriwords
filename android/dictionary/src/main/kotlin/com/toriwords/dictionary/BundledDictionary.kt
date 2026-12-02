@@ -147,9 +147,8 @@ class BundledDictionary private constructor(private val conn: SQLiteConnection) 
     // Related words
 
     /**
-     * Up to `limit` words related to any of `headwordIds`: kind (`synonym`, `related`, `derived`, `phrase`), then
-     * `freq_rank` NULL last, then `related_headword_id`; a word related to several of them appears once, at its best
-     * place. Empty when the build pruned `related`.
+     * Up to `limit` words related to `headwordIds` (the headwords of one key) in the build's `rank` order; the build
+     * ranks per key and lists a word once. Empty when the build pruned `related`.
      */
     fun related(headwordIds: List<Long>, limit: Int = RELATED_LIMIT): List<RelatedWord> {
         if (headwordIds.isEmpty()) return emptyList()
@@ -157,11 +156,10 @@ class BundledDictionary private constructor(private val conn: SQLiteConnection) 
             """
             SELECT $SUMMARY, r.kind FROM related r JOIN headword h ON h.id = r.related_headword_id
             WHERE r.headword_id IN (${headwordIds.joinToString { "?" }})
-            ORDER BY CASE r.kind WHEN 'synonym' THEN 0 WHEN 'related' THEN 1 WHEN 'derived' THEN 2 ELSE 3 END,
-              h.freq_rank IS NULL, h.freq_rank, r.related_headword_id
+            ORDER BY r.rank LIMIT ?
             """,
-            headwordIds,
-        ).map { RelatedWord(completion(it), it.str("kind")!!) }.distinctBy { it.headword.id }.take(limit)
+            headwordIds + limit,
+        ).map { RelatedWord(completion(it), it.str("kind")!!) }
     }
 
     /**

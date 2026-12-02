@@ -99,10 +99,14 @@ key leading to a base headword, with ≥ 1 Russian translation. Target ≥ 90 % 
   archaic/obsolete/nonstandard forms dropped.
 - ruwikt variants longer than 100 characters are dropped (encyclopedic definitions, not translations); `;` splits
   only outside parentheses.
-- `related` rows: Wiktionary synonyms, related and derived terms (derived terms with a space become `phrase`) that
-  resolve to another headword with ≥ 1 Russian translation (the most frequent headword of that key); per headword only
-  the first 8 in the app's order (kind synonym → related → derived → phrase, then `freq_rank` NULL last, then id); the app
-  merges the word's headwords and shows 5. Table is `WITHOUT ROWID`, primary key `(headword_id, related_headword_id)`.
+- `related` rows: Wiktionary synonyms, related and derived terms (derived terms with a space become `phrase`), each with
+  the sense it is listed under (or none, headword-level); relations of senses tagged obsolete/archaic/rare/uncommon/
+  dated/slang/vulgar/derogatory/offensive/dialectal/euphemistic, or tagged so themselves, are dropped. A target is a
+  headword of the related key with ≥ 1 Russian translation, not a proper name (`name`), capitalised only for a
+  capitalised source: the one of the source's POS, else the most frequent. Proper names get no related words. Ranked per key (all its headwords together): sense ordinal (headword-level last),
+  kind (synonym → related → derived → phrase), target `freq_rank` NULL last, target id; a target once, at its best
+  place; the first 5 kept with `rank` 1–5, the row's `headword_id` is the source headword. The apps read them by
+  `rank`. Table is `WITHOUT ROWID`, primary key `(headword_id, related_headword_id)`.
 - Size budget 61 MiB raw / 25.5 MB gzip (raised from 60 MiB / 25 MB by the owner to fit related rows, ~2.5 MiB).
   Prune ladder: `examples` → `rare-untranslated` (drop headwords without an RU translation and `freq_rank` > 100,000
   or NULL) → the same rule with thresholds 50k → 20k → 10k → `related` (last resort). The first step that fits is used

@@ -24,7 +24,15 @@ def test_en_senses_filters_examples_translations_forms():
         ("бежать", 1), ("бегать", 1), ("Бегать", 1), ("течь", None)]
     assert run.forms == [("runs", "present singular third-person"), ("ran", "past"),
                          ("running", "participle present"), ("run", "infinitive")]
-    assert run.related == [("sprint", "synonym"), ("run out", "phrase"), ("runner", "derived")]
+    assert run.related == [("sprint", "synonym", None), ("run out", "phrase", None), ("runner", "derived", None)]
+
+
+def test_related_keep_their_sense_and_skip_marginal_ones():
+    rec = {"word": "book", "pos": "verb", "lang_code": "en", "senses": [
+        {"glosses": ["To reserve."], "synonyms": [{"word": "reserve"}, {"word": "bag", "tags": ["slang"]}]},
+        {"glosses": ["To travel very fast."], "tags": ["slang"], "synonyms": [{"word": "speed"}]}]}
+    book = next(parse_en([rec]))
+    assert [(w, k, book.senses.index(s)) for w, k, s in book.related] == [("reserve", "synonym", 0)]
 
 
 def test_rare_only_senses_are_kept():

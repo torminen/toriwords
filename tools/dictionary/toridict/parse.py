@@ -17,6 +17,9 @@ DROP_IF_OTHERS = {"obsolete", "archaic", "rare"}
 SKIP_FORM_TAGS = {"table-tags", "inflection-template", "class", "canonical", "romanization",
                   "archaic", "obsolete", "dated", "nonstandard", "misspelling"}
 SKIP_SENSE_TAGS = {"form-of", "alt-of", "no-gloss"}
+# Relations of a sense with one of these tags, or tagged so themselves, are not suggested as related words.
+MARGINAL_RELATION_TAGS = {"obsolete", "archaic", "rare", "uncommon", "dated", "slang", "vulgar", "derogatory",
+                          "offensive", "dialectal", "euphemistic"}
 MAX_EXAMPLES = 3
 MAX_EXAMPLE_LEN = 200
 MAX_RU_VARIANT_LEN = 100  # longer ruwikt "variants" are encyclopedic definitions, not translations
@@ -58,7 +61,7 @@ class Entry:
     senses: list[Sense] = field(default_factory=list)
     translations: list[Translation] = field(default_factory=list)
     forms: list[tuple[str, str]] = field(default_factory=list)      # (form text, tags)
-    related: list[tuple[str, str]] = field(default_factory=list)    # (word, kind)
+    related: list[tuple[str, str, Sense | None]] = field(default_factory=list)  # (word, kind, sense)
 
 
 @dataclass
@@ -89,12 +92,15 @@ def _tags(tags: Iterable[str]) -> str:
     return " ".join(t for t in tags if t not in SKIP_SENSE_TAGS)
 
 
-def _related(rec: dict, out: list[tuple[str, str]]) -> None:
+def _related(rec: dict, sense: Sense | None, out: list[tuple[str, str, Sense | None]]) -> None:
+    """Relations of a sense (or of the whole entry, `sense` None); none for a marginal sense."""
+    if MARGINAL_RELATION_TAGS & set(rec.get("tags") or ()):
+        return
     for src, kind in (("synonyms", "synonym"), ("related", "related"), ("derived", "derived")):
         for r in rec.get(src) or ():
             w = clean(r.get("word") or "")
-            if w and not w.startswith(("Thesaurus:", "Appendix:")):
-                out.append((w, "phrase" if kind == "derived" and " " in w else kind))
+            if w and not w.startswith(("Thesaurus:", "Appendix:")) and not MARGINAL_RELATION_TAGS & set(r.get("tags") or ()):
+                out.append((w, "phrase" if kind == "derived" and " " in w else kind, sense))
 
 
 def _ru_translation(t: dict) -> str | None:
@@ -145,13 +151,13 @@ def parse_en(records: Iterable[dict]) -> Iterator[Entry | FormOf]:
             for t in s.get("translations") or ():
                 if (ru := _ru_translation(t)):
                     entry.translations.append(Translation(ru, sense, "enwikt"))
-            _related(s, entry.related)
+            _related(s, sense, entry.related)
         if not entry.senses:
             continue
         for t in rec.get("translations") or ():
             if (ru := _ru_translation(t)):
                 entry.translations.append(Translation(ru, by_index.get(_dis_sense(t)), "enwikt"))
-        _related(rec, entry.related)
+        _related(rec, None, entry.related)
         for f in rec.get("forms") or ():
             tags = f.get("tags") or ()
             text = clean(f.get("form") or "")

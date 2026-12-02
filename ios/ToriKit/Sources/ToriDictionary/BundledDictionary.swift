@@ -203,23 +203,18 @@ public final class BundledDictionary: Sendable {
     /// Related words shown for one word.
     public static let relatedLimit = 5
 
-    /// Up to `limit` words related to any of `headwordIDs`: kind (`synonym`, `related`, `derived`, `phrase`), then
-    /// `freq_rank` NULL last, then `related_headword_id`; a word related to several of them appears once, at its best
-    /// place. Empty when the build pruned `related`.
+    /// Up to `limit` words related to `headwordIDs` (the headwords of one key) in the build's `rank` order; the build
+    /// ranks per key and lists a word once. Empty when the build pruned `related`.
     public func related(to headwordIDs: [Int64], limit: Int = relatedLimit) throws -> [RelatedWord] {
         guard !headwordIDs.isEmpty else { return [] }
-        let rows = try db.read { db in
+        return try db.read { db in
             try Row.fetchAll(db, sql: """
                 SELECT \(Self.summaryColumns), r.kind FROM related r JOIN headword h ON h.id = r.related_headword_id
-                WHERE r.headword_id IN (\(headwordIDs.map { _ in "?" }.joined(separator: ",")))
-                ORDER BY CASE r.kind WHEN 'synonym' THEN 0 WHEN 'related' THEN 1 WHEN 'derived' THEN 2 ELSE 3 END,
-                  h.freq_rank IS NULL, h.freq_rank, r.related_headword_id
-                """, arguments: StatementArguments(headwordIDs)).map {
+                WHERE r.headword_id IN \(Self.placeholders(headwordIDs.count)) ORDER BY r.rank LIMIT ?
+                """, arguments: StatementArguments(headwordIDs) + [limit]).map {
                 RelatedWord(headword: Completion($0), kind: RelatedWord.Kind(rawValue: $0["kind"]) ?? .related)
             }
         }
-        var seen = Set<Int64>()
-        return Array(rows.filter { seen.insert($0.headword.id).inserted }.prefix(limit))
     }
 }
 

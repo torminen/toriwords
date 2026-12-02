@@ -112,7 +112,7 @@ def render(db_path: Path, digest: str, sources: dict, cov_list: tuple[Path, list
         f"| gzip -6 size | {_gzip_size(db_path):,} bytes (budget 25.5 MB compressed in the app package) |",
         f"| SHA-256 | `{digest}` |",
         f"| Prune step applied | `{meta['prune']}` (ladder: none → examples → rare-untranslated → untranslated-50k → -20k → -10k → related) |",
-        f"| Related words (`related` table, ≤ 8 per headword) | {related_bytes:,} bytes ({related_bytes / 1048576:.1f} MiB) of the file |",
+        f"| Related words (`related` table, ≤ 5 per key) | {related_bytes:,} bytes ({related_bytes / 1048576:.1f} MiB) of the file |",
         f"| Build hash (`meta.build_hash`) | `{meta['build_hash']}` |",
         f"| Build time | {seconds:.0f} s on {platform.machine()} |",
         "",

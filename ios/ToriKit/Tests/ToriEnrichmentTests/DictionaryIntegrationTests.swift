@@ -53,9 +53,9 @@ let sampleDictionary = try! BundledDictionary(path: URL(fileURLWithPath: #filePa
 @Test func relatedByWordMergesAllPartsOfSpeech() {
     let search = DictionarySearch(sampleDictionary)
     // "anything": the first headword (adv) has none; noun and verb share "something" and "everything".
-    #expect(search.related(to: "anything").map(\.text) == ["something", "Thing", "nothing", "everything"])
-    // "about": "around" is a synonym of two of its parts of speech and appears once.
-    #expect(search.related(to: "about").map(\.text) == ["on", "around", "bring about"])
+    #expect(search.related(to: "anything").map(\.text) == ["something", "thing", "nothing", "everything"])
+    // "about": "around" is a synonym of two of its parts of speech and appears once, in the build's rank order.
+    #expect(search.related(to: "about").map(\.text) == ["around", "on"])
     // A form: the base form's headwords ("looked" → all of "look").
     #expect(search.related(to: "looked") == search.related(to: "look"))
 }

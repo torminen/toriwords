@@ -9,7 +9,6 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.Configuration
 import androidx.work.WorkManager
-import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
@@ -35,8 +34,8 @@ class CaptureActivityTest {
             compose.onNodeWithText("Tap the word to save").assertExists()
             compose.onNodeWithText("hang").performClick()
             compose.onNodeWithText("Save").performScrollTo().performClick()
-            compose.waitUntil(5_000) { runBlocking { app.store.read { it.sql.long("SELECT count(*) FROM entry") } } == 1L }
-            val row = runBlocking {
+            compose.waitUntil(5_000) { runTimed { app.store.read { it.sql.long("SELECT count(*) FROM entry") } } == 1L }
+            val row = runTimed {
                 app.store.read { it.sql.rows("SELECT e.text, c.sentence FROM entry e JOIN context c ON c.entry_id = e.id").single() }
             }
             assertEquals("hang", row.str("text"))

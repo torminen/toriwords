@@ -17,7 +17,6 @@ import com.toriwords.store.CaptureInput
 import com.toriwords.store.NewSense
 import com.toriwords.store.capture
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -41,6 +40,9 @@ class OpenReviewTest {
         (context as ToriApp).launchPlayed = true
     }
 
+    /** Screens render before their snapshot loads (off the main thread), so wait for the text instead of asserting it. */
+    private fun waitFor(text: String) = compose.waitUntil(10_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+
     private fun back(scenario: ActivityScenario<MainActivity>) {
         scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         compose.waitForIdle()
@@ -48,28 +50,27 @@ class OpenReviewTest {
 
     @Test fun reminderIntentOpensReviewOnceEvenAfterRecreation() {
         ActivityScenario.launch<MainActivity>(MainActivity.openReviewIntent(context)).use { scenario ->
-            compose.onNodeWithText(reviewText).assertExists()
+            waitFor(reviewText)
             scenario.recreate()
-            compose.onNodeWithText(reviewText).assertExists()
+            waitFor(reviewText)
             back(scenario)
-            compose.onNodeWithText(homeText).assertExists() // one Review on the stack, not two
+            waitFor(homeText) // one Review on the stack, not two
         }
     }
 
     @Test fun aSecondTapReusesTheOpenReview() {
         ActivityScenario.launch<MainActivity>(MainActivity.openReviewIntent(context)).use { scenario ->
-            compose.onNodeWithText(reviewText).assertExists()
+            waitFor(reviewText)
             scenario.onActivity { InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(it, MainActivity.openReviewIntent(context)) }
             compose.waitForIdle()
             back(scenario)
-            compose.onNodeWithText(homeText).assertExists()
+            waitFor(homeText)
         }
     }
 
     @Test fun plainLaunchStaysOnHome() {
         ActivityScenario.launch(MainActivity::class.java).use {
-            // Home renders before its snapshot loads (off the main thread), so wait for it.
-            compose.waitUntil(10_000) { compose.onAllNodesWithText(homeText).fetchSemanticsNodes().isNotEmpty() }
+            waitFor(homeText)
             compose.onNodeWithText(reviewText).assertDoesNotExist()
         }
     }
@@ -91,7 +92,7 @@ class OpenReviewTest {
             compose.waitForIdle()
             val app = context as ToriApp
             // Denied: the switch is on anyway, and the notice shows.
-            assertEquals(true, runBlocking { app.deviceSettings.reminder.first { it.enabled }.enabled })
+            assertEquals(true, runTimed { app.deviceSettings.reminder.first { it.enabled }.enabled })
             compose.onNodeWithText("Notifications are off for ToriWords").assertExists()
         }
     }
@@ -100,18 +101,18 @@ class OpenReviewTest {
     @Test
     fun offerSheetTurnsTheReminderOnAfterThePermissionAnswer() {
         val app = context as ToriApp
-        runBlocking {
+        runTimed {
             app.ready.await()
             app.store.capture(CaptureInput("run", System.currentTimeMillis(), senses = listOf(NewSense("бежать", null))))
         }
         ActivityScenario.launch<MainActivity>(MainActivity.openReviewIntent(context)).use { scenario ->
-            compose.waitUntil(10_000) { compose.onAllNodesWithText("Tap to show answer").fetchSemanticsNodes().isNotEmpty() }
+            waitFor("Tap to show answer")
             while (compose.onAllNodesWithText("Tap to show answer").fetchSemanticsNodes().isNotEmpty()) {
                 compose.onNodeWithText("Tap to show answer").performClick()
                 compose.onNodeWithText("Remembered").performClick()
                 compose.waitForIdle()
             }
-            compose.waitUntil(10_000) { compose.onAllNodesWithText("Turn on reminder").fetchSemanticsNodes().isNotEmpty() }
+            waitFor("Turn on reminder")
             compose.onNodeWithText("Turn on reminder").performClick()
             compose.waitForIdle()
             // The sheet is gone by now; the result must still reach the launcher.
@@ -121,7 +122,7 @@ class OpenReviewTest {
                 activity.onRequestPermissionsResult(request.requestCode, request.requestedPermissions, intArrayOf(PackageManager.PERMISSION_GRANTED))
             }
             compose.waitForIdle()
-            assertEquals(true, runBlocking { withTimeout(5_000) { app.deviceSettings.reminder.first { it.enabled }.enabled } })
+            assertEquals(true, runTimed { withTimeout(5_000) { app.deviceSettings.reminder.first { it.enabled }.enabled } })
         }
     }
 }

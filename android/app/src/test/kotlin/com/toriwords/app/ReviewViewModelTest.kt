@@ -14,17 +14,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -32,6 +27,8 @@ import org.robolectric.RobolectricTestRunner
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class ReviewViewModelTest {
+    @get:Rule val main = MainRule()
+
     private val s = TestStore()
     private val deletion = PendingDeletion(s.store, CoroutineScope(Dispatchers.Default))
 
@@ -39,28 +36,26 @@ class ReviewViewModelTest {
     @Volatile private var demoShown = false
     private var elapsed = 50_000L
 
-    @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
-
-    @After fun tearDown() = Dispatchers.resetMain()
-
-    private fun words(vararg texts: String): List<ToriId> = runBlocking {
+    private fun words(vararg texts: String): List<ToriId> = runTimed {
         texts.map { s.store.capture(CaptureInput(it, T0, senses = listOf(NewSense("перевод $it", null)))) }
     }
 
     /** The device's one-time reminder offer flag. */
     private var offerShown = false
 
-    private suspend fun open(practice: Boolean = false): ReviewViewModel = ReviewViewModel(
-        s.store,
-        deletion,
-        CoroutineScope(Dispatchers.Default),
-        practice,
-        now = { s.ms },
-        utcOffsetMin = { 0 },
-        elapsed = { elapsed },
-        claimReminderOffer = { !offerShown.also { offerShown = true } },
-        swipeDemoShown = { demoShown },
-        markSwipeDemoShown = { demoShown = true },
+    private suspend fun open(practice: Boolean = false): ReviewViewModel = main.track(
+        ReviewViewModel(
+            s.store,
+            deletion,
+            CoroutineScope(Dispatchers.Default),
+            practice,
+            now = { s.ms },
+            utcOffsetMin = { 0 },
+            elapsed = { elapsed },
+            claimReminderOffer = { !offerShown.also { offerShown = true } },
+            swipeDemoShown = { demoShown },
+            markSwipeDemoShown = { demoShown = true },
+        ),
     )
         .also { vm -> vm.ui.first { it.screen !is ReviewViewModel.Screen.Loading } }
 
@@ -80,7 +75,7 @@ class ReviewViewModelTest {
 
     private suspend fun logs(): Long = s.store.read { it.sql.long("SELECT count(*) FROM review_log WHERE rating IS NOT NULL")!! }
 
-    @Test fun answerMsIsMeasuredOnTheMonotonicClock() = runBlocking {
+    @Test fun answerMsIsMeasuredOnTheMonotonicClock() = runTimed {
         words("run", "walk")
         val vm = open()
         elapsed += 4_200
@@ -91,7 +86,7 @@ class ReviewViewModelTest {
         assertEquals(4_200L, s.store.read { it.sql.long("SELECT answer_ms FROM review_log WHERE rating IS NOT NULL") })
     }
 
-    @Test fun swipeDemoIsOfferedUntilStarted() = runBlocking {
+    @Test fun swipeDemoIsOfferedUntilStarted() = runTimed {
         words("run")
         val vm = open()
         assertTrue(vm.ui.value.swipeDemo)
@@ -101,7 +96,7 @@ class ReviewViewModelTest {
         assertFalse(open().ui.value.swipeDemo)
     }
 
-    @Test fun gradeHoldsTheAnswerUntilTheNextOne() = runBlocking {
+    @Test fun gradeHoldsTheAnswerUntilTheNextOne() = runTimed {
         words("run", "walk", "swim")
         val vm = open()
         assertEquals(1, vm.ui.value.position)
@@ -116,7 +111,7 @@ class ReviewViewModelTest {
         awaitLogs(1)
     }
 
-    @Test fun forgotComesBackThreeCardsLater() = runBlocking {
+    @Test fun forgotComesBackThreeCardsLater() = runTimed {
         words("a", "b", "c", "d", "e")
         val vm = open()
         val forgot = vm.card
@@ -130,7 +125,7 @@ class ReviewViewModelTest {
         assertEquals(forgot, vm.card)
     }
 
-    @Test fun undoBringsTheCardBackAndNothingIsStored() = runBlocking {
+    @Test fun undoBringsTheCardBackAndNothingIsStored() = runTimed {
         words("run", "walk")
         val vm = open()
         val first = vm.card
@@ -144,7 +139,7 @@ class ReviewViewModelTest {
         assertEquals(0L, logs())
     }
 
-    @Test fun stopCommitsThePendingAnswer() = runBlocking {
+    @Test fun stopCommitsThePendingAnswer() = runTimed {
         words("run", "walk")
         val vm = open()
         vm.answer(Rating.REMEMBERED)
@@ -153,7 +148,7 @@ class ReviewViewModelTest {
         awaitLogs(1)
     }
 
-    @Test fun closeCommitsThePendingAnswer() = runBlocking {
+    @Test fun closeCommitsThePendingAnswer() = runTimed {
         words("run", "walk")
         val vm = open()
         vm.answer(Rating.FORGOT)
@@ -161,7 +156,7 @@ class ReviewViewModelTest {
         awaitLogs(1)
     }
 
-    @Test fun reachingAllDoneCommitsAndSummarises() = runBlocking {
+    @Test fun reachingAllDoneCommitsAndSummarises() = runTimed {
         words("run")
         val vm = open()
         var ui = vm.ui.value
@@ -174,7 +169,7 @@ class ReviewViewModelTest {
         assertFalse(ui.canUndo)
     }
 
-    @Test fun learnMoreCommitsFirstAndAddsNewWords() = runBlocking {
+    @Test fun learnMoreCommitsFirstAndAddsNewWords() = runTimed {
         s.store.setNewWordsPerDay(1)
         words("run", "walk")
         val vm = open()
@@ -191,7 +186,7 @@ class ReviewViewModelTest {
         assertFalse(vm.ui.value.canUndo)
     }
 
-    @Test fun entryDeletedMidSessionLeavesTheList() = runBlocking {
+    @Test fun entryDeletedMidSessionLeavesTheList() = runTimed {
         val (run, walk, swim) = words("run", "walk", "swim")
         val vm = open()
         // ⋮ Delete: hidden at once, its cards leave.
@@ -212,7 +207,7 @@ class ReviewViewModelTest {
     }
 
     /** scheduler.md §Practice: today's cards once each, nothing committed; ⋮ still changes the word. */
-    @Test fun practiceCommitsNothing(): Unit = runBlocking {
+    @Test fun practiceCommitsNothing(): Unit = runTimed {
         val ids = words("a", "b", "c")
         val review = open()
         repeat(3) { review.answer(Rating.REMEMBERED) }
@@ -242,7 +237,7 @@ class ReviewViewModelTest {
         assertTrue(paused in ids)
     }
 
-    @Test fun reminderOfferAfterTheFirstFinishedSessionOnly() = runBlocking {
+    @Test fun reminderOfferAfterTheFirstFinishedSessionOnly() = runTimed {
         words("run", "walk")
         s.store.setNewWordsPerDay(1)
         val first = open()
@@ -260,7 +255,7 @@ class ReviewViewModelTest {
         assertFalse(first.ui.value.reminderOffer)
     }
 
-    @Test fun noReminderOfferInPracticeOrWithoutAnswers() = runBlocking {
+    @Test fun noReminderOfferInPracticeOrWithoutAnswers() = runTimed {
         val empty = open()
         delay(100)
         assertFalse(empty.ui.value.reminderOffer)
@@ -276,7 +271,7 @@ class ReviewViewModelTest {
         assertFalse(practice.ui.value.reminderOffer)
     }
 
-    @Test fun restartIfFinishedReopensTodaysQueue() = runBlocking {
+    @Test fun restartIfFinishedReopensTodaysQueue() = runTimed {
         words("run")
         val vm = open()
         var ui = vm.ui.value

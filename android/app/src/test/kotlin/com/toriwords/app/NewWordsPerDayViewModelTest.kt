@@ -1,16 +1,10 @@
 package com.toriwords.app
 
 import com.toriwords.store.setNewWordsPerDay
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -18,17 +12,14 @@ import org.robolectric.RobolectricTestRunner
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class NewWordsPerDayViewModelTest {
+    @get:Rule val main = MainRule()
+
     private val store = TestStore().store
-
-    // viewModelScope runs on Main; Robolectric's paused main looper would never run it under runBlocking.
-    @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
-
-    @After fun tearDown() = Dispatchers.resetMain()
 
     private suspend fun NewWordsPerDayViewModel.awaitValue(n: Int) = value.first { it == n }
 
-    @Test fun readsSetsClampsAndFollowsOtherWrites() = runBlocking {
-        val vm = NewWordsPerDayViewModel(store)
+    @Test fun readsSetsClampsAndFollowsOtherWrites() = runTimed {
+        val vm = main.track(NewWordsPerDayViewModel(store))
         vm.awaitValue(10) // the default
 
         vm.set(11)

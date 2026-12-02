@@ -15,7 +15,6 @@ import com.toriwords.store.CaptureInput
 import com.toriwords.store.NewSense
 import com.toriwords.store.capture
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -50,13 +49,13 @@ class ReviewBackgroundTest {
         compose.onNode(tapToShow).performClick()
     }
 
-    private fun logs(): Long = runBlocking {
+    private fun logs(): Long = runTimed {
         app.store.read { it.sql.long("SELECT count(*) FROM review_log WHERE rating IS NOT NULL")!! }
     }
 
     /** Words first, then the activity: Home's first read already shows Review. */
     @Before fun words() {
-        runBlocking {
+        runTimed {
             app.ready.await()
             listOf("run", "walk").forEach { app.store.capture(CaptureInput(it, T0, senses = listOf(NewSense("перевод $it", null)))) }
         }
@@ -78,7 +77,7 @@ class ReviewBackgroundTest {
         assertEquals(0L, logs()) // still undoable
 
         scenario.moveToState(Lifecycle.State.CREATED)
-        runBlocking { withTimeout(5_000) { while (logs() != 1L) delay(10) } }
+        runTimed { withTimeout(5_000) { while (logs() != 1L) delay(10) } }
     }
 
     /** Validation 127/1: after a rotation the new activity still commits on onStop. */
@@ -92,6 +91,6 @@ class ReviewBackgroundTest {
         assertEquals(0L, logs()) // rotation does not commit
 
         scenario.moveToState(Lifecycle.State.CREATED)
-        runBlocking { withTimeout(5_000) { while (logs() != 1L) delay(10) } }
+        runTimed { withTimeout(5_000) { while (logs() != 1L) delay(10) } }
     }
 }

@@ -15,17 +15,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -48,15 +43,12 @@ class MachineSuggestionsTest {
     }
 
     private val s = TestStore()
-    private val main = UnconfinedTestDispatcher()
+
+    @get:Rule val main = MainRule()
     private var mt = Mt()
-    private val vm by lazy { AddViewModel(s.store, CompletableDeferred(sampleDictionary), translator = mt, now = { s.ms }) } // after setMain
+    private val vm by lazy { main.track(AddViewModel(s.store, CompletableDeferred(sampleDictionary), translator = mt, now = { s.ms })) } // after setMain
 
-    private fun t(block: suspend () -> Unit) = runBlocking { withTimeout(15_000) { block() } }
-
-    @Before fun setUp() = Dispatchers.setMain(main)
-
-    @After fun tearDown() = Dispatchers.resetMain()
+    private fun t(block: suspend () -> Unit) = runTimed { withTimeout(15_000) { block() } }
 
     private suspend fun preview(text: String): AddViewModel.Preview {
         vm.onText(text)
@@ -126,11 +118,11 @@ class MachineSuggestionsTest {
         mt = Mt(answers = mapOf(sentence to "Я взглянул на это."))
         val p = preview("look")
         vm.edit(p.copy(sentence = sentence))
-        main.scheduler.advanceTimeBy(599)
-        main.scheduler.runCurrent()
+        main.dispatcher.scheduler.advanceTimeBy(599)
+        main.dispatcher.scheduler.runCurrent()
         assertNull(vm.ui.value.preview!!.sentenceHelp)
-        main.scheduler.advanceTimeBy(2)
-        main.scheduler.runCurrent()
+        main.dispatcher.scheduler.advanceTimeBy(2)
+        main.dispatcher.scheduler.runCurrent()
         assertEquals("Я взглянул на это.", vm.ui.first { it.preview?.sentenceHelp != null }.preview!!.sentenceHelp)
 
         // A field edit keeps it; never part of what is saved.
@@ -145,8 +137,8 @@ class MachineSuggestionsTest {
         vm.edit(vm.ui.value.preview!!.copy(sentence = sentence))
         vm.closePreview()
         preview("look")
-        main.scheduler.advanceTimeBy(1_000)
-        main.scheduler.runCurrent()
+        main.dispatcher.scheduler.advanceTimeBy(1_000)
+        main.dispatcher.scheduler.runCurrent()
         assertNull(vm.ui.value.preview!!.sentenceHelp)
         assertEquals(1, mt.asked.count { it == sentence })
     }
@@ -154,13 +146,15 @@ class MachineSuggestionsTest {
     @Test fun entrySuggestsTheMachineVariantAndAddSavesItsSource() = t {
         mt = Mt(answers = mapOf("look" to "зырить"))
         val id = s.store.capture(CaptureInput("look", T0))
-        val entry = EntryViewModel(
-            s.store,
-            PendingDeletion(s.store, CoroutineScope(Dispatchers.Default)),
-            id,
-            CompletableDeferred(sampleDictionary),
-            translator = mt,
-            now = { s.ms },
+        val entry = main.track(
+            EntryViewModel(
+                s.store,
+                PendingDeletion(s.store, CoroutineScope(Dispatchers.Default)),
+                id,
+                CompletableDeferred(sampleDictionary),
+                translator = mt,
+                now = { s.ms },
+            ),
         )
         val offered = entry.ui.first { it.suggestions.isNotEmpty() }.offered
         val machine = offered.last()

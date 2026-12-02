@@ -12,18 +12,12 @@ import com.toriwords.store.entry
 import com.toriwords.store.entryId
 import com.toriwords.store.setStatus
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -31,13 +25,11 @@ import org.robolectric.RobolectricTestRunner
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class AddViewModelTest {
+    @get:Rule val main = MainRule()
+
     private val s = TestStore()
     private var fills = 0
-    private val vm by lazy { AddViewModel(s.store, CompletableDeferred(sampleDictionary), fillPending = { fills++ }, now = { s.ms }) } // after setMain
-
-    @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
-
-    @After fun tearDown() = Dispatchers.resetMain()
+    private val vm by lazy { main.track(AddViewModel(s.store, CompletableDeferred(sampleDictionary), fillPending = { fills++ }, now = { s.ms })) } // after setMain
 
     private suspend fun preview(text: String): AddViewModel.Preview {
         vm.onText(text)
@@ -56,7 +48,7 @@ class AddViewModelTest {
         r.sql.long("SELECT count(*) FROM card WHERE entry_id = ?", id)!!
     }
 
-    @Test fun saveWithTranslationCreatesCards() = runBlocking {
+    @Test fun saveWithTranslationCreatesCards() = runTimed {
         save(preview("  Take off ").copy(translation = "взлетать", sentence = "The plane took off.", source = "News", tags = listOf("Travel")))
         val ui = vm.ui.value
         assertEquals("Take off", ui.saved)
@@ -69,17 +61,17 @@ class AddViewModelTest {
         assertEquals(0, fills)
     }
 
-    @Test fun saveWithoutTranslationNeedsOne() = runBlocking {
+    @Test fun saveWithoutTranslationNeedsOne() = runTimed {
         save(preview("walk").copy(definition = "move on foot"))
         assertEquals(1, fills)
         assertEquals(0L, cards("walk"))
-        val home = HomeViewModel(s.store, now = { s.ms }, utcOffsetMin = { 0 })
+        val home = main.track(HomeViewModel(s.store, now = { s.ms }, utcOffsetMin = { 0 }))
         val ui = home.state.first { it != null }!!
         assertEquals(HomeState.NONE_REVIEWABLE, ui.state)
         assertEquals(1, ui.needsTranslation)
     }
 
-    @Test fun duplicateShowsTheExistingWord() = runBlocking {
+    @Test fun duplicateShowsTheExistingWord() = runTimed {
         val run = s.store.capture(CaptureInput("run", T0))
         vm.onText("ru")
         assertEquals(run, vm.ui.first { it.completions.isNotEmpty() }.completions.first().entry)
@@ -95,9 +87,9 @@ class AddViewModelTest {
         assertEquals(EntryStatus.ACTIVE, s.store.read { it.entry(run) }!!.status)
     }
 
-    @Test fun dictionaryReadyAfterTheViewModelStillSuggests() = runBlocking {
+    @Test fun dictionaryReadyAfterTheViewModelStillSuggests() = runTimed {
         val late = CompletableDeferred<BundledDictionary?>()
-        val vm = AddViewModel(s.store, late, now = { s.ms })
+        val vm = main.track(AddViewModel(s.store, late, now = { s.ms }))
         vm.onText("run")
         vm.next()
         assertTrue(vm.ui.value.preview!!.loading)
@@ -110,7 +102,7 @@ class AddViewModelTest {
         assertTrue(vm.ui.first { it.completions.isNotEmpty() }.completions.any { it.text == "run" })
     }
 
-    @Test fun englishAutocompleteListsVocabularyFirst() = runBlocking {
+    @Test fun englishAutocompleteListsVocabularyFirst() = runTimed {
         val look = s.store.capture(CaptureInput("look", T0, senses = listOf(NewSense("смотреть"))))
         vm.onText("lo")
         val rows = vm.ui.first { it.completions.size > 1 }.completions
@@ -121,7 +113,7 @@ class AddViewModelTest {
         assertTrue(rows.drop(1).all { it.entry == null && it.partOfSpeech != null })
     }
 
-    @Test fun russianInputGivesReverseRows() = runBlocking {
+    @Test fun russianInputGivesReverseRows() = runTimed {
         vm.onText("жжжж")
         val none = vm.ui.first { it.russian }
         assertTrue(none.completions.isEmpty())
@@ -130,7 +122,7 @@ class AddViewModelTest {
         assertTrue(rows.any { it.text == "house" && it.translation!!.lowercase().contains("дом") })
     }
 
-    @Test fun sentenceChipsPickTheWordAndKeepTheSentence() = runBlocking {
+    @Test fun sentenceChipsPickTheWordAndKeepTheSentence() = runTimed {
         val text = "She looked after her little brother yesterday."
         vm.onText(text)
         val ui = vm.ui.first { it.phrases.isNotEmpty() }
@@ -149,7 +141,7 @@ class AddViewModelTest {
         assertEquals("looked after", vm.ui.first { it.preview?.let { q -> q.term == "looked after" && !q.loading } == true }.preview!!.term)
     }
 
-    @Test fun baseFormIsPreselectedAndTypedFormAvailable() = runBlocking {
+    @Test fun baseFormIsPreselectedAndTypedFormAvailable() = runTimed {
         val p = preview("ran")
         assertEquals(PreviewLookup.Forms("run", "ran"), p.forms)
         assertEquals("run", p.term)
@@ -159,7 +151,7 @@ class AddViewModelTest {
         assertTrue(typed.choices.isEmpty())
     }
 
-    @Test fun savedVariantKeepsProvenanceIpaAndShowsRelated() = runBlocking {
+    @Test fun savedVariantKeepsProvenanceIpaAndShowsRelated() = runTimed {
         val p = preview("look")
         val checked = p.choices.single { it.checked }
         vm.toggle(p.choices[1])

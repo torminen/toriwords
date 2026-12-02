@@ -2,7 +2,6 @@ package com.toriwords.app
 
 import com.toriwords.dictionary.BundledDictionary
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -12,7 +11,7 @@ import java.nio.file.Files
 
 @RunWith(RobolectricTestRunner::class)
 class SuggestionsTest {
-    @Test fun aReadErrorMeansNoHits() = runBlocking {
+    @Test fun aReadErrorMeansNoHits() = runTimed {
         val file = File(Files.createTempDirectory("dict").toFile(), "d.sqlite")
         File(System.getProperty("sampleDictionary")!!).copyTo(file)
         val broken = BundledDictionary.open(file).apply { close() }

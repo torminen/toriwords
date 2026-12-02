@@ -15,6 +15,7 @@ plugins {
 subprojects {
     apply(plugin = "org.jlleitschuh.gradle.ktlint")
     tasks.withType<Test>().configureEach {
+        timeout = java.time.Duration.ofMinutes(10) // a hang outside runTimed (blocking call) fails the build, not CI's 40 min
         systemProperty("maven.repo.local", gradle.gradleUserHomeDir.resolve("robolectric-m2").absolutePath)
     }
 }

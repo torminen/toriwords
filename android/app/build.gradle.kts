@@ -26,6 +26,7 @@ android {
 }
 
 tasks.withType<Test>().configureEach {
+    maxHeapSize = "2g" // Robolectric + Compose keep ~400-500 MB live; Gradle's default 512 MB ran out (#77)
     val sample = rootProject.layout.projectDirectory.file("../ios/Resources/dictionary-sample.sqlite")
     inputs.file(sample).withPropertyName("sample").withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("sampleDictionary", sample.asFile.absolutePath)

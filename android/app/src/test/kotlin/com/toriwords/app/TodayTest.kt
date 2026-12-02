@@ -20,7 +20,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -55,7 +54,7 @@ class TodayTest {
 
     @After fun tearDown() = scope.cancel()
 
-    private fun word(text: String) = runBlocking {
+    private fun word(text: String) = runTimed {
         s.store.capture(CaptureInput(text, s.ms, senses = listOf(NewSense("перевод $text", null))))
     }
 
@@ -63,7 +62,7 @@ class TodayTest {
         while (today.file.read()?.let(check) != true) delay(20)
     }
 
-    @Test fun aCommitRewritesTheSnapshotAndTheWidget() = runBlocking {
+    @Test fun aCommitRewritesTheSnapshotAndTheWidget() = runTimed {
         today.start()
         awaitSnapshot { it.homeState == HomeState.EMPTY }
         val updates = widgetUpdates
@@ -78,7 +77,7 @@ class TodayTest {
         awaitSnapshot { it.today.total == before - 1 }
     }
 
-    @Test fun flushArmsTheRolloverAlarm() = runBlocking {
+    @Test fun flushArmsTheRolloverAlarm() = runTimed {
         today.flush()
         val rollover = alarms.scheduledAlarms.single { it.operation == AlarmReceiver.pending(context, AlarmReceiver.ROLLOVER) }
         assertEquals(AlarmManager.RTC, rollover.type)
@@ -86,7 +85,7 @@ class TodayTest {
         assertEquals(T0 + 16 * 3_600_000L, rollover.triggerAtTime)
     }
 
-    @Test fun reminderAlarmFollowsTheSetting() = runBlocking {
+    @Test fun reminderAlarmFollowsTheSetting() = runTimed {
         val pi = AlarmReceiver.pending(context, AlarmReceiver.REMINDER)
         reminders.arm(DeviceSettings.Reminder(true, 19 * 60), T0, ZoneOffset.UTC)
         val armed = alarms.scheduledAlarms.single { it.operation == pi }
@@ -96,7 +95,7 @@ class TodayTest {
         assertTrue(alarms.scheduledAlarms.none { it.operation == pi })
     }
 
-    @Test fun reminderPostsOnlyWhenSomethingIsDue() = runBlocking {
+    @Test fun reminderPostsOnlyWhenSomethingIsDue() = runTimed {
         settings.setReminder(true, 19 * 60)
         today.remind()
         assertTrue(notifications.allNotifications.isEmpty())
@@ -111,13 +110,13 @@ class TodayTest {
         assertTrue(alarms.scheduledAlarms.any { it.operation == AlarmReceiver.pending(context, AlarmReceiver.REMINDER) })
     }
 
-    @Test fun reminderOffPostsNothing() = runBlocking {
+    @Test fun reminderOffPostsNothing() = runTimed {
         word("run")
         today.remind()
         assertTrue(notifications.allNotifications.isEmpty())
     }
 
-    @Test fun finishingTodaysQueueRemovesThePostedReminder() = runBlocking {
+    @Test fun finishingTodaysQueueRemovesThePostedReminder() = runTimed {
         settings.setReminder(true, 19 * 60)
         word("run")
         today.remind()
@@ -156,7 +155,7 @@ class TodayTest {
         assertFalse(widgetHintVisible(placed = true, snoozedUntilEpochSec = 0, nowMs = now))
     }
 
-    @Test fun reminderOfferIsClaimedOnce() = runBlocking {
+    @Test fun reminderOfferIsClaimedOnce() = runTimed {
         assertTrue(settings.claimReminderOffer())
         assertFalse(settings.claimReminderOffer())
     }

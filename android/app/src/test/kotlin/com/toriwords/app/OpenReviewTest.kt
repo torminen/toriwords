@@ -68,7 +68,9 @@ class OpenReviewTest {
 
     @Test fun plainLaunchStaysOnHome() {
         ActivityScenario.launch(MainActivity::class.java).use {
-            compose.onNodeWithText(homeText).assertExists()
+            // Home renders before its snapshot loads (off the main thread), so wait for it.
+            compose.waitUntil(10_000) { compose.onAllNodesWithText(homeText).fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText(reviewText).assertDoesNotExist()
         }
     }
 

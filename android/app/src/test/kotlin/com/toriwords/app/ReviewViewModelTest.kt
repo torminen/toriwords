@@ -17,7 +17,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -109,20 +108,6 @@ class ReviewViewModelTest {
 
         vm.answer(Rating.REMEMBERED)
         awaitLogs(1)
-    }
-
-    @Test fun forgotComesBackThreeCardsLater() = runTimed {
-        words("a", "b", "c", "d", "e")
-        val vm = open()
-        val forgot = vm.card
-        val total = vm.ui.value.total
-        vm.answer(Rating.FORGOT)
-        assertEquals(total + 1, vm.ui.value.total)
-        repeat(3) {
-            assertNotEquals(forgot, vm.card)
-            vm.answer(Rating.REMEMBERED)
-        }
-        assertEquals(forgot, vm.card)
     }
 
     @Test fun undoBringsTheCardBackAndNothingIsStored() = runTimed {

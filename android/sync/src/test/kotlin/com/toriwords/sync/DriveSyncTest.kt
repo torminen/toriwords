@@ -24,7 +24,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** Drive mapping rules (doc 38 §11.2) against [DriveFake]. */
+/** Drive mapping rules (sync.md §Google Drive transport) against [DriveFake]. */
 @RunWith(RobolectricTestRunner::class)
 class DriveSyncTest {
     private var ms = 1_762_776_000_000L

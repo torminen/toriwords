@@ -32,7 +32,7 @@ object Backoff {
 }
 
 /**
- * One sync at a time against the Drive `appDataFolder` (port of iOS `SyncEngine`, doc 38 §11.2): identity rule,
+ * One sync at a time against the Drive `appDataFolder` (port of iOS `SyncEngine`, sync.md §Google Drive transport): identity rule,
  * `generation.json`, fetch, push, purge, compaction. Drive never merges; this client merges every record.
  * Triggers arriving while a cycle runs coalesce into one re-run.
  */

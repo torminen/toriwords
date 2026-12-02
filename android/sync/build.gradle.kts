@@ -29,7 +29,7 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
 }
 
-// Shared sync scenarios are read in place (doc 38 §15.2): no copies.
+// Shared sync scenarios are read in place (testing.md §Rules): no copies.
 tasks.withType<Test>().configureEach {
     val fixtures = rootProject.layout.projectDirectory.dir("../fixtures")
     inputs.dir(fixtures).withPropertyName("fixtures").withPathSensitivity(PathSensitivity.RELATIVE)

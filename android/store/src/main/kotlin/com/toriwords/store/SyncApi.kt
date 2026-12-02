@@ -5,7 +5,7 @@ import com.toriwords.core.ToriId
 import com.toriwords.store.Sql.Companion.idArgs
 import com.toriwords.store.Sql.Companion.ph
 
-/** `sync_state` keys (doc 38 §11.4). */
+/** `sync_state` keys (data-model.md §Shared with iOS). */
 enum class SyncStateKey(val key: String) {
     DRIVE_ACCOUNT("driveAccount"),
 

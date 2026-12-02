@@ -15,7 +15,7 @@ import java.io.ByteArrayOutputStream
 import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
 
-/** Drive file format (doc 38 §11.2): gzip JSON bodies with `appProperties` that classify a file without downloading it. */
+/** Drive file format (sync.md §Google Drive transport): gzip JSON bodies with `appProperties` that classify a file without downloading it. */
 object DriveFormat {
     const val LAYOUT = 1
     const val BATCH = "batch"

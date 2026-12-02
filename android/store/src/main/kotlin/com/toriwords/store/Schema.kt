@@ -17,8 +17,8 @@ import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
 
 /*
- * `user.sqlite`, logical schema = doc 36 §4.1–§4.2 exactly (doc 38 §4.1), plus the local Drive file index (doc 38 §11.2).
- * The entities only declare the schema; reads and writes are explicit SQL (`Sql`), as doc 38 §4.1 asks for complex reads.
+ * `user.sqlite`, the logical schema of data-model.md §Synced tables and §Local-only tables, plus the local Drive file index.
+ * The entities only declare the schema; reads and writes are explicit SQL (`Sql`) (data-model.md §Engine and conventions).
  * Synced columns are nullable so a tombstone can drop field values. No FK constraints between synced records (§4.3).
  */
 
@@ -220,21 +220,21 @@ class DeviceRow(
     @Embedded val sync: SyncColumns,
 )
 
-/** The outbox (doc 36 §11.4). `field = '*'` = whole record; `_deleted` / `_mergedInto` envelope changes; `_cloudDelete` purge. */
+/** The outbox (sync.md §Outbox). `field = '*'` = whole record; `_deleted` / `_mergedInto` envelope changes; `_cloudDelete` purge. */
 @Entity(tableName = "pending_changes", primaryKeys = ["record_id", "field"])
 class PendingChangeRow(val record_id: ByteArray, val type: String, val field: String, val clock: String)
 
 @Entity(tableName = "sync_state")
 class SyncStateRow(@PrimaryKey val key: String, val value: String?)
 
-/** Exists for the shared logical schema; never written on Android (doc 38 §4.2). */
+/** iOS Share Extension inbox; created for the shared logical schema, never written on Android (data-model.md §One logical schema, per-platform transport tables). */
 @Entity(tableName = "inbox_import")
 class InboxImportRow(@PrimaryKey val inbox_id: ByteArray, val imported_at: Long)
 
 @Entity(tableName = "schema_meta")
 class SchemaMetaRow(@PrimaryKey(autoGenerate = false) val version: Int)
 
-/** One file in Drive `appDataFolder`, as indexed locally (doc 38 §11.2). Local only, never synced. */
+/** One file in Drive `appDataFolder`, as indexed locally (data-model.md §Android transport tables). Local only, never synced. */
 @Entity(tableName = "drive_file")
 data class DriveFile(
     @PrimaryKey val file_id: String,
@@ -258,7 +258,7 @@ data class DriveFile(
 data class DriveFileOwner(val file_id: String, val owner: ByteArray, val has_live: Boolean) {
     companion object {
         /**
-         * The owner index of one file: children by envelope `owner`, Entries under their own ID (doc 38 §11.2 Purge).
+         * The owner index of one file: children by envelope `owner`, Entries under their own ID (sync.md §Purge).
          * Records without an owner (Tags, Sources, …) are not indexed.
          */
         fun of(fileId: String, records: List<com.toriwords.core.SyncRecord>): List<DriveFileOwner> {
@@ -335,13 +335,13 @@ abstract class DriveFileDao {
 abstract class ToriDatabase : RoomDatabase() {
     abstract fun driveFiles(): DriveFileDao
 
-    /** Logical schema version (`schema_meta.version`), shared with iOS (doc 36 §4.6); Room's own version is Android-internal. */
+    /** Android's local schema version (`schema_meta.version`): per platform, the same number as Room's `version` (data-model.md §Migrations). */
     internal object Create : Callback() {
         override fun onCreate(connection: SQLiteConnection) {
             connection.execSQL("INSERT INTO schema_meta (version) VALUES ($LOGICAL_SCHEMA_VERSION)")
         }
 
-        // WAL and UTF-8 are Room/SQLite defaults; no foreign keys exist (explicit purge, doc 36 §4.3).
+        // WAL and UTF-8 are Room/SQLite defaults; no foreign keys exist (explicit purge, data-model.md §Foreign keys and orphans).
         override fun onOpen(connection: SQLiteConnection) {
             connection.execSQL("PRAGMA synchronous = NORMAL")
         }

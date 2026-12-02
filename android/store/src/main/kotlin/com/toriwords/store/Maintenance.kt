@@ -130,7 +130,7 @@ internal object Canonical {
     }
 }
 
-/** Deterministic duplicate merge (doc 36 §11.7). [run] returns whether anything merged (the caller repeats until stable). */
+/** Deterministic duplicate merge (sync.md §Duplicate merge). [run] returns whether anything merged (the caller repeats until stable). */
 internal object DuplicateMerge {
     const val LIVE = "deleted = 0 AND merged_into IS NULL"
 
@@ -280,7 +280,7 @@ internal object Cards {
     }
 }
 
-/** Card cache = replay of its canonical logs (doc 36 §7.6). */
+/** Card cache = replay of its canonical logs (scheduler.md §Replay and rebuild). */
 internal object Replay {
     const val DEFAULT_PARAMS_ID = "fsrs6-default-1"
 
@@ -326,14 +326,14 @@ internal object Replay {
     }
 }
 
-/** Explicit purge of a deleted Entry's children; no cascades (doc 36 §4.3). */
+/** Explicit purge of a deleted Entry's children; no cascades (data-model.md §Foreign keys and orphans). */
 internal object Purge {
     private val CHILDREN = listOf("sense", "context", "card", "entry_tag")
 
     /**
      * Deletes the children of deleted Entries' groups (tombstones stay). `queueCloudDeletes` (sync active): the purged
      * children's outbox rows go, and every Entry of the group is queued as a Drive purge owner (`_cloudDelete`): the Drive
-     * purge rewrites files by owner (doc 38 §11.2 Purge), so the owners are what the engine needs.
+     * purge rewrites files by owner (sync.md §Purge), so the owners are what the engine needs.
      */
     suspend fun deletedEntries(sql: Sql, among: Set<ToriId>, queueCloudDeletes: Boolean = false) {
         val deleted = sql.ids(

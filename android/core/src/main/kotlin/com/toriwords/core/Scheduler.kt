@@ -79,7 +79,7 @@ data class ReviewLogInput(
 
 /**
  * FSRS-6. Pure and deterministic: binary64, seeded fuzz, no clock reads. `StrictMath` so host JVM and ART give
- * bit-identical results (doc 38 §7.2, CH-21).
+ * bit-identical results (scheduler.md §Numerics (Android)).
  */
 object Fsrs {
     fun retrievability(elapsedDays: Int, stability: Double, p: FsrsParameters = FsrsParameters.DEFAULT): Double = StrictMath.pow(1 + p.factor * elapsedDays / stability, p.decay)

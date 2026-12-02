@@ -22,7 +22,7 @@ CREATE TABLE form (form_key TEXT NOT NULL, headword_id INTEGER NOT NULL REFERENC
 CREATE TABLE example (sense_id INTEGER NOT NULL REFERENCES sense(id), text_en TEXT NOT NULL);
 CREATE TABLE related (
   headword_id INTEGER NOT NULL REFERENCES headword(id), related_headword_id INTEGER NOT NULL REFERENCES headword(id),
-  kind TEXT NOT NULL CHECK (kind IN ('synonym', 'related', 'derived', 'phrase')),
+  kind TEXT NOT NULL CHECK (kind IN ('synonym', 'related', 'derived', 'phrase')), rank INTEGER NOT NULL,
   PRIMARY KEY (headword_id, related_headword_id)) WITHOUT ROWID;
 """
 
@@ -54,7 +54,7 @@ def write(rows: Rows, meta: dict[str, str], path: Path) -> None:
         con.executemany("INSERT INTO translation_ru VALUES (?, ?, ?, ?, ?, ?, ?)", rows.translation_ru)
         con.executemany("INSERT INTO form VALUES (?, ?, ?)", rows.form)
         con.executemany("INSERT INTO example VALUES (?, ?)", rows.example)
-        con.executemany("INSERT INTO related VALUES (?, ?, ?)", rows.related)
+        con.executemany("INSERT INTO related VALUES (?, ?, ?, ?)", rows.related)
         con.execute("COMMIT")
         con.executescript(INDEXES)
         assert con.execute("PRAGMA encoding").fetchone()[0] == "UTF-8", "dictionary.sqlite must be UTF-8"

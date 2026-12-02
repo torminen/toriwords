@@ -95,7 +95,7 @@ class BundledDictionaryTest {
         assertTrue(BundledDictionary.isRussianInput("ёж") && !BundledDictionary.isRussianInput("ёж é"))
     }
 
-    @Test fun relatedOrderedByKindThenFrequency() {
+    @Test fun relatedInRankOrder() {
         val look = sample.headwords("look").first { it.partOfSpeech == "intj" }
         assertEquals(listOf("so", "see", "well"), sample.related(listOf(look.id)).map { it.headword.text })
         val verb = sample.headwords("look").first { it.partOfSpeech == "verb" }
@@ -110,9 +110,9 @@ class BundledDictionaryTest {
 
     @Test fun relatedByWordMergesAllPartsOfSpeech() {
         // "anything": the first headword (adv) has none; noun and verb share "something" and "everything".
-        assertEquals(listOf("something", "Thing", "nothing", "everything"), sample.related("anything").map { it.headword.text })
-        // "about": "around" is a synonym of two of its parts of speech and appears once.
-        assertEquals(listOf("on", "around", "bring about"), sample.related("about").map { it.headword.text })
+        assertEquals(listOf("something", "thing", "nothing", "everything"), sample.related("anything").map { it.headword.text })
+        // "about": "around" is a synonym of two of its parts of speech and appears once, in the build's rank order.
+        assertEquals(listOf("around", "on"), sample.related("about").map { it.headword.text })
     }
 
     @Test fun relatedIsEmptyWhenTheBuildPrunedIt() {

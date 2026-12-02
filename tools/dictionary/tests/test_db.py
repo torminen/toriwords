@@ -19,7 +19,7 @@ SCHEMA = {
     "translation_ru": ["id", "headword_id", "sense_id", "text", "text_folded", "origin", "rank"],
     "form": ["form_key", "headword_id", "form_tags"],
     "example": ["sense_id", "text_en"],
-    "related": ["headword_id", "related_headword_id", "kind"],
+    "related": ["headword_id", "related_headword_id", "kind", "rank"],
     "ru_fts": ["text_folded"],
 }
 

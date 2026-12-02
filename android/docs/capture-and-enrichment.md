@@ -294,7 +294,7 @@ SQLite cannot open a file inside the APK, so Android keeps a compressed copy in 
 | `translation_ru` | `id`, `headword_id`, `sense_id` (NULL = not tied to a sense), `text`, `text_folded`, `origin` (`enwikt` / `ruwikt`), `rank` |
 | `form` | `form_key`, `headword_id`, `form_tags` |
 | `example` | `sense_id`, `text_en` |
-| `related` | `headword_id`, `related_headword_id`, `kind` (`synonym` / `related` / `derived` / `phrase`); `WITHOUT ROWID`, primary key `(headword_id, related_headword_id)`; at most 8 per headword (the first 8 in the query order below), targets with ≥ 1 Russian translation |
+| `related` | `headword_id`, `related_headword_id`, `kind` (`synonym` / `related` / `derived` / `phrase`), `rank` (1-based, per key); `WITHOUT ROWID`, primary key `(headword_id, related_headword_id)`; at most 5 per key (all its headwords together), each target once, targets with ≥ 1 Russian translation |
 | `ru_fts` | FTS5 over `translation_ru.text_folded` (lowercased, `ё`→`е`), tokenizer `unicode61 remove_diacritics 0` |
 
 **Pruned builds:** a build may prune `example` and, as the last resort, `related` to fit the size budget. Build 2026.11.2 has no examples and keeps related rows. When a word has no `related` rows, the related-words section is hidden.
@@ -326,8 +326,8 @@ All text comparisons are SQLite `BINARY` on UTF-8. There is no in-memory sort by
 - Variants are deduplicated by translation key.
 
 **Related words:**
-- Up to 5, related to any of the word's headwords (all parts of speech; relations often hang on a part of speech other than the first), or else to its base form's headwords (single words only). A word related to several of them appears once, at its best place.
-- Ordered by kind (`synonym`, `related`, `derived`, `phrase`), then `freq_rank` (NULL last), then `related_headword_id`.
+- Up to 5, related to the word's headwords (all parts of speech of its key), or else to its base form's headwords (single words only), in `related.rank` order.
+- The dictionary build ranks per key: the sense the relation belongs to (Wiktionary sense order, headword-level relations last), then kind (`synonym`, `related`, `derived`, `phrase`), then the target's `freq_rank` (NULL last), then target id. Relations of slang, vulgar, dated, rare and similar senses, or tagged so themselves, are dropped. The target is the related word's headword of the same part of speech when there is one; proper names (`name`) neither get nor are suggested related words, and a capitalised target only for a capitalised word.
 - One-tap Add saves the item with its rank-1 variant, that sense's gloss and dictionary provenance, and no sentence.
 - It adds a source-only Context with a Source of kind `suggested` whose `title` is the origin headword (stored as text, not localised).
 - Items already in the vocabulary show as such.

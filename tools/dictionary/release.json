@@ -1,7 +1,7 @@
 {
-  "dictionary_version": "2026.11.2",
-  "tag": "dictionary-2026.11.2",
-  "asset_url": "https://github.com/torminen/toriwords/releases/download/dictionary-2026.11.2/dictionary.sqlite",
-  "sha256": "936c6213e5ae5e81a753bf86dded1f872de8526eb1050673f14230ced70085ee",
-  "size": 63111168
+  "dictionary_version": "2026.12.1",
+  "tag": "dictionary-2026.12.1",
+  "asset_url": "https://github.com/torminen/toriwords/releases/download/dictionary-2026.12.1/dictionary.sqlite",
+  "sha256": "856d1b330061e60b1b1a198bcf995adbf3608dedada8e079687d68fa1a05ef20",
+  "size": 62365696
 }

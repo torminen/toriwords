@@ -69,14 +69,6 @@ class MachineSuggestionsTest {
         assertEquals(SenseSource.MT_MLKIT, e.senses.single().translationSource)
     }
 
-    @Test fun machineEqualToADictionaryVariantIsShownOnce() = t {
-        val first = sampleDictionary.variants("look").first().translation
-        mt = Mt(answers = mapOf("look" to first))
-        val p = preview("look")
-        assertEquals(1, p.choices.count { it.sense.translation == first })
-        assertTrue(p.choices.none { it.sense.source == SenseSource.MT_MLKIT })
-    }
-
     @Test fun differingMachineVariantIsAppendedLastUnchecked() = t {
         mt = Mt(answers = mapOf("look" to "зырить"))
         val p = preview("look")

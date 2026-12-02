@@ -4,7 +4,7 @@ import ToriEnrichment
 import ToriStore
 import ToriUI
 
-/// Related words: a List section with up to 8 rows with + Add and ✕; saved ones show "✓ In vocabulary".
+/// Related words: a List section with up to `BundledDictionary.relatedLimit` (5) rows with + Add and ✕; saved ones show "✓ In vocabulary".
 /// Hidden when the dictionary knows none. ✕ hides a row for this screen only (not stored).
 /// Each word is its own List row: buttons inside one row would all fire on a tap.
 struct RelatedWords: View {
@@ -15,10 +15,8 @@ struct RelatedWords: View {
     @State private var dismissed: Set<String> = []
     @State private var preview: Completion?
 
-    static let limit = 8
-
     /// Read in `body`, not in `.task`: in a List an empty Group has no rows, so a `.task` on it never runs.
-    private var items: [Completion] { env.dictionarySearch.related(to: word, limit: Self.limit) }
+    private var items: [Completion] { env.dictionarySearch.related(to: word) }
 
     var body: some View {
         let items = self.items

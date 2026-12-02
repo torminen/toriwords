@@ -39,14 +39,16 @@ public struct DictionarySearch: Sendable {
         ((try? dictionary?.containedPhrases(in: text)) ?? []).map(\.text)
     }
 
-    /// Related headwords of the word's headword (or of its base form), at most `limit`.
-    public func related(to word: String, limit: Int) -> [Completion] {
+    /// Words related to all the word's headwords (every part of speech: relations hang on one of them, often not the
+    /// first), or else to its base form's headwords (single words only); at most `limit`.
+    public func related(to word: String, limit: Int = BundledDictionary.relatedLimit) -> [Completion] {
         guard let dictionary else { return [] }
         let key = TextKey.matchKey(word)
-        let id = (try? dictionary.headwords(key: key).first?.id)
-            ?? (TextKey.isPhrase(word) ? nil : (try? dictionary.baseForms(of: key).first?.headword.id))
-        guard let id else { return [] }
-        return ((try? dictionary.related(to: id, limit: limit)) ?? []).map { Self.row($0.headword) }
+        var headwords = (try? dictionary.headwords(key: key)) ?? []
+        if headwords.isEmpty, !TextKey.isPhrase(word), let base = try? dictionary.baseForms(of: key).first {
+            headwords = (try? dictionary.headwords(key: base.headword.key)) ?? []
+        }
+        return ((try? dictionary.related(to: headwords.map(\.id), limit: limit)) ?? []).map { Self.row($0.headword) }
     }
 
     /// What a one-tap add of a dictionary row saves: the headword's rank-1 variant with that sense's gloss and the

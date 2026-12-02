@@ -170,7 +170,7 @@ class AddViewModelTest {
         assertEquals("/lʊk/", e.ipa)
         val related = vm.related.state.first { it.items.isNotEmpty() }
         assertEquals("look", related.word)
-        assertEquals(listOf("so", "see", "well"), related.items.map { it.text })
+        assertEquals(listOf("so", "see", "well", "look after", "look for"), related.items.map { it.text })
 
         // A saved word: existing meanings checked and disabled, nothing new preselected.
         val again = preview("look")

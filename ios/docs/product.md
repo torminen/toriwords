@@ -41,7 +41,7 @@ This file contains no storage schemas, APIs or algorithms.
 - **Daily load.** 10 new words a day by default (0–50; counts words, not cards). There is no cap on due reviews. The review day starts at 04:00. After a break the app spreads the backlog over about a week.
 - **Organisation.** Flat tags; one review queue; no decks.
 - **Pronunciation.** The iOS text-to-speech voice (US by default, UK as a setting) plus Wiktionary IPA. No recorded audio.
-- **Related words.** Up to 8, from bundled dictionary data. The same word gives the same suggestions on iOS and Android. Hidden for words without relations ([5.13](#513-related-words)).
+- **Related words.** Up to 5, from bundled dictionary data. The same word gives the same suggestions on iOS and Android. Hidden for words without relations ([5.13](#513-related-words)).
 - **Reminders.** One opt-in daily local reminder, only on days with cards, offered after the first finished session. Home Screen and Lock Screen widgets.
 - **Progress.** Minimal stats: today, vocabulary by stage, 30-day activity, captures.
 - **Deletion.** A confirmation, then a short Undo; the deletion takes effect when the Undo closes. Deletion is terminal and wins over concurrent edits and reviews. There is no trash.
@@ -680,7 +680,7 @@ Settings are short; the defaults are meant to be right. The review-day start (04
 
 ### 5.13 Related words
 
-- **Where they appear.** After saving a word in Add ("Related to '<word>'"), and on every entry screen ("Related words"). Up to 8 related English words and phrases: synonyms, related and derived terms, and common phrases containing the word ("mortgage" → "mortgage rate", "remortgage", "loan").
+- **Where they appear.** After saving a word in Add ("Related to '<word>'"), and on every entry screen ("Related words"). Up to 5 related English words and phrases: synonyms, related and derived terms, and common phrases containing the word ("mortgage" → "mortgage rate", "remortgage", "loan").
 - **Each row:**
   - the word and its primary Russian translation;
   - **Add** saves it with that translation and normal enrichment, in one tap. The saved word has no sentence; its source is "Suggested from '<word>'";

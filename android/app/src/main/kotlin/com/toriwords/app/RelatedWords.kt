@@ -49,7 +49,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * Related words (product.md §5.13) for one word, for the screen visit that owns it: up to 8 rows, one-tap Add with the
+ * Related words (product.md §5.13) for one word, for the screen visit that owns it: up to 5 rows, one-tap Add with the
  * rank-1 variant and its provenance, ✕ hides a row for this visit only (nothing stored).
  */
 class RelatedWords(

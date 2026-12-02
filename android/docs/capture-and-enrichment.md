@@ -326,7 +326,7 @@ All text comparisons are SQLite `BINARY` on UTF-8. There is no in-memory sort by
 - Variants are deduplicated by translation key.
 
 **Related words:**
-- Up to 8 for the word's headword, or for its base form.
+- Up to 5, related to any of the word's headwords (all parts of speech; relations often hang on a part of speech other than the first), or else to its base form's headwords (single words only). A word related to several of them appears once, at its best place.
 - Ordered by kind (`synonym`, `related`, `derived`, `phrase`), then `freq_rank` (NULL last), then `related_headword_id`.
 - One-tap Add saves the item with its rank-1 variant, that sense's gloss and dictionary provenance, and no sentence.
 - It adds a source-only Context with a Source of kind `suggested` whose `title` is the origin headword (stored as text, not localised).

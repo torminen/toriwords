@@ -1,5 +1,45 @@
 # ToriWords
-ToriWords is a native iOS and Android app for building a personal vocabulary and mastering words and phrases through spaced repetition.
+ToriWords is a native Android and iOS app for building a personal vocabulary and mastering words and phrases through spaced repetition.
+
+## Build the Android app
+
+These steps build ToriWords for your own Android phone. No developer account is needed. Words, review, speech,
+translation, capture from other apps, the widget and the offline dictionary all work. Google Drive sync needs an OAuth
+client of your own (see [android/README.md](android/README.md#google-drive-oauth-setup)).
+
+You need a computer with [Android Studio](https://developer.android.com/studio) (it brings the JDK and the Android SDK)
+and a phone on Android 12 or later. You can also use the Android emulator.
+
+1. **Clone the repo.**
+
+   ```sh
+   git clone https://github.com/torminen/toriwords.git
+   cd toriwords
+   ```
+
+2. **Download the dictionary**, about 60 MB. It is a prebuilt file from GitHub Releases, so nothing is built
+   locally. Without it, the app falls back to a small sample of a few hundred words.
+
+   ```sh
+   tools/dictionary/fetch.sh
+   ```
+
+3. **Open the project.** In Android Studio, choose File → Open and pick the `android/` folder. Wait for the Gradle sync
+   to finish; Android Studio downloads the SDK packages it needs.
+
+4. **Prepare the phone.** Turn on Developer options (tap Settings → About phone → Build number seven times), then turn
+   on USB debugging in Settings → System → Developer options, and connect the phone with a cable. Skip this step for the
+   emulator.
+
+5. **Run the app.** Pick your phone or an emulator in the toolbar, select the **`app`** configuration and press Run.
+   From a terminal instead (the SDK path must be in `ANDROID_HOME` or `android/local.properties`):
+
+   ```sh
+   cd android
+   ./gradlew :app:installDebug
+   ```
+
+For the architecture, tests and the build reference, see [android/README.md](android/README.md).
 
 ## Build the iOS app
 

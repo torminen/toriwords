@@ -14,11 +14,11 @@ import kotlinx.serialization.json.put
 
 /**
  * A synced record as pushed, pulled, exported and restored. Values stay raw JSON so unknown fields (and numbers) round-trip
- * byte for byte (doc 38 §4.1); known columns map them in the store.
+ * byte for byte (sync.md §Envelope (wire format)); known columns map them in the store.
  */
 typealias SyncRecord = Envelope<JsonElement>
 
-/** Wire JSON of envelopes and field versions (doc 36 §11.1). */
+/** Wire JSON of envelopes and field versions (sync.md §Envelope (wire format)). */
 object WireJson {
     val json = Json { explicitNulls = true }
 

@@ -65,13 +65,13 @@ flowchart TB
 | Item | Value |
 |---|---|
 | Language | Kotlin 2.x (K2), coroutines and `Flow`. No Java sources. |
-| UI | Jetpack Compose with Material 3. No XML layouts, no Fragments. ViewModels expose `StateFlow`; screens collect with `collectAsStateWithLifecycle`. Navigation: Navigation Compose with type-safe routes, or Navigation 3 if stable at implementation time (no behaviour depends on the choice). Colours are the fixed ToriWords palette in light and dark (green accent `#12875A` light / `#2FBF7F` dark, as on iOS). No dynamic colour. Visuals: [ui.md](ui.md). |
+| UI | Jetpack Compose with Material 3. No XML layouts, no Fragments. ViewModels expose `StateFlow`; screens collect with `collectAsStateWithLifecycle`. Navigation: Navigation 3 with type-safe routes. Colours are the fixed ToriWords palette in light and dark (green accent `#12875A` light / `#2FBF7F` dark, as on iOS). No dynamic colour. Visuals: [ui.md](ui.md). |
 | SDK levels | **minSdk 31** (Android 12), **targetSdk and compileSdk 37**. Behaviour forced by a recent targetSdk is accepted: edge-to-edge, predictive Back, resizable layouts on large screens. Review and the capture sheet must survive resizing and rotation. |
 | Devices | Phones first. Tablets and foldables run the same adaptive layouts; there are no tablet-specific screens. |
 | Localisation | English and Russian UI (`values/`, `values-ru/`), `locales_config.xml`. The app follows the system language when it is English or Russian, otherwise English. Override: [App language](#12-app-language). Learning content is never translated. |
 | Persistence | Room (KSP) on the **bundled SQLite driver** (`androidx.sqlite:sqlite-bundled`), WAL. The dictionary is read with the same bundled SQLite, which provides FTS5 on every device. DataStore (Preferences) for per-device settings and sticky capture fields ([data-model.md](data-model.md#82-per-device-settings-datastore)). |
 | Background | WorkManager; `AlarmManager` with inexact alarms only; Glance for the widget. No foreground services. |
-| Dependencies | AndroidX: Compose BOM + Material 3, Activity, Lifecycle (incl. `ProcessLifecycleOwner`), Navigation, Room, `sqlite-bundled`, DataStore, WorkManager, Glance (`glance-appwidget`, `glance-material3`), AppCompat (only for the per-app language on API 31–32), Core SplashScreen, ProfileInstaller. Google: `play-services-auth` (`Identity.getAuthorizationClient`, Drive appdata scope only), ML Kit Translation (`com.google.mlkit:translate`). Square: OkHttp. JetBrains: kotlinx.coroutines, kotlinx.serialization (JSON). DI: Hilt (with `hilt-work`) or hand-written constructor injection, implementer's choice. **Nothing else.** No analytics, crash or ads SDKs, no Firebase SDK in our code. |
+| Dependencies | AndroidX: Compose BOM + Material 3, Activity, Lifecycle (incl. `ProcessLifecycleOwner`), Navigation 3, Room, `sqlite-bundled`, DataStore, WorkManager, Glance (`glance-appwidget`, `glance-material3`), AppCompat (only for the per-app language on API 31–32), Core SplashScreen, ProfileInstaller. Google: `play-services-auth` (`Identity.getAuthorizationClient`, Drive appdata scope only), ML Kit Translation (`com.google.mlkit:translate`). Square: OkHttp. JetBrains: kotlinx.coroutines, kotlinx.serialization (JSON). DI: hand-written constructor injection; `ToriApp` is the composition root. **Nothing else.** No analytics, crash or ads SDKs, no Firebase SDK in our code. |
 | Crypto | `java.security.MessageDigest` (SHA-256; SHA-1 for UUIDv5), `SecureRandom` (UUIDv7 random bits). |
 | Tests | JUnit 5 for the JVM `core` module, Robolectric for store and sync scenario tests on the host, AndroidX Test on emulators, Room `MigrationTestHelper`, Macrobenchmark + Baseline Profile ([testing.md](testing.md)). |
 
@@ -81,7 +81,7 @@ Everything ships in one App Bundle. There are no extensions and no second proces
 
 | Component | Type | Exported | Responsibilities |
 |---|---|---|---|
-| `ToriwordsApp` | `Application` | — | Creates the app graph and the application `CoroutineScope`. Does **no I/O** in `onCreate`, so cold starts of the capture sheet, widget and receivers stay cheap. |
+| `ToriApp` | `Application` | — | Creates the app graph and the application `CoroutineScope`. Does **no I/O** in `onCreate`, so cold starts of the capture sheet, widget and receivers stay cheap. |
 | `MainActivity` | `AppCompatActivity`, single activity for all screens | Launcher | All screens. Opens Review when started by the widget or a reminder (an extra on an explicit intent). |
 | `CaptureActivity` | `AppCompatActivity`, translucent theme, Compose `ModalBottomSheet` | Yes: intent filters `android.intent.action.PROCESS_TEXT` and `android.intent.action.SEND`, both `text/plain` | Capture sheet ([capture-and-enrichment.md](capture-and-enrichment.md)). `excludeFromRecents="true"`, `taskAffinity=""`, `windowSoftInputMode="adjustResize"`. |
 | `TodayWidgetReceiver` | `GlanceAppWidgetReceiver` | Yes (system) | Home-screen due-count widget ([scheduler.md](scheduler.md)). |
@@ -116,16 +116,16 @@ Arrows are the only allowed dependencies. Modules are Gradle projects under `and
 |---|---|---|---|
 | `core` | Pure Kotlin/JVM library, no Android imports | Text normalisation and keys, URL key, UUIDv7/UUIDv5, unsigned-byte ID order, HLC, field comparator and envelope merge, capture text rules, FSRS-6, day model, replay fold, daily queue, practice list, snapshot day counts, stats, domain value types, a `Clock` interface (time is always passed in). | — |
 | `dictionary` | Android library | Installer and read-only access to `dictionary.sqlite`: autocomplete, lookup, forms, reverse RU→EN, related words, `meta`. | `core`, `sqlite-bundled` |
-| `store` | Android library | Room database, entities, DAOs, migrations. Repositories whose write path stamps HLC clocks and outbox rows in the same transaction. Capture and edit use cases, duplicate merge, canonical-ID resolution, replay orchestration, snapshot writer, export/restore, DataStore for per-device settings and sticky fields. | `core`, `dictionary` |
-| `sync` | Android library | Drive REST client (OkHttp + kotlinx.serialization), Drive authorization, `SyncEngine`, status model, network monitor. | `core`, `store` |
-| `enrichment` | Android library | Enrichment orchestrator (pending fills, retries), ML Kit adapter and model manager, TTS player. | `core`, `dictionary`, `store` |
+| `store` | Android library | Room database, entities, DAOs, migrations. Repositories whose write path stamps HLC clocks and outbox rows in the same transaction. Capture and edit use cases, duplicate merge, canonical-ID resolution, replay orchestration, snapshot writer, export/restore, DataStore for per-device settings and sticky fields. | `core` |
+| `sync` | Android library | Drive REST client (OkHttp + kotlinx.serialization), Drive authorization, `SyncEngine`, status model, network monitor. | `store` (and through it `core`) |
+| `enrichment` | Android library | Enrichment orchestrator (pending fills, retries), ML Kit adapter and model manager, TTS player. | `store` (and through it `core`) |
 | `designsystem` | Android library | Compose M3 theme and tokens (fixed palette), shared components, `LogoMark` (drawable part by part: W, stem, branch, leaf; poseable for the header sway), `BrandHeader` with its spring model, `Haptics` helper ([Haptics](#9-haptics)). | — |
-| `app` | Android application | Activities, navigation, screens, ViewModels, Glance widget, receivers, workers, app graph, manifest. | all of the above |
+| `app` | Android application | Activities, navigation, screens, ViewModels, Glance widget, receivers, workers, app graph, manifest. | `sync`, `dictionary`, `enrichment`, `designsystem` |
 | `baselineprofile` | Test (Macrobenchmark) | Generates the Baseline Profile for cold start, Home, Review and the capture sheet. Currently covers cold start to Home only; Review (needs seeded words) and the capture sheet are not profiled yet. | `app` |
 
 ## 5. Concurrency
 
-- One Room database instance per process, a singleton in the app graph. All writes go through `store`'s `UserStore.write { }`, which runs an **immediate** transaction on Room's single writer connection, so writes are serialised. Reads are Room `Flow` queries; invalidation tracking works because everything is in one process.
+- One Room database instance per process, a singleton in the app graph. All writes go through `store`'s `ToriStore.write { }`, which runs an **immediate** transaction on Room's single writer connection, so writes are serialised. Reads are explicit SQL; screens re-read when `ToriStore.version` (a `StateFlow` bumped after every committed write) changes, which sees every write because everything is in one process.
 - `SyncEngine` and the enrichment orchestrator each serialise their work with a `Mutex` and coalesce triggers through a conflated `Channel`. They are the Kotlin counterparts of the Swift actors on iOS. A worker and a foreground trigger never run two sync cycles at once because they share the in-process `Mutex`.
 - Long work (full replay, restore, first pull, dictionary install) runs on `Dispatchers.IO` or `Dispatchers.Default` in the application scope, never on the main thread. Room refuses main-thread queries; StrictMode is on in debug builds.
 - Writes that must survive leaving a screen (the pending review answer, pending deletions after Undo) run in the application scope under `NonCancellable`.
@@ -150,7 +150,7 @@ The dictionary asset is stored compressed in the APK (about 25 MB) and copied on
 
 ## 7. Start-up, first run, restore and reinstall
 
-Android has several cold-start entry points: launcher, capture, widget update, alarm, boot and worker. Every one of them calls one idempotent, single-flight `AppReady.await()` before touching user data:
+Android has several cold-start entry points: launcher, capture, widget update, alarm, boot and worker. Every one of them calls one idempotent, single-flight `ToriApp.ready.await()` before touching user data:
 
 1. **Open and migrate** `user.sqlite` ([data-model.md](data-model.md#7-migrations)).
 2. **Fresh install** (no `device` row with `is_this_device = 1`): create the Device row (new UUIDv7, `platform = android`, `display_name = Build.MODEL`, rank 0), write `device-marker`, and create the LanguagePair (`v5("pair:ru:en")`) and Settings (`v5("settings")`) defaults with rank 0.
@@ -163,7 +163,7 @@ Android has several cold-start entry points: launcher, capture, widget update, a
 4. **Dictionary:** install or replace it if the bundled SHA-256 differs from the installed one ([capture-and-enrichment.md](capture-and-enrichment.md)).
 5. **Then, in the background:** pending enrichment, a sync cycle if Drive sync is on, snapshot rewrite, alarm re-arm.
 
-"Clear storage" in system settings and uninstall + reinstall are a fresh install: DataStore files and the marker go with the app data. `CaptureActivity` shows its sheet immediately and awaits `AppReady` only for the parts that need it (dictionary lookup, duplicate check, Save).
+"Clear storage" in system settings and uninstall + reinstall are a fresh install: DataStore files and the marker go with the app data. `CaptureActivity` shows its sheet immediately and awaits `ToriApp.ready` only for the parts that need it (dictionary lookup, duplicate check, Save).
 
 ## 8. Launch animation
 
@@ -179,11 +179,11 @@ Behaviour and timings are the iOS ones; the user-visible description is in [ui.m
 
   Stem, branch and leaf use `cubic-bezier(0.4, 0, 0.2, 1)`. Strokes are trimmed with `PathMeasure.getSegment`. The gap around the stem is cut with `BlendMode.Clear` in an offscreen `graphicsLayer`.
 - **Hold:** the finished mark stays for 400 ms, even when the data is already ready.
-- **Still launching:** `AppReady.await()` not yet complete. A dim band (40 % opacity) sweeps across the mark (1.1 s pass, 0.5 s pause) until it completes.
+- **Still launching:** `ToriApp.ready.await()` not yet complete. A dim band (40 % opacity) sweeps across the mark (1.1 s pass, 0.5 s pause) until it completes.
 - **Leave:** fade out over 0.3 s (ease-out) while moving 8 dp up, then remove the overlay.
 - **Launch haptic:** the rolling haptic ([Haptics](#9-haptics)) is scheduled so its last tap lands at about 70 % of the leaf unfold (1.565 s after start).
 - **"Remove animations"** (`ValueAnimator.areAnimatorsEnabled() == false`) is the counterpart of iOS Reduce Motion. No drawing: the finished mark fades in over 0.25 s, the haptic ends as the fade ends, then the 400 ms hold, no sweep or offset, and a 0.2 s fade-out.
-- `contentDescription` is "ToriWords". Warm starts skip the overlay: the activity is recreated while the process lives and `AppReady` is already complete.
+- `contentDescription` is "ToriWords". Warm starts skip the overlay: the activity is recreated while the process lives and `ToriApp.ready` is already complete.
 - Not used: an `AnimatedVectorDrawable` splash icon. It is clipped to the splash icon mask, limited to the system timing and cannot show the waiting sweep.
 
 ## 9. Haptics
@@ -229,7 +229,7 @@ No other haptics in v1. The swipe demo and the grade buttons play none.
 
 ## 10. Background work and entry points
 
-All work is unique WorkManager work or an inexact alarm in the app process. Every worker and receiver calls `AppReady.await()` first. No foreground services; long jobs (first pull, large enrichment backlog) are resumable and continue in the next run. Expedited work on API 31+ is backed by JobScheduler expedited jobs and needs no foreground notification.
+All work is unique WorkManager work or an inexact alarm in the app process. Every worker and receiver calls `ToriApp.ready.await()` first. No foreground services; long jobs (first pull, large enrichment backlog) are resumable and continue in the next run. Expedited work on API 31+ is backed by JobScheduler expedited jobs and needs no foreground notification.
 
 | Work / alarm | Kind | Constraints | Purpose | Details |
 |---|---|---|---|---|
@@ -243,7 +243,7 @@ All work is unique WorkManager work or an inexact alarm in the app process. Ever
 | Day-rollover alarm | `AlarmManager.set(RTC, …)`, inexact, non-wakeup | — | Rewrites the widget snapshot at the 04:00 day boundary | [scheduler.md](scheduler.md) |
 | Reminder alarm | `AlarmManager.setAndAllowWhileIdle(RTC_WAKEUP, …)`, inexact | — | Fires around the chosen reminder time | [scheduler.md](scheduler.md) |
 
-All `PendingIntent`s are `FLAG_IMMUTABLE | FLAG_UPDATE_CURRENT` with fixed request codes, so re-arming is idempotent. Alarms are re-armed on every `AppReady`, on `BOOT_COMPLETED`, `TIME_SET`, `TIMEZONE_CHANGED` and `MY_PACKAGE_REPLACED`. A force-stop cancels alarms until the app is opened again (OS rule).
+All `PendingIntent`s are `FLAG_IMMUTABLE | FLAG_UPDATE_CURRENT` with fixed request codes, so re-arming is idempotent. Alarms are re-armed on every `ToriApp.ready`, on `BOOT_COMPLETED`, `TIME_SET`, `TIMEZONE_CHANGED` and `MY_PACKAGE_REPLACED`. A force-stop cancels alarms until the app is opened again (OS rule).
 
 **Notification and widget taps open the activity directly.** The reminder's content intent is `PendingIntent.getActivity(...)` for an explicit `MainActivity` intent with the Review destination extra. Since Android 12 an activity may not be started from a receiver or service launched by a notification tap (notification trampolines are blocked for apps targeting API 31+). So the tap never goes through `AlarmReceiver` or a worker. The widget uses Glance `actionStartActivity<MainActivity>` with the same extra.
 
@@ -349,7 +349,7 @@ tools/dictionary/, tools/fixtures/   dev tools (Python), not app code
 **Release prerequisites** (Google Drive sync):
 - A Google Cloud project with the **Google Drive API** enabled and an **OAuth consent screen** that lists the `https://www.googleapis.com/auth/drive.appdata` scope. Before public release, check whether that scope requires Google's OAuth app verification for the consent screen, and complete it if so.
 - One **OAuth client of type Android** per signing certificate: package `com.toriwords.app` plus the SHA-1 of (a) the Play App Signing key, (b) the upload key, (c) each developer's debug keystore that should have working sync.
-- A debug build signed with a key that has no registered OAuth client cannot authorize Drive. Settings → Google Drive sync then shows "Not available on this device" (the same state as a device without Google Play services), and everything else works. `android/README.md` explains how a contributor registers their debug SHA-1.
+- A debug build signed with a key that has no registered OAuth client cannot authorize Drive: turning sync on fails at the authorization sheet and sync stays off; everything else works. ("Not available on this device" is shown only on devices without Google Play services.) `android/README.md` explains how a contributor registers their debug SHA-1.
 
 ## 17. Open questions
 

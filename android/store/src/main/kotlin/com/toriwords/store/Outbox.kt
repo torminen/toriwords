@@ -8,7 +8,7 @@ import com.toriwords.store.Sql.Companion.ph
 
 /** Outbox reads and bookkeeping. */
 internal object Outbox {
-    /** Field of a row asking for a Drive purge of an Entry owner (doc 38 §11.2 Purge). */
+    /** Field of a row asking for a Drive purge of an Entry owner (sync.md §Purge). */
     const val CLOUD_DELETE = "_cloudDelete"
 
     /** Full envelopes: a partial change still sends every field (files hold whole merged records). */
@@ -82,7 +82,7 @@ internal object Outbox {
     }
 }
 
-/** Applying a pulled page (doc 36 steps 1–10 per record). */
+/** Applying a pulled page (sync.md §Applying pulled records, per record). */
 internal object Apply {
     enum class Outcome { INSERTED, UPDATED, UNCHANGED, DROPPED }
 

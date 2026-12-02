@@ -40,7 +40,7 @@ All other synced columns are **nullable**, so a tombstone can drop its field val
 - **Shared with iOS:** every synced table and its columns, and the shared local tables `pending_changes`, `sync_state` (the shared keys) and `schema_meta`. Table names, column names, types, enum spellings and the meaning of every column are identical on both platforms. Local derived columns (`match_key`, `*_fold`, `canonical_*`, card cache, `review_day`) are also identical, because the shared fixtures exercise them.
 - **Per platform:** sync-transport and extension bookkeeping.
   - Android has `drive_file` and `drive_file_owner`.
-  - iOS has `cloud_record_meta` (CloudKit change tags) and `inbox_import` (Share Extension inbox). Android does **not** create these two tables.
+  - iOS has `cloud_record_meta` (CloudKit change tags) and `inbox_import` (Share Extension inbox). Android does **not** create `cloud_record_meta`. It creates `inbox_import` for the shared logical schema but never writes it.
 - **`schema_meta.version` is per platform.** It counts Android's own migrations. No database file ever moves between iOS and Android. The cross-platform contracts are the per-record `schema` in the wire envelope and the backup file's `version` and `protocol` ([Export and restore](#9-export-and-restore)).
 
 ## 3. Synced tables
@@ -318,7 +318,7 @@ The purge covers the whole merge group. A deletion with Undo is held in memory d
 
 - Hand-written, numbered, forward-only Room `Migration` objects. No `AutoMigration`, so every schema step is explicit and reviewable. Room's schema JSON is exported to `store/schemas/` and committed.
 - Room's `version` and `schema_meta.version` are the same number: Android's local schema version, written by every migration. Version 1 is the schema in this file.
-- Migrations run on first database access in the process. Every entry point reaches that through `AppReady.await()` ([architecture.md](architecture.md#7-start-up-first-run-restore-and-reinstall)) before reading data, before capture lookups and before sync. All entry points share one process, so no reader can see a half-migrated schema.
+- Migrations run on first database access in the process. Every entry point reaches that through `ToriApp.ready.await()` ([architecture.md](architecture.md#7-start-up-first-run-restore-and-reinstall)) before reading data, before capture lookups and before sync. All entry points share one process, so no reader can see a half-migrated schema.
 - **Additive changes are the norm** (new nullable column, new table). Renames and drops: add the new column, copy, stop reading the old one, drop it in a later release.
 - **Synced shape changes are coordinated with iOS.** A new synced column or record type is introduced on both platforms, with the same name, type and per-record `schema` bump. Fields this version does not know live in `extra`; unknown record types are skipped on pull ([sync.md](sync.md)). No migration ever requires a full re-upload.
 - **Derived columns follow their rule.** A change to a shared text rule that feeds a stored column (match key, tag key, URL key, search fold) is a migration. It recomputes every affected column (`match_key`, `name_key`, `url_key`, `*_fold`) and then runs the duplicate merge. Otherwise iOS and Android results drift for existing rows.

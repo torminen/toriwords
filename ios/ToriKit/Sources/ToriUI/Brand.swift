@@ -1,7 +1,7 @@
 #if canImport(SwiftUI)
 import SwiftUI
 
-/// Logo F3-8, the app-icon mark (doc 35 §4): a "T" in the text colour drawn as a tree over an accent "W" (the grass).
+/// The app-icon mark (ios/docs/architecture.md, "App icon"): a "T" in the text colour drawn as a tree over an accent "W" (the grass).
 /// The bar is a gently waved branch with an accent leaf at its right end; a gap around the T stem is cut out of the W
 /// so the background shows through. Coordinates are fractions of the square frame; the stroke is 0.12 of the frame.
 /// The app icon (`AppIcon.png`, `AppIcon-dark.png`) is this mark at 75 % of the icon side.

@@ -14,7 +14,7 @@ android {
     testOptions { unitTests.isIncludeAndroidResources = true }
 }
 
-// Room's schema JSON is committed (doc 38 §4.3).
+// Room's schema JSON is committed (data-model.md §Migrations).
 ksp { arg("room.schemaLocation", "$projectDir/schemas") }
 
 dependencies {

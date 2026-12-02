@@ -28,7 +28,7 @@ internal class DriveDeleted : Exception()
 internal class Superseded : Exception()
 
 /**
- * One sync cycle's Drive work (doc 38 §11.2): the `generation.json` rule, fetch, batch push, purge rewrite and
+ * One sync cycle's Drive work (sync.md §Google Drive transport): the `generation.json` rule, fetch, batch push, purge rewrite and
  * compaction over [DriveApi]. `check` runs after every suspension and throws [Superseded] when the cycle went stale.
  */
 internal class DriveCloud(

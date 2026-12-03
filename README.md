@@ -5,6 +5,7 @@
 
 # ToriWords
 ToriWords is a native Android and iOS app for building a personal vocabulary and mastering words and phrases through spaced repetition.
+For now it is for Russian speakers learning English: the dictionary and translations are English → Russian, and the interface is in English and Russian.
 
 It is free and open source: no ads, no subscriptions, no account. It takes the best parts of vocabulary apps and leaves
 out the rest:

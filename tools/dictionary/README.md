@@ -56,10 +56,10 @@ uv run python -m toridict build
 ```sh
 cd tools/dictionary
 gh release create dictionary-<ver> dictionary.sqlite dictionary.sqlite.sha256 build-report.md \
-  --title "Dictionary <ver>" --notes "CC BY-SA 4.0, see LICENSE-DATA"
+  --title "Dictionary <ver>" --notes "CC BY-SA 4.0, see LICENSE-DATA" --latest=false
 ```
 
-Then commit `sources.json`, `dictionary.sqlite.sha256`, `release.json`, `build-report.md` and the sample.
+`--latest=false` keeps the Android APK as the latest release on the repository page. Then commit `sources.json`, `dictionary.sqlite.sha256`, `release.json`, `build-report.md` and the sample.
 
 ## Fetch (developers, Release builds)
 

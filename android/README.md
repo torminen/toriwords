@@ -156,11 +156,19 @@ app. Each developer build needs an OAuth client registered for its signing key:
    ```sh
    keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android
    ```
-   (Release builds need a second Android client with the Play app-signing SHA-1.)
+   (Release APKs need a second Android client with the release key's SHA-1.)
 4. `./gradlew :app:installDebug` on two devices signed in with the same Google account, open Settings → Google Drive
    sync on each and tap **Turn on Google Drive sync**.
 
 Without a matching OAuth client the authorization sheet fails and sync stays off; everything else works.
+
+## Release APK
+
+Push a tag `android-vX.Y.Z`: `.github/workflows/android-release.yml` builds the signed, R8-minified APK and publishes it
+as a GitHub Release. versionName is `X.Y.Z`, versionCode `X*10000 + Y*100 + Z`. The signing key comes from the
+`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` and `ANDROID_KEY_ALIAS` secrets; a local `assembleRelease` needs
+the same values in `TORIWORDS_KEYSTORE` (path), `TORIWORDS_KEYSTORE_PASSWORD` and `TORIWORDS_KEY_ALIAS`, and fails
+without them.
 
 ## Baseline Profile
 

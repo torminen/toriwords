@@ -14,8 +14,29 @@ android {
         applicationId = "com.toriwords.app"
         minSdk = 31
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        // The release workflow passes -PappVersion=X.Y.Z from the android-vX.Y.Z tag; gradle.properties holds the default.
+        val version = providers.gradleProperty("appVersion").get()
+        val (major, minor, patch) = version.split(".").map(String::toInt)
+        require(minor < 100 && patch < 100) { "appVersion $version: minor and patch must be below 100" }
+        versionCode = major * 10000 + minor * 100 + patch
+        versionName = version
+    }
+    signingConfigs {
+        // From GitHub Secrets in .github/workflows/android-release.yml. Without them the release build fails.
+        create("release") {
+            storeFile = System.getenv("TORIWORDS_KEYSTORE")?.let(::file)
+            storePassword = System.getenv("TORIWORDS_KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("TORIWORDS_KEY_ALIAS")
+            keyPassword = storePassword
+        }
+    }
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs["release"]
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21

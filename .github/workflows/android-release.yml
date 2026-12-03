@@ -43,6 +43,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          apk="$RUNNER_TEMP/toriwords-${TAG#android-v}.apk"
+          apk="$RUNNER_TEMP/ToriWords-${TAG#android-v}.apk"
           cp app/build/outputs/apk/release/app-release.apk "$apk"
           gh release create "$TAG" "$apk" --title "Android ${TAG#android-v}" --generate-notes --latest

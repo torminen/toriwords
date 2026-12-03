@@ -1,5 +1,9 @@
+<img src="ios/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png" alt="ToriWords logo" width="128">
+
 # ToriWords
 ToriWords is a native Android and iOS app for building a personal vocabulary and mastering words and phrases through spaced repetition.
+
+**Android:** [download the latest APK](https://github.com/torminen/toriwords/releases/latest) (Android 12 or later).
 
 ## Build the Android app
 

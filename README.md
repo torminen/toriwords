@@ -1,7 +1,26 @@
-<img src="ios/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png" alt="ToriWords logo" width="128">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="ios/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-dark.png">
+  <img src="ios/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png" alt="ToriWords logo" width="128">
+</picture>
 
 # ToriWords
 ToriWords is a native Android and iOS app for building a personal vocabulary and mastering words and phrases through spaced repetition.
+
+It is free and open source: no ads, no subscriptions, no account. It takes the best parts of vocabulary apps and leaves
+out the rest:
+
+- **Smart spaced repetition.** FSRS-6, the modern scheduler Anki uses too, with two simple grades (Forgot, Remembered)
+  and no decks or card templates to set up.
+- **Capture in one tap from any app.** Select text or share it, and the word is saved with the sentence and the source
+  where you met it.
+- **Offline dictionary built in.** English → Russian from Wiktionary: translations, definitions, IPA and related words,
+  with no network from the first launch.
+- **On-device translation** for words and sentences the dictionary does not cover.
+- **Three card types:** recognition, recall, and a cloze card from your own sentence.
+- **Pronunciation** with a US or UK voice.
+- **Calm by design.** A home-screen widget and one optional daily reminder; no streaks, XP or guilt notifications.
+- **Your data stays yours.** Optional sync and backup through your own Google Drive (Android) or iCloud (iOS), CSV and
+  JSON export, and no analytics, tracking or server ([privacy policy](PRIVACY.md)).
 
 **Android:** [download the latest APK](https://github.com/torminen/toriwords/releases/latest) (Android 12 or later).
 

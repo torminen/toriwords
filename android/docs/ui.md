@@ -465,7 +465,7 @@ Fixed brand palette, the same as the iOS app, everywhere (app and widget). There
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| accent | #12875A | #2FBF7F | primary buttons, links, selected chips, switches on, section headers, the mark's W and leaf |
+| accent | #12875A | #2FBF7F | primary buttons, links, selected chips, switches on, section headers, the highlighted word in a sentence (semibold), the mark's W and leaf |
 | background | #F2F2F7 | #000000 | screen background, splash |
 | surface | #FFFFFF | #1C1C1E | cards, list groups, sheets, dialogs |
 | text | #000000 | #FFFFFF | primary text, the mark's T |

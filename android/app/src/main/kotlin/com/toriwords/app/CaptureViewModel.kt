@@ -304,7 +304,7 @@ class CaptureViewModel(
             highlight = if (term in u.phrases) Capture.typedHighlight(e.sentence, term) ?: e.highlight else e.highlight
         } else {
             sentence = Capture.clean(u.sentence).text.ifEmpty { null }
-            highlight = sentence?.let { Capture.typedHighlight(it, term) }
+            highlight = sentence?.let { Capture.typedHighlight(it, term, u.captured) }
         }
         val title = u.sourceTitle.trim().ifEmpty { null }
         val source = when {

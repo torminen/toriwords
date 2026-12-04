@@ -155,9 +155,15 @@ def _is_word_char(c: str) -> bool:
     return unicodedata.category(c)[0] in "LN"
 
 
-def typed_highlight(sentence: str, entry_text: str) -> dict | None:
-    """Highlight for typed sentences: first occurrence of the Entry text at word boundaries, match-key folded."""
-    key = match_key(entry_text)
+def typed_highlight(sentence: str, entry_text: str, captured_text: str | None = None) -> dict | None:
+    """Highlight for typed sentences: first occurrence of the captured text (typed or picked before Save as / Phrases),
+    else of the Entry text, at word boundaries, match-key folded."""
+    found = _first_occurrence(sentence, captured_text) if captured_text is not None else None
+    return found or _first_occurrence(sentence, entry_text)
+
+
+def _first_occurrence(sentence: str, text: str) -> dict | None:
+    key = match_key(text)
     if not key:
         return None
     n = len(sentence)

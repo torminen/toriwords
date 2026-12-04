@@ -239,9 +239,14 @@ public enum Capture {
     // MARK: Step 6
 
     /// Highlight for a typed sentence: the first slice at word boundaries (smallest start, then smallest end)
-    /// whose match key equals the Entry's; nil if none.
-    public static func typedHighlight(sentence: String, entryText: String) -> Highlight? {
-        let key = TextKey.matchKey(entryText)
+    /// whose match key equals `capturedText`'s (the text the user typed or picked before Save as / Phrases),
+    /// else the Entry's; nil if none.
+    public static func typedHighlight(sentence: String, entryText: String, capturedText: String? = nil) -> Highlight? {
+        capturedText.flatMap { firstOccurrence(sentence: sentence, text: $0) } ?? firstOccurrence(sentence: sentence, text: entryText)
+    }
+
+    private static func firstOccurrence(sentence: String, text: String) -> Highlight? {
+        let key = TextKey.matchKey(text)
         if key.unicodeScalars.isEmpty { return nil }
         let keyScalars = Array(key.unicodeScalars)
         let s = Array(sentence.unicodeScalars)

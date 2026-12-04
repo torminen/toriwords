@@ -1,5 +1,6 @@
 package com.toriwords.app
 
+import com.toriwords.core.Highlight
 import com.toriwords.core.HomeState
 import com.toriwords.core.TextKey
 import com.toriwords.dictionary.BundledDictionary
@@ -137,6 +138,8 @@ class AddViewModelTest {
         vm.togglePhrase("look after")
         val picked = vm.ui.first { it.preview?.let { q -> q.term == "look after" && !q.loading } == true }.preview!!
         assertTrue(picked.choices.isNotEmpty())
+        // Saved as the phrase, the sentence is highlighted where the picked words occur.
+        assertEquals(Highlight(4, 12), picked.captureInput(T0).highlight)
         vm.togglePhrase("look after")
         assertEquals("looked after", vm.ui.first { it.preview?.let { q -> q.term == "looked after" && !q.loading } == true }.preview!!.term)
     }
@@ -146,6 +149,8 @@ class AddViewModelTest {
         assertEquals(PreviewLookup.Forms("run", "ran"), p.forms)
         assertEquals("run", p.term)
         assertTrue(p.choices.isNotEmpty())
+        // Saved as the base form, a typed sentence is highlighted where the typed form occurs.
+        assertEquals(Highlight(4, 3), p.copy(sentence = "She ran home.").captureInput(T0).highlight)
         vm.useForm("ran")
         val typed = vm.ui.first { it.preview?.let { q -> q.term == "ran" && !q.loading } == true }.preview!!
         assertTrue(typed.choices.isEmpty())

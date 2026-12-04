@@ -1,6 +1,6 @@
 {
   "kind": "capture-typed-highlight",
-  "source": "Highlight for typed sentences: highlight = first occurrence (smallest start, then smallest end) of a slice [s, e) of the sentence that starts and ends at word boundaries (letter/number L*/N* on the inside, non-letter/number or text edge on the outside) with matchKey(slice) == matchKey(entryText); none → null. UTF-16 code units",
+  "source": "Highlight for typed sentences: the first occurrence (smallest start, then smallest end) of a slice [s, e) of the sentence that starts and ends at word boundaries (letter/number L*/N* on the inside, non-letter/number or text edge on the outside) with matchKey(slice) == matchKey(text); tried first for capturedText (the text the user typed or picked before Save as / Phrases), when given, then for entryText; none → null. UTF-16 code units",
   "cases": [
     {
       "id": "th-001",
@@ -103,6 +103,50 @@
         "length": 4
       },
       "note": "edge punctuation of the Entry text is not part of the match"
+    },
+    {
+      "id": "th-012",
+      "sentence": "She took her coat.",
+      "entryText": "take",
+      "capturedText": "took",
+      "expected": {
+        "offset": 4,
+        "length": 4
+      },
+      "note": "saved as the base form: the captured form is marked"
+    },
+    {
+      "id": "th-013",
+      "sentence": "She took it and will take it home.",
+      "entryText": "take",
+      "capturedText": "took",
+      "expected": {
+        "offset": 4,
+        "length": 4
+      },
+      "note": "the captured form wins over an earlier or later Entry text"
+    },
+    {
+      "id": "th-014",
+      "sentence": "I will take it.",
+      "entryText": "take",
+      "capturedText": "took",
+      "expected": {
+        "offset": 7,
+        "length": 4
+      },
+      "note": "captured form not found: the Entry text"
+    },
+    {
+      "id": "th-015",
+      "sentence": "She TOOK OFF her coat.",
+      "entryText": "take off",
+      "capturedText": "took off",
+      "expected": {
+        "offset": 4,
+        "length": 8
+      },
+      "note": "th-001 with the captured phrase"
     }
   ]
 }

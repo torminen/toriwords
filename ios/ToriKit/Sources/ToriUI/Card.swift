@@ -34,7 +34,7 @@ public struct FlipCard<Front: View, Back: View>: View {
     }
 }
 
-/// A Context sentence with the Entry text emphasised (recognition, card back) or blanked as "______" (recall front).
+/// A Context sentence with the Entry text emphasised in the accent colour (recognition, card back, entry screen) or blanked as "______" (recall front).
 /// In `.blank` style a sentence without a usable highlight renders nothing: the recall front then shows the
 /// translation only and must not leak the answer.
 public struct SentenceText: View {
@@ -70,6 +70,7 @@ public struct SentenceText: View {
     static func emphasised(_ m: SentenceMarkup) -> AttributedString {
         var word = AttributedString(m.word)
         word.inlinePresentationIntent = .stronglyEmphasized
+        word.foregroundColor = Palette.accent
         return AttributedString("\u{201C}" + m.before) + word + AttributedString(m.after + "\u{201D}")
     }
 }

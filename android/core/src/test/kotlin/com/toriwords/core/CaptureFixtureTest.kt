@@ -28,7 +28,7 @@ class CaptureFixtureTest {
     fun typedHighlight(c: FixtureCase) {
         val e = c["expected"]
         val expected = if (e.isNull) null else Highlight(e["offset"].int, e["length"].int)
-        assertEquals(expected, Capture.typedHighlight(c["sentence"].str!!, c["entryText"].str!!))
+        assertEquals(expected, Capture.typedHighlight(c["sentence"].str!!, c["entryText"].str!!, c["capturedText"].str))
     }
 
     @ParameterizedTest(name = "{0}")

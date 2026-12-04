@@ -111,4 +111,4 @@ def test_capture_extract(cid, case):
 
 @pytest.mark.parametrize("cid,case", cases("capture/typed-highlight.json"))
 def test_capture_typed_highlight(cid, case):
-    assert capture.typed_highlight(case["sentence"], case["entryText"]) == case["expected"]
+    assert capture.typed_highlight(case["sentence"], case["entryText"], case.get("capturedText")) == case["expected"]

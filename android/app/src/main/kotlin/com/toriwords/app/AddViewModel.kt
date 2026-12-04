@@ -40,6 +40,8 @@ class AddViewModel(
 ) : ViewModel() {
     data class Preview(
         val term: String,
+        /** The text the preview opened with, before Save as / Phrases: a typed sentence is highlighted there first. */
+        val captured: String = term,
         val existing: PreviewLookup.Existing? = null,
         /** The own translation and definition (a user Sense). */
         val translation: String = "",
@@ -286,7 +288,7 @@ internal fun AddViewModel.Preview.captureInput(at: Long): CaptureInput {
         senses = choices.filter { it.checked && !it.existing }.map { it.sense } +
             if (translation == null && definition == null) emptyList() else listOf(NewSense(translation, definition)),
         sentence = sentence,
-        highlight = sentence?.let { Capture.typedHighlight(it, term) },
+        highlight = sentence?.let { Capture.typedHighlight(it, term, captured) },
         source = source?.let { SourceInput(SourceInput.Kind.OTHER, title = it) },
         tags = tags,
         resume = resume,

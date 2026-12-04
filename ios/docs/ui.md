@@ -488,7 +488,7 @@ Fixed brand palette, the same in the app, the Share Extension and the widget. Th
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| accent | #12875A | #2FBF7F | app tint, primary buttons, links, selected chips, switches on, the mark's W and leaf |
+| accent | #12875A | #2FBF7F | app tint, primary buttons, links, selected chips, switches on, the highlighted word in a sentence (bold), the mark's W and leaf |
 | background | #F2F2F7 | #000000 | screen background, launch screen |
 | surface | #FFFFFF | #1C1C1E | cards, Due today block, review card, tiles, widget background |
 | text | #000000 | #FFFFFF | primary text, the mark's T |

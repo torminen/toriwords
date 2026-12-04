@@ -115,6 +115,7 @@ final class AddModel {
         isLoading = true
         defer { isLoading = false }
         var d = AddDraft(text: word)
+        d.captured = baseForm?.typed
         d.sentence = sentence.isEmpty ? draft.sentence : sentence
         d.source = draft.source
         d.tags = draft.tags

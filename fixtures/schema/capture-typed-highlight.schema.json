@@ -26,6 +26,9 @@
           "entryText": {
             "type": "string"
           },
+          "capturedText": {
+            "type": "string"
+          },
           "expected": {
             "anyOf": [
               {

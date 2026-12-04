@@ -107,11 +107,13 @@ public struct CaptureDraft: Equatable, Sendable {
         var seen = Set<String>()
         self.phrases = phrases.filter { useful($0) && seen.insert(TextKey.matchKey($0)).inserted }
         savedAs = self.baseForm
+        highlightTypedSentence()
     }
 
     /// Picks an offer as the saved text, or the captured text with nil (or any text that is not an offer).
     public mutating func saveAs(_ text: String?) {
         savedAs = text.flatMap { t in ([baseForm].compactMap { $0 } + phrases).first { $0 == t } }
+        highlightTypedSentence()
     }
 
     private mutating func clearOffers() { (baseForm, phrases, savedAs) = (nil, [], nil) }
@@ -151,12 +153,20 @@ public struct CaptureDraft: Equatable, Sendable {
         }
     }
 
-    /// A sentence typed or edited in the sheet (term sources): highlight = first occurrence of the term.
+    /// A sentence typed or edited in the sheet (term sources): highlighted where the captured text occurs, else the saved text.
     public mutating func editSentence(_ text: String) {
         let s = text.trimmingCharacters(in: .whitespacesAndNewlines)
         sentenceTyped = true
         sentence = s.isEmpty ? nil : s
-        highlight = sentence.flatMap { s in term.flatMap { Capture.typedHighlight(sentence: s, entryText: $0) } }
+        highlightTypedSentence()
+    }
+
+    /// Term sources only: a sentence source keeps the picked chip span.
+    private mutating func highlightTypedSentence() {
+        guard sentenceTyped, !isSentenceSource else { return }
+        highlight = sentence.flatMap { s in
+            term.flatMap { Capture.typedHighlight(sentence: s, entryText: entryText ?? $0, capturedText: $0) }
+        }
     }
 
     private mutating func reset() {

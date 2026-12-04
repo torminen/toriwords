@@ -64,6 +64,27 @@ import ToriCore
     #expect(d.sentence == nil && d.highlight == nil)
 }
 
+@Test func typedSentenceFollowsTheSavedTextWhenTheCapturedTextIsMissing() {
+    var d = CaptureDraft(SharePayload(text: "took"))
+    d.editSentence("I will take it.")
+    #expect(d.highlight == nil)
+    d.setOffers(baseForm: "take", phrases: [])
+    #expect(d.highlight == Capture.Highlight(offset: 7, length: 4))
+    d.saveAs(nil)
+    #expect(d.highlight == nil)
+}
+
+@Test func offersKeepThePickedChipSpanAfterATypedSentence() {
+    var d = CaptureDraft(SharePayload(text: "took"))
+    d.editSentence("She took it.")
+    d.editText("I took it and then took more.")
+    d.tapChip(5)
+    let picked = d.highlight
+    #expect(picked == Capture.Highlight(offset: 19, length: 4))
+    d.setOffers(baseForm: "take", phrases: [])
+    #expect(d.highlight == picked)
+}
+
 @Test func inboxFileCarriesSourceTagsAndChoices() throws {
     let p = SharePayload(text: "take off", url: "https://a.example", fromSafari: true)
     let d = CaptureDraft(p)

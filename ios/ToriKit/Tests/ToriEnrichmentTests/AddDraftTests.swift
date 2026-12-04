@@ -66,3 +66,10 @@ private func machine(_ t: String) -> Suggestion { Suggestion(NewSense(translatio
     #expect(d.sentence == "The plane took off late.")
     #expect(d.captureInput(now: 0).highlight == Capture.Highlight(offset: 10, length: 8))
 }
+
+@Test func baseFormSentenceIsHighlightedWhereTheTypedFormOccurs() {
+    var d = AddDraft(text: "take")
+    d.captured = "took"
+    d.sentence = "She took her coat."
+    #expect(d.captureInput(now: 0).highlight == Capture.Highlight(offset: 4, length: 4))
+}

@@ -148,8 +148,8 @@ For sentence sources only. Keep the one sentence that contains the chosen span.
 
 ### 6. Highlight for typed sentences
 
-A sentence typed or edited on the Add screen or in the Entry edit form has no chosen span.
-- On save, the highlight is the **first** occurrence of the Entry text in the sentence, compared with match-key folding (case, typographic quotes, apostrophes, dashes) at word boundaries.
+A sentence typed or edited on the Add screen, in the capture sheet or in the Entry edit form has no chosen span.
+- On save, the highlight is the **first** occurrence of the **captured text** in the sentence: the text the user typed or picked, before **Save as** or a phrase replaced it ("took" saved as "take"). When it does not occur, it is the first occurrence of the Entry text. The Entry edit form has only the Entry text. Texts are compared with match-key folding (case, typographic quotes, apostrophes, dashes) at word boundaries.
 - Not found means no highlight. The Context then gets no cloze card, and the recall front does not use it.
 - It is recomputed when either text is edited, unless the user moved it.
 

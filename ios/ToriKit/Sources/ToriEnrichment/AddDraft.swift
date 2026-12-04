@@ -62,6 +62,8 @@ public struct AddDraft: Equatable, Sendable {
     }
 
     public var text: String
+    /// The text the user typed before Save as picked another form: a typed sentence is highlighted there first.
+    public var captured: String?
     public var variants: [Variant] = []
     public var ownTranslation = ""
     public var sentence = ""
@@ -119,7 +121,7 @@ public struct AddDraft: Equatable, Sendable {
         return CaptureInput(
             term: term, capturedAt: now, origin: "typed", senses: senses,
             sentence: sentence.isEmpty ? nil : sentence,
-            highlight: sentence.isEmpty ? nil : Capture.typedHighlight(sentence: sentence, entryText: term),
+            highlight: sentence.isEmpty ? nil : Capture.typedHighlight(sentence: sentence, entryText: term, capturedText: captured),
             source: source.isEmpty ? nil : SourceInput(kind: .other, title: source),
             tags: tags.filter { !TextKey.tagKey($0).isEmpty })
     }

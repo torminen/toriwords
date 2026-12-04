@@ -155,8 +155,7 @@ object Capture {
      * key equals [capturedText]'s (the text the user typed or picked before Save as / Phrases), else the Entry's;
      * null if none.
      */
-    fun typedHighlight(sentence: String, entryText: String, capturedText: String? = null): Highlight? =
-        capturedText?.let { firstOccurrence(sentence, it) } ?: firstOccurrence(sentence, entryText)
+    fun typedHighlight(sentence: String, entryText: String, capturedText: String? = null): Highlight? = capturedText?.let { firstOccurrence(sentence, it) } ?: firstOccurrence(sentence, entryText)
 
     private fun firstOccurrence(sentence: String, text: String): Highlight? {
         val key = TextKey.matchKey(text)
